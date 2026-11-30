@@ -2,16 +2,50 @@
 
 > อ่านจบแล้วจะ: เข้าใจการทำงาน first-match + implicit deny · คำนวณ wildcard mask · เขียน standard/extended/named ACL · เลือกตำแหน่งและทิศทางที่ถูก · ป้องกัน VTY · เข้าใจข้อจำกัดของ ACL เทียบกับ stateful firewall · แก้ไข ACL อย่างปลอดภัย
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **PBR** | Policy-Based Routing | การเลือกเส้นทางตามนโยบาย ไม่ใช่ตามปลายทางอย่างเดียว |
+| **Route-map** | — | นโยบายกรอง/แก้ไขเส้นทาง |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Subnet mask** | — | ตัวบอกว่าส่วนไหนของ IP คือวงเครือข่าย |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **CIDR** | Classless Inter-Domain Routing | การเขียนขนาดวงแบบ /24 แทน subnet mask |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **NDP** | Neighbor Discovery Protocol | ทำหน้าที่แทน ARP และหา router ใน IPv6 |
+| **ICMPv6** | — | ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด) |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ACL คืออะไร
 
-**ACL (Access Control List)** = รายการกฎ **permit / deny** ที่อุปกรณ์ใช้ **คัดกรอง packet** ตามเงื่อนไข (IP ต้นทาง/ปลายทาง, protocol, port)
+**ACL (Access Control List)** = รายการกฎ **permit / deny** ที่อุปกรณ์ใช้ **คัดกรอง packet** *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ตามเงื่อนไข (IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ต้นทาง/ปลายทาง, protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*, port)
 
 **ใช้ทำอะไรได้บ้าง**
 - **กรอง traffic** ผ่าน interface (ใช้บ่อยที่สุด)
-- **จำกัดการเข้าจัดการอุปกรณ์** (VTY/SSH, SNMP)
-- **เลือก traffic** สำหรับฟีเจอร์อื่น: NAT, QoS (class-map), PBR (route-map), route filtering, VPN (interesting traffic), debug
+- **จำกัดการเข้าจัดการอุปกรณ์** (VTY/SSH, SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)*)
+- **เลือก traffic** สำหรับฟีเจอร์อื่น: NAT *(Network Address Translation: แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน))*, QoS (class-map), PBR (route-map), route filtering, VPN (interesting traffic), debug
 
 ---
 
@@ -33,14 +67,14 @@
 ```
 **ผลที่ตามมา**
 - **ลำดับสำคัญมาก:** กฎที่เจาะจงต้องอยู่ **ก่อน** กฎที่กว้าง ไม่เช่นนั้นจะไม่มีวันถูกตรวจ (**shadowed rule**)
-- ACL ที่มีแต่ `deny` **จะ block ทุกอย่าง** — ต้องมี `permit` อย่างน้อยหนึ่งกฎ
+- ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* ที่มีแต่ `deny` **จะ block ทุกอย่าง** — ต้องมี `permit` อย่างน้อยหนึ่งกฎ
 - ACL ที่ **ถูกอ้างถึงแต่ยังไม่ได้สร้าง** บน Cisco จะปล่อยผ่านทั้งหมด (ระวังพิมพ์ชื่อผิด)
 
 ---
 
 ## 3. Wildcard Mask
 
-ACL ของ Cisco ใช้ **wildcard mask** (ตรงข้ามกับ subnet mask) บอกว่า **บิตไหนต้องตรง**
+ACL *(รายการกฎอนุญาต/ปฏิเสธ traffic)* ของ Cisco ใช้ **wildcard mask** (ตรงข้ามกับ subnet mask *(ตัวบอกว่าส่วนไหนของ IP คือวงเครือข่าย)*) บอกว่า **บิตไหนต้องตรง**
 - บิต **0** = ต้องตรง · บิต **1** = ไม่สนใจ
 - **วิธีคิดเร็ว: wildcard = 255.255.255.255 − subnet mask**
 
@@ -60,7 +94,7 @@ ACL ของ Cisco ใช้ **wildcard mask** (ตรงข้ามกับ 
  host 10.1.1.5        = 10.1.1.5 0.0.0.0
  any                  = 0.0.0.0 255.255.255.255
 ```
-(Firewall ส่วนใหญ่และ Linux ใช้รูปแบบ CIDR ธรรมดา ไม่ต้องคิด wildcard)
+(Firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ส่วนใหญ่และ Linux ใช้รูปแบบ CIDR *(Classless Inter-Domain Routing: การเขียนขนาดวงแบบ /24 แทน subnet mask)* ธรรมดา ไม่ต้องคิด wildcard)
 
 ---
 
@@ -138,8 +172,8 @@ ip access-list extended TO-SERVERS
  - in  = ตรวจ packet ที่ "เข้ามา" ทาง interface นี้ (ก่อน routing)
  - out = ตรวจ packet ที่ "ออกไป" ทาง interface นี้ (หลัง routing)
 ```
-- **1 interface · 1 ทิศทาง · 1 protocol (IPv4/IPv6) = ใส่ได้ 1 ACL**
-- ACL **ขาออก (out) ไม่ตรวจ traffic ที่ router สร้างเอง** (เช่น ping จาก router)
+- **1 interface · 1 ทิศทาง · 1 protocol (IPv4/IPv6) = ใส่ได้ 1 ACL** *(รายการกฎอนุญาต/ปฏิเสธ traffic)*
+- ACL **ขาออก (out) ไม่ตรวจ traffic ที่ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* สร้างเอง** (เช่น ping จาก router)
 - คิดในมุมของ router: "ยืนอยู่ในตัว router แล้วมองที่ interface"
 
 ---
@@ -151,8 +185,8 @@ ACL ทั่วไป **ไม่จำสถานะการเชื่อ�
  ผู้ใช้ภายใน → เว็บภายนอก port 443 (ขาไป: src port สุ่ม → dst 443)
  ขากลับ: src 443 → dst port สุ่ม → ACL ขาเข้าที่ขอบต้อง "อนุญาต" ด้วย ไม่เช่นนั้นถูกบล็อก
 ```
-ทางแก้แบบเก่า: `permit tcp any any established` (อนุญาตเฉพาะ TCP ที่มี ACK/RST = การตอบกลับ) — แต่ใช้กับ UDP/ICMP ไม่ได้และปลอมได้
-**ทางแก้ที่ถูกต้อง:** ใช้ **stateful firewall** (Level 62) ซึ่งจำ session และอนุญาตขากลับอัตโนมัติ
+ทางแก้แบบเก่า: `permit tcp any any established` (อนุญาตเฉพาะ TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* ที่มี ACK/RST = การตอบกลับ) — แต่ใช้กับ UDP/ICMP ไม่ได้และปลอมได้
+**ทางแก้ที่ถูกต้อง:** ใช้ **stateful *(firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ)* firewall** (Level 62) ซึ่งจำ session และอนุญาตขากลับอัตโนมัติ
 
 | | ACL (stateless) | Stateful Firewall |
 |---|---|---|
@@ -179,7 +213,7 @@ ip access-list extended GUEST-IN
 ip access-list resequence GUEST-IN 10 10                       ! เรียงเลขใหม่
 clear access-list counters GUEST-IN
 ```
-> ⚠️ **ห้ามลบทั้ง ACL แล้วสร้างใหม่ขณะผูกกับ interface ผ่าน remote** — ระหว่างนั้นอาจปล่อยผ่านหรือบล็อกทั้งหมด (รวม SSH ของเรา) · ใช้ `reload in 10` ก่อนแก้ ACL ที่อาจตัดตัวเอง (Level 29)
+> ⚠️ **ห้ามลบทั้ง ACL แล้วสร้างใหม่ขณะผูกกับ interface ผ่าน remote** — ระหว่างนั้นอาจปล่อยผ่านหรือบล็อกทั้งหมด (รวม SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* ของเรา) · ใช้ `reload in 10` ก่อนแก้ ACL ที่อาจตัดตัวเอง (Level 29)
 > ⚠️ **ACL ขาเข้าที่ interface ที่เรา SSH อยู่** — ต้องอนุญาต traffic ของเราก่อนเสมอ
 
 ---
@@ -187,7 +221,7 @@ clear access-list counters GUEST-IN
 ## 9. IPv6 ACL
 
 - เป็น named เสมอ · ไม่มี wildcard (ใช้ prefix length)
-- **ระวัง implicit rules:** IPv6 ACL ของ Cisco มี implicit **permit** สำหรับ **NDP (NS/NA)** ก่อน implicit deny — ถ้าเขียน `deny ipv6 any any` เองท้ายสุดจะบล็อก NDP ทำให้เครือข่ายพัง ต้องอนุญาต ICMPv6 ที่จำเป็น
+- **ระวัง implicit rules:** IPv6 ACL ของ Cisco มี implicit **permit** สำหรับ **NDP (NS/NA)** ก่อน implicit deny — ถ้าเขียน `deny ipv6 any any` เองท้ายสุดจะบล็อก NDP ทำให้เครือข่ายพัง ต้องอนุญาต ICMPv6 *(ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด))* ที่จำเป็น
 ```
 ipv6 access-list V6-IN
  permit icmp any any nd-na
@@ -241,29 +275,29 @@ IPv6 ACL: อนุญาต ND (ns/na) ก่อน deny ipv6 any any
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. อธิบายกฎการทำงานของ ACL 3 ข้อ
+1. อธิบายกฎการทำงานของ ACL *(รายการกฎอนุญาต/ปฏิเสธ traffic)* 3 ข้อ
 2. wildcard mask ของ 172.16.32.0/20 คืออะไร
 3. ACL มีกฎ `deny host 10.1.1.5` เพียงกฎเดียวแล้วผูกกับ interface ผลคืออะไร
 4. Standard กับ Extended ACL ต่างกันอย่างไร และควรวางที่ใด
-5. ต้องการให้เข้า SSH อุปกรณ์ได้เฉพาะจาก 10.0.99.0/24 ใช้ ACL ประเภทใด ผูกอย่างไร
+5. ต้องการให้เข้า SSH *(การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* อุปกรณ์ได้เฉพาะจาก 10.0.99.0/24 ใช้ ACL ประเภทใด ผูกอย่างไร
 6. ACL ด้านล่าง กฎใดจะไม่มีวันถูกใช้ เพราะอะไร: `10 permit ip 10.0.0.0 0.255.255.255 any` / `20 deny ip host 10.1.1.1 any`
-7. ACL ขาออก (out) ตรวจ ping ที่ router สร้างเองหรือไม่
+7. ACL ขาออก (out) ตรวจ ping ที่ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* สร้างเองหรือไม่
 8. ทำไมกล่าวว่า ACL เป็น stateless และมีผลอย่างไร
 9. วิธีเพิ่มกฎระหว่างบรรทัด 20 กับ 30 ใน named ACL
-10. ข้อควรระวังเมื่อเขียน IPv6 ACL ที่จบด้วย `deny ipv6 any any`
+10. ข้อควรระวังเมื่อเขียน IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)* ACL ที่จบด้วย `deny ipv6 any any`
 
 <details><summary><b>เฉลย</b></summary>
 
 1. ตรวจจากบนลงล่าง; หยุดที่กฎแรกที่ตรงแล้วทำตาม; ไม่ตรงกฎใดเลยถูก deny (implicit deny)
 2. 0.0.15.255
-3. บล็อกทุกอย่าง (10.1.1.5 ตรงกฎ deny ส่วน packet อื่นตก implicit deny)
-4. Standard ตรวจเฉพาะ IP ต้นทาง วางใกล้ปลายทาง; Extended ตรวจต้นทาง ปลายทาง protocol port วางใกล้ต้นทาง
+3. บล็อกทุกอย่าง (10.1.1.5 ตรงกฎ deny ส่วน packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* อื่นตก implicit deny)
+4. Standard ตรวจเฉพาะ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ต้นทาง วางใกล้ปลายทาง; Extended ตรวจต้นทาง ปลายทาง protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* port วางใกล้ต้นทาง
 5. Standard ACL `permit 10.0.99.0 0.0.0.255` แล้ว `line vty 0 15` → `access-class <ชื่อ> in`
 6. กฎ 20 — 10.1.1.1 ตรงกฎ 10 ซึ่งกว้างกว่าและอยู่ก่อน (shadowed)
 7. ไม่ตรวจ
-8. ไม่จำสถานะการเชื่อมต่อ จึงต้องเขียนกฎอนุญาตขากลับเอง และตรวจระดับแอปไม่ได้ — ที่ขอบ/ระหว่าง zone ควรใช้ stateful firewall
+8. ไม่จำสถานะการเชื่อมต่อ จึงต้องเขียนกฎอนุญาตขากลับเอง และตรวจระดับแอปไม่ได้ — ที่ขอบ/ระหว่าง zone ควรใช้ stateful *(firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ)* firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*
 9. `ip access-list extended <ชื่อ>` → `25 permit ...`
-10. จะบล็อก NDP (ICMPv6 NS/NA) ทำให้หาเพื่อนบ้าน/router ไม่ได้ ต้องอนุญาต ICMPv6 ที่จำเป็นก่อน
+10. จะบล็อก NDP (ICMPv6 *(ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด))* NS/NA) ทำให้หาเพื่อนบ้าน/router ไม่ได้ ต้องอนุญาต ICMPv6 ที่จำเป็นก่อน
 </details>
 
 ---

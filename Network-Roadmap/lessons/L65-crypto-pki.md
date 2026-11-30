@@ -2,17 +2,55 @@
 
 > อ่านจบแล้วจะ: เข้าใจ symmetric/asymmetric encryption, hash, HMAC, digital signature, key exchange · โครงสร้าง certificate X.509, CA, chain of trust · ขั้นตอนขอ cert (CSR) · CRL/OCSP · รูปแบบไฟล์ PEM/DER/PFX · ใช้ openssl จัดการ cert · ตั้ง internal CA และต่ออายุ cert อัตโนมัติ (ACME)
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **PKI** | Public Key Infrastructure | ระบบออกและจัดการใบรับรองดิจิทัล |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **CA** | Certificate Authority | หน่วยงานออกใบรับรอง (certificate) |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **IPsec** | — | ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **EAP-TLS** | — | EAP ที่ใช้ certificate ยืนยันตัวตน (ปลอดภัยที่สุด) |
+| **RADIUS** | — | protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN) |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **SSL** | Secure Sockets Layer | ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว) |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **WPA3** | Wi-Fi Protected Access 3 | มาตรฐานความปลอดภัย Wi-Fi รุ่นใหม่ |
+| **SNMPv3** | — | SNMP รุ่นที่มีการยืนยันตัวตนและเข้ารหัส |
+| **AES** | Advanced Encryption Standard | อัลกอริทึมเข้ารหัสมาตรฐาน |
+| **DH** | Diffie-Hellman | วิธีแลกกุญแจลับผ่านช่องทางเปิด |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **OCSP** | Online Certificate Status Protocol | ตรวจว่าใบรับรองถูกเพิกถอนหรือไม่ |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **Kubernetes** | — | ระบบจัดการ container จำนวนมากอัตโนมัติ |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **Zero Trust** | — | แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไม Network Engineer ต้องรู้ Crypto/PKI
 
 ใช้แทบทุกวันในงาน:
-- **HTTPS/TLS** (เว็บ, หน้า admin ของอุปกรณ์, API)
-- **IPsec VPN** (cert-based authentication)
-- **802.1X EAP-TLS** (cert ของผู้ใช้/เครื่อง และ RADIUS server)
+- **HTTPS/TLS** (เว็บ, หน้า admin ของอุปกรณ์, API *(Application Programming Interface: ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)*)
+- **IPsec *(ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN)* VPN** (cert-based authentication)
+- **802.1X *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))* EAP-TLS** (cert ของผู้ใช้/เครื่อง และ RADIUS *(protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN))* server)
 - **SSH** (host key, user key)
-- **SSL inspection** บน firewall (CA ภายในที่ต้อง deploy ไปทุกเครื่อง)
-- **Wi-Fi WPA3**, **SNMPv3**, **NTP/RADIUS shared secret**
+- **SSL *(Secure Sockets Layer: ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection** บน firewall (CA *(Certificate Authority: หน่วยงานออกใบรับรอง (certificate))* ภายในที่ต้อง deploy ไปทุกเครื่อง)
+- **Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* WPA3** *(Wi-Fi Protected Access 3: มาตรฐานความปลอดภัย Wi-Fi รุ่นใหม่)*, **SNMPv3** *(SNMP รุ่นที่มีการยืนยันตัวตนและเข้ารหัส)*, **NTP/RADIUS shared secret**
 
 ปัญหายอดฮิตในงาน: **cert หมดอายุทำระบบล่ม**, chain ไม่ครบ, ชื่อไม่ตรง, เวลาเครื่องผิด
 
@@ -26,7 +64,7 @@
 ```
 - ✅ **เร็วมาก** เหมาะกับข้อมูลปริมาณมาก (ทุก byte ของ VPN/HTTPS)
 - ❌ **ปัญหาการแจกกุญแจ:** จะส่งกุญแจให้อีกฝั่งอย่างปลอดภัยได้อย่างไร?
-- อัลกอริทึม: **AES-128/256** (มาตรฐาน), **ChaCha20** (เร็วบนอุปกรณ์ไม่มี AES hardware) · ❌ DES, 3DES, RC4 (เลิกใช้)
+- อัลกอริทึม: **AES-128/256** (มาตรฐาน), **ChaCha20** (เร็วบนอุปกรณ์ไม่มี AES *(Advanced Encryption Standard: อัลกอริทึมเข้ารหัสมาตรฐาน)* hardware) · ❌ DES, 3DES, RC4 (เลิกใช้)
 - โหมด: **GCM** (AEAD — เข้ารหัส + ตรวจความถูกต้องในตัว ⭐), CBC (เก่ากว่า ต้องใช้ HMAC แยก)
 
 ---
@@ -52,7 +90,7 @@
 ### Key Exchange — Diffie-Hellman (DH/ECDH)
 สองฝั่ง **สร้างกุญแจร่วมกันได้โดยไม่ต้องส่งกุญแจข้ามเครือข่าย** แม้มีคนดักอยู่
 - **Ephemeral (DHE/ECDHE)** = สร้างใหม่ทุก session → **Forward Secrecy**: private key ของ server รั่วในอนาคตก็ถอดรหัส session ในอดีตไม่ได้
-- DH group ใน IPsec (14, 19, 20, 21) = ขนาด/ชนิดของ DH (Level 58)
+- DH *(Diffie-Hellman: วิธีแลกกุญแจลับผ่านช่องทางเปิด)* group ใน IPsec (14, 19, 20, 21) = ขนาด/ชนิดของ DH (Level 58)
 
 ---
 
@@ -68,14 +106,14 @@ Get-FileHash firmware.bin -Algorithm SHA256   # Windows — เทียบก�
 ```
 
 ### HMAC (Hash-based Message Authentication Code)
-hash + **กุญแจลับร่วม** → พิสูจน์ทั้ง **integrity** และว่ามาจากผู้ที่มีกุญแจ — ใช้ใน IPsec, SNMPv3, routing protocol authentication, API
+hash + **กุญแจลับร่วม** → พิสูจน์ทั้ง **integrity** และว่ามาจากผู้ที่มีกุญแจ — ใช้ใน IPsec *(ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN)*, SNMPv3 *(SNMP รุ่นที่มีการยืนยันตัวตนและเข้ารหัส)*, routing protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* authentication, API *(ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)*
 
 ### Digital Signature
 ```
  ผู้ส่ง: hash(ข้อมูล) → เข้ารหัส hash ด้วย PRIVATE key ของตน = ลายเซ็น
  ผู้รับ: ถอดลายเซ็นด้วย PUBLIC key ของผู้ส่ง → เทียบกับ hash ที่คำนวณเอง → ตรงกัน = ของแท้ ไม่ถูกแก้
 ```
-ให้ **Authentication + Integrity + Non-repudiation** — ใช้ใน certificate, code signing, firmware signing
+ให้ **Authentication + Integrity + Non-repudiation** — ใช้ใน certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)*, code signing, firmware signing
 
 ---
 
@@ -143,10 +181,10 @@ openssl req -in vpn.csr -noout -text           # ตรวจ CSR
 
 เมื่อ private key รั่ว, พนักงานลาออก (client cert), อุปกรณ์หาย → ต้อง **เพิกถอน** ก่อนหมดอายุ
 - **CRL (Certificate Revocation List):** รายการ serial ที่ถูกเพิกถอน ดาวน์โหลดเป็นระยะ (ใหญ่ ไม่ real-time)
-- **OCSP (Online Certificate Status Protocol):** ถามสถานะของ cert ทีละใบแบบ online · **OCSP stapling** = server แนบผลตรวจมาให้ (เร็วและเป็นส่วนตัวกว่า)
+- **OCSP (Online Certificate Status Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*):** ถามสถานะของ cert ทีละใบแบบ online · **OCSP stapling** = server แนบผลตรวจมาให้ (เร็วและเป็นส่วนตัวกว่า)
 - ⚠️ ถ้า RADIUS/VPN ตรวจ CRL/OCSP แต่เข้าถึง CRL/OCSP ไม่ได้ อาจปฏิเสธทุกการเชื่อมต่อ (หรือยอมทั้งหมด) — ต้องออกแบบให้เข้าถึงได้เสมอ
 
-> 💡 แนวโน้ม: cert อายุสั้นลงเรื่อย ๆ (Let's Encrypt 90 วัน และอุตสาหกรรมตกลงลดอายุสูงสุดของ public TLS cert ลงเป็นขั้น ๆ ในอนาคต) → ลดความเสียหายจาก key รั่วและบังคับให้ใช้ **การต่ออายุอัตโนมัติ**
+> 💡 แนวโน้ม: cert อายุสั้นลงเรื่อย ๆ (Let's Encrypt 90 วัน และอุตสาหกรรมตกลงลดอายุสูงสุดของ public TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* cert ลงเป็นขั้น ๆ ในอนาคต) → ลดความเสียหายจาก key รั่วและบังคับให้ใช้ **การต่ออายุอัตโนมัติ**
 
 ---
 
@@ -181,10 +219,10 @@ echo | openssl s_client -connect vpn.company.example:443 -servername vpn.company
 - **Two-tier:** Root CA **offline** + Issuing (intermediate) CA online
 - ป้องกัน private key ของ CA (HSM ถ้าเป็นไปได้), กำหนด template/อายุ cert, เผยแพร่ CRL/OCSP ให้เข้าถึงได้
 - Deploy root CA ไปทุกเครื่องผ่าน **GPO/Intune/MDM**
-- **Auto-enrollment** (AD CS) ให้เครื่อง/ผู้ใช้ได้ cert อัตโนมัติ (ใช้กับ 802.1X EAP-TLS, VPN)
+- **Auto-enrollment** (AD CS) ให้เครื่อง/ผู้ใช้ได้ cert อัตโนมัติ (ใช้กับ 802.1X *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))* EAP-TLS *(EAP ที่ใช้ certificate ยืนยันตัวตน (ปลอดภัยที่สุด))*, VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*)
 
 ### ACME — ต่ออายุอัตโนมัติ
-- โปรโตคอลที่ Let's Encrypt ใช้ — client (certbot, acme.sh, Caddy, Traefik, cert-manager บน Kubernetes) ขอและต่ออายุ cert เอง
+- โปรโตคอลที่ Let's Encrypt ใช้ — client (certbot, acme.sh, Caddy, Traefik, cert-manager บน Kubernetes *(ระบบจัดการ container จำนวนมากอัตโนมัติ)*) ขอและต่ออายุ cert เอง
 - ใช้กับ internal CA ได้ด้วย (step-ca, Vault, AD CS ผ่านเครื่องมือเสริม)
 
 ### Certificate Inventory & Monitoring
@@ -225,14 +263,14 @@ ACME ต่ออายุอัตโนมัติ · inventory + แจ้�
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. Symmetric กับ asymmetric encryption ต่างกันอย่างไร TLS ใช้อย่างไหน
+1. Symmetric กับ asymmetric encryption ต่างกันอย่างไร TLS *(การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* ใช้อย่างไหน
 2. Forward secrecy คืออะไร ได้จากอะไร
-3. Hash ต่างจาก encryption อย่างไร ยกตัวอย่างการใช้ hash ในงาน network
+3. Hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ต่างจาก encryption อย่างไร ยกตัวอย่างการใช้ hash ในงาน network
 4. Digital signature ทำงานอย่างไร
 5. SAN คืออะไร ทำไมสำคัญ
 6. Chain of trust ประกอบด้วยอะไร และปัญหาที่พบบ่อยที่สุดคืออะไร
-7. ขั้นตอนขอ certificate จาก CA
-8. CRL กับ OCSP ต่างกันอย่างไร
+7. ขั้นตอนขอ certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)* จาก CA *(หน่วยงานออกใบรับรอง (certificate))*
+8. CRL กับ OCSP *(Online Certificate Status Protocol: ตรวจว่าใบรับรองถูกเพิกถอนหรือไม่)* ต่างกันอย่างไร
 9. PEM กับ PFX ต่างกันอย่างไร
 10. ทำไมองค์กรต้องมี certificate inventory และการต่ออายุอัตโนมัติ
 

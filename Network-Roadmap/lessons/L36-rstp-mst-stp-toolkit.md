@@ -2,11 +2,45 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่า RSTP converge เร็วได้อย่างไร · port role/state ใหม่ · ตั้ง MST สำหรับเครือข่ายหลายยี่ห้อ · ใช้ PortFast, BPDU Guard, BPDU Filter, Root Guard, Loop Guard, UDLD, Storm Control ได้ถูกที่ · เขียนมาตรฐาน STP ขององค์กรได้
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **RSTP** | Rapid Spanning Tree Protocol | STP รุ่นที่ converge เร็วขึ้น |
+| **MST** | Multiple Spanning Tree | STP ที่จัดกลุ่ม VLAN เป็น instance |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **PortFast** | — | ให้พอร์ตผู้ใช้เปิดใช้งานทันทีโดยไม่รอ STP |
+| **BPDU Guard** | — | ปิดพอร์ตทันทีถ้าเจอ switch แปลกปลอม |
+| **BPDU** | Bridge Protocol Data Unit | ข้อความที่ switch แลกกันใน STP |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **PVST** | Per-VLAN Spanning Tree | STP แยกต่อ VLAN (Cisco) |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **Full duplex** | — | ส่งและรับได้พร้อมกัน |
+| **IEEE** | — | องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **Unicast** | — | การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **HSRP** | Hot Standby Router Protocol | gateway สำรองแบบ active/standby ของ Cisco |
+| **Access port** | — | พอร์ต switch ที่อยู่ใน VLAN เดียว (ต่อเครื่องผู้ใช้) |
+| **Peer-to-Peer** | — | รูปแบบที่ทุกเครื่องเป็นทั้งผู้ให้และผู้ใช้บริการ |
+| **EtherChannel** | — | การรวมหลายลิงก์เป็นลิงก์เดียว |
+| **LACP** | Link Aggregation Control Protocol | protocol มาตรฐานรวมลิงก์อัตโนมัติ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. RSTP — Rapid Spanning Tree (802.1w)
 
-STP เดิม converge 30–50 วินาที ช้าเกินไปสำหรับเครือข่ายปัจจุบัน **RSTP converge ในระดับไม่กี่วินาทีหรือน้อยกว่า** และเป็นค่าเริ่มต้นของ switch รุ่นใหม่ส่วนใหญ่ (Cisco ใช้ **Rapid PVST+** = RSTP ต่อ VLAN)
+STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* เดิม converge 30–50 วินาที ช้าเกินไปสำหรับเครือข่ายปัจจุบัน **RSTP converge ในระดับไม่กี่วินาทีหรือน้อยกว่า** และเป็นค่าเริ่มต้นของ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* รุ่นใหม่ส่วนใหญ่ (Cisco ใช้ **Rapid PVST *(Per-VLAN Spanning Tree: STP แยกต่อ VLAN (Cisco))*+** = RSTP ต่อ VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*)
 
 ### Port States (ลดเหลือ 3)
 
@@ -29,8 +63,8 @@ STP เดิม converge 30–50 วินาที ช้าเกินไป
 ### ทำไม RSTP เร็ว
 1. **Alternate port เตรียมไว้ล่วงหน้า** — root port เสีย → alternate ขึ้นแทนทันที (ไม่ต้องรอ timer)
 2. **Proposal/Agreement (handshake)** บนลิงก์ point-to-point — switch ตกลงกันโดยตรงแล้ว forwarding ได้เลย ไม่ต้องรอ forward delay
-3. **ตรวจเพื่อนบ้านหายเร็ว** — ไม่ได้รับ BPDU 3 ครั้ง (6 วินาที) ก็ถือว่าเพื่อนบ้านหาย (เดิมรอ max age 20 วินาที)
-4. **Edge port** ไม่ก่อ topology change
+3. **ตรวจเพื่อนบ้านหายเร็ว** — ไม่ได้รับ BPDU *(Bridge Protocol Data Unit: ข้อความที่ switch แลกกันใน STP)* 3 ครั้ง (6 วินาที) ก็ถือว่าเพื่อนบ้านหาย (เดิมรอ max age 20 วินาที)
+4. **Edge port** ไม่ก่อ topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* change
 
 **Link type:** RSTP เร็วได้บนลิงก์ **point-to-point (full-duplex)** ส่วน shared (half-duplex/hub) จะกลับไปทำงานช้าแบบเดิม
 
@@ -43,7 +77,7 @@ show spanning-tree summary          ! ยืนยัน "Switch is in rapid-pvs
 
 ## 2. MST — Multiple Spanning Tree (802.1s)
 
-**ปัญหา:** PVST+/Rapid PVST+ รัน 1 instance ต่อ VLAN — VLAN 500 ตัว = 500 instance (กิน CPU) และเป็นของ Cisco (ยี่ห้ออื่นไม่รองรับเต็มรูปแบบ)
+**ปัญหา:** PVST *(STP แยกต่อ VLAN (Cisco))*+/Rapid PVST+ รัน 1 instance ต่อ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* — VLAN 500 ตัว = 500 instance (กิน CPU) และเป็นของ Cisco (ยี่ห้ออื่นไม่รองรับเต็มรูปแบบ)
 
 **MST:** จัดกลุ่ม **หลาย VLAN เข้า instance เดียว** (เช่น 2 instance พอสำหรับ load balancing) และเป็น **มาตรฐานเปิด** ใช้ร่วมกับยี่ห้ออื่นได้ (ALE, Aruba, Extreme, Huawei ฯลฯ)
 
@@ -71,7 +105,7 @@ spanning-tree mst 2 priority 8192
 show spanning-tree mst configuration
 show spanning-tree mst 1
 ```
-> ⚠️ เปลี่ยน mapping ต้องทำทุก switch ให้ตรงกัน — ระหว่างที่ไม่ตรงกันจะเกิด topology change/ไม่ optimal จึงควรวาง mapping ล่วงหน้าเผื่อ VLAN ในอนาคต
+> ⚠️ เปลี่ยน mapping ต้องทำทุก switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ให้ตรงกัน — ระหว่างที่ไม่ตรงกันจะเกิด topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* change/ไม่ optimal จึงควรวาง mapping ล่วงหน้าเผื่อ VLAN ในอนาคต
 
 | | Rapid PVST+ | MST |
 |---|---|---|
@@ -85,7 +119,7 @@ show spanning-tree mst 1
 ## 3. STP Toolkit — ฟีเจอร์ป้องกันที่ต้องรู้
 
 ### 3.1 PortFast (Edge Port)
-- พอร์ตที่ต่อ **อุปกรณ์ปลายทาง** (PC, printer, server, AP บางแบบ) → ข้าม listening/learning เข้า **forwarding ทันที** และไม่สร้าง TCN
+- พอร์ตที่ต่อ **อุปกรณ์ปลายทาง** (PC, printer, server, AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)* บางแบบ) → ข้าม listening/learning เข้า **forwarding ทันที** และไม่สร้าง TCN
 - แก้ปัญหา PC รอ 30 วินาที/DHCP timeout
 - ⚠️ **ห้ามใส่พอร์ตที่ต่อ switch** (เสี่ยง loop)
 ```
@@ -144,7 +178,7 @@ interface Te1/1/1
 ```
 
 ### 3.7 Storm Control
-- จำกัดปริมาณ **broadcast/multicast/unknown unicast** ต่อพอร์ต (เป็น % ของ bandwidth หรือ pps) — ลดความเสียหายเมื่อเกิด storm
+- จำกัดปริมาณ **broadcast/multicast/unknown unicast** *(การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง)* ต่อพอร์ต (เป็น % ของ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* หรือ pps) — ลดความเสียหายเมื่อเกิด storm
 ```
 interface range Gi1/0/1-46
  storm-control broadcast level 1.00
@@ -190,12 +224,12 @@ show errdisable recovery
 
 ## 5. มาตรฐาน STP ขององค์กร (ตัวอย่าง)
 
-1. Mode: **Rapid PVST+** (เครือข่าย Cisco ล้วน) หรือ **MST** (หลายยี่ห้อ)
-2. Root primary = CORE-1 (priority 4096), secondary = CORE-2 (8192) ตรงกับ HSRP active/standby
-3. Access port ทุกพอร์ต: PortFast + BPDU Guard
+1. Mode: **Rapid PVST *(STP แยกต่อ VLAN (Cisco))*+** (เครือข่าย Cisco ล้วน) หรือ **MST** (หลายยี่ห้อ)
+2. Root primary = CORE-1 (priority 4096), secondary = CORE-2 (8192) ตรงกับ HSRP *(Hot Standby Router Protocol: gateway สำรองแบบ active/standby ของ Cisco)* active/standby
+3. Access port *(พอร์ต switch ที่อยู่ใน VLAN เดียว (ต่อเครื่องผู้ใช้))* ทุกพอร์ต: PortFast *(ให้พอร์ตผู้ใช้เปิดใช้งานทันทีโดยไม่รอ STP)* + BPDU Guard *(ปิดพอร์ตทันทีถ้าเจอ switch แปลกปลอม)*
 4. Downlink จาก distribution: Root Guard
-5. Uplink ไฟเบอร์: UDLD aggressive / Loop Guard
-6. ห้ามใช้ BPDU Filter ระดับพอร์ตโดยไม่ได้รับอนุมัติ
+5. Uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* ไฟเบอร์: UDLD aggressive / Loop Guard
+6. ห้ามใช้ BPDU *(ข้อความที่ switch แลกกันใน STP)* Filter ระดับพอร์ตโดยไม่ได้รับอนุมัติ
 7. ตรวจ TCN และ err-disable ใน monitoring
 
 ---
@@ -227,13 +261,13 @@ show interfaces status err-disabled · shut/no shut · errdisable recovery
 
 ## 8. แบบทดสอบ 10 ข้อ
 
-1. RSTP มี port state อะไรบ้าง
+1. RSTP *(Rapid Spanning Tree Protocol: STP รุ่นที่ converge เร็วขึ้น)* มี port state อะไรบ้าง
 2. Alternate port คืออะไร ช่วยให้ converge เร็วอย่างไร
 3. ทำไม RSTP converge เร็วกว่า 802.1D (3 เหตุผล)
-4. MST แก้ปัญหาอะไรของ PVST+
+4. MST *(Multiple Spanning Tree: STP ที่จัดกลุ่ม VLAN เป็น instance)* แก้ปัญหาอะไรของ PVST *(STP แยกต่อ VLAN (Cisco))*+
 5. MST region ต้องตรงกันในเรื่องใดบ้าง
-6. PortFast ใช้กับพอร์ตแบบไหน ห้ามใช้กับพอร์ตแบบไหน
-7. BPDU Guard ทำอะไรเมื่อได้รับ BPDU
+6. PortFast *(ให้พอร์ตผู้ใช้เปิดใช้งานทันทีโดยไม่รอ STP)* ใช้กับพอร์ตแบบไหน ห้ามใช้กับพอร์ตแบบไหน
+7. BPDU Guard *(ปิดพอร์ตทันทีถ้าเจอ switch แปลกปลอม)* ทำอะไรเมื่อได้รับ BPDU *(ข้อความที่ switch แลกกันใน STP)*
 8. Root Guard ควรใส่ที่พอร์ตใด
 9. Loop Guard และ UDLD ป้องกันปัญหาอะไร
 10. พอร์ตผู้ใช้เป็น err-disabled reason bpduguard ควรทำอย่างไร
@@ -242,10 +276,10 @@ show interfaces status err-disabled · shut/no shut · errdisable recovery
 
 1. Discarding, Learning, Forwarding
 2. พอร์ตสำรองที่เป็นทางไป root อีกเส้น — เมื่อ root port เสียจะขึ้นเป็น root port ทันทีโดยไม่ต้องรอ timer
-3. มี alternate port เตรียมไว้, ใช้ proposal/agreement บนลิงก์ P2P แทนการรอ forward delay, ตรวจเพื่อนบ้านหายภายใน 3 hello (6 วินาที), edge port ไม่ก่อ topology change
-4. จำนวน instance มากเกิน (1 ต่อ VLAN) กิน CPU และไม่เป็นมาตรฐานเปิด — MST รวมหลาย VLAN ต่อ instance และใช้ได้ทุกยี่ห้อ
+3. มี alternate port เตรียมไว้, ใช้ proposal/agreement บนลิงก์ P2P *(รูปแบบที่ทุกเครื่องเป็นทั้งผู้ให้และผู้ใช้บริการ)* แทนการรอ forward delay, ตรวจเพื่อนบ้านหายภายใน 3 hello (6 วินาที), edge port ไม่ก่อ topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* change
+4. จำนวน instance มากเกิน (1 ต่อ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*) กิน CPU และไม่เป็นมาตรฐานเปิด — MST รวมหลาย VLAN ต่อ instance และใช้ได้ทุกยี่ห้อ
 5. Region name, revision number, VLAN-to-instance mapping
-6. พอร์ตที่ต่ออุปกรณ์ปลายทาง (PC, printer, server); ห้ามใช้กับพอร์ตที่ต่อ switch
+6. พอร์ตที่ต่ออุปกรณ์ปลายทาง (PC, printer, server); ห้ามใช้กับพอร์ตที่ต่อ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*
 7. err-disable (ปิด) พอร์ตทันที
 8. Downlink จาก core/distribution ไปยัง access หรือพอร์ตที่ต่อเครือข่ายของผู้อื่น ซึ่งไม่ควรมี root อยู่ฝั่งนั้น
 9. Unidirectional link ที่ทำให้พอร์ต blocked เปลี่ยนเป็น forwarding และเกิด loop

@@ -2,6 +2,76 @@
 
 > อ่านจบแล้วจะ: เลือกวิธีเชื่อม on-prem กับ cloud (Site-to-Site VPN, Direct Connect/ExpressRoute/Interconnect) · ตั้ง IPsec VPN + BGP ไป AWS · ออกแบบ redundancy · จัดการ routing (AS path, prefix, MED, ข้อจำกัดจำนวน route) · Hybrid DNS · IP planning ข้าม cloud · multi-cloud networking · ความปลอดภัยและการแก้ปัญหา
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **IPsec** | — | ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **MED** | Multi-Exit Discriminator | ค่าใน BGP บอกเพื่อนบ้านว่าควรเข้าทางไหน |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Hybrid cloud** | — | การใช้ on-premises ร่วมกับ cloud |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **GCP** | Google Cloud Platform | ผู้ให้บริการ cloud ของ Google |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **Direct Connect** | — | วงจรส่วนตัวเชื่อมองค์กรกับ AWS |
+| **ExpressRoute** | — | วงจรส่วนตัวเชื่อมองค์กรกับ Azure |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **Underlay** | — | เครือข่ายจริงที่รองรับ overlay |
+| **AZ** | Availability Zone | ศูนย์ข้อมูลแยกกันภายในภูมิภาคเดียวของ cloud |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **IOS** | Cisco Internetwork Operating System | ระบบปฏิบัติการของอุปกรณ์ Cisco |
+| **VPC** | Virtual Private Cloud | เครือข่ายส่วนตัวเสมือนบน cloud |
+| **TGW** | Transit Gateway | router กลางเชื่อมหลาย VPC และ on-premises บน AWS |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **CIDR** | Classless Inter-Domain Routing | การเขียนขนาดวงแบบ /24 แทน subnet mask |
+| **Local Preference** | — | ค่าใน BGP เลือกทางออกภายใน AS (สูงดีกว่า) |
+| **AS-path prepend** | — | เพิ่ม AS ซ้ำใน BGP ให้เส้นทางดูไกลขึ้น |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **BFD** | Bidirectional Forwarding Detection | ตรวจลิงก์เสียในระดับมิลลิวินาที |
+| **Resolver** | — | DNS server ที่ไล่ถามแทนเครื่องผู้ใช้ |
+| **IPAM** | IP Address Management | ระบบจัดการและจองการใช้ IP |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **Control plane** | — | ส่วนที่คิดและตัดสินใจ (routing protocol) |
+| **IaC** | Infrastructure as Code | การกำหนดโครงสร้างระบบด้วยโค้ด |
+| **Terraform** | — | เครื่องมือสร้างโครงสร้างพื้นฐานจากโค้ด (IaC) |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **Prefix-list** | — | รายการกรองช่วง IP สำหรับ routing |
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **Zero Trust** | — | แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง |
+| **ZTNA** | Zero Trust Network Access | ให้สิทธิ์เข้าเฉพาะแอปที่อนุญาตหลังตรวจตัวตน/อุปกรณ์ |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **IKE** | Internet Key Exchange | ขั้นตอนเจรจาและแลกกุญแจของ IPsec |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **PSK** | Pre-Shared Key | รหัสผ่านร่วมที่ทุกคนใช้เหมือนกัน |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **ASN** | Autonomous System Number | หมายเลของค์กรในระบบ BGP |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **RIB** | Routing Information Base | ตาราง route ที่ control plane คำนวณ |
+| **SLA** | Service Level Agreement | ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน |
+| **MSS** | Maximum Segment Size | ขนาดข้อมูลสูงสุดใน TCP segment หนึ่ง |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **Service mesh** | — | ชั้นจัดการการสื่อสารระหว่าง microservice (mTLS, routing) |
+| **eBPF** | — | เทคโนโลยีรันโปรแกรมใน Linux kernel ใช้ทำ network/security |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Hybrid vs Multi-Cloud
@@ -11,7 +81,7 @@
 | **Hybrid cloud** | on-premises + public cloud ทำงานร่วมกัน | ERP อยู่ DC, เว็บ/analytics อยู่ AWS |
 | **Multi-cloud** | ใช้ cloud มากกว่า 1 เจ้า | แอปอยู่ AWS, Microsoft 365/Entra อยู่ Azure, BigQuery อยู่ GCP |
 
-ความท้าทายด้าน network: **เชื่อมต่อ, routing, IP ไม่ชน, DNS, security policy ที่สม่ำเสมอ, visibility, ค่าใช้จ่าย**
+ความท้าทายด้าน network: **เชื่อมต่อ, routing, IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ไม่ชน, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*, security policy ที่สม่ำเสมอ, visibility, ค่าใช้จ่าย**
 
 ---
 
@@ -45,8 +115,8 @@
                 ▼                                   ▼
  AWS:     [Virtual Private Gateway หรือ Transit Gateway, ASN 64512]  ← 2 endpoint คนละ AZ
 ```
-- AWS ให้ **2 tunnel ต่อ VPN connection** (endpoint คนละ AZ) → **ต้องขึ้นทั้ง 2 tunnel**
-- เลือก **dynamic routing (BGP)** ⭐ แทน static — failover อัตโนมัติ
+- AWS ให้ **2 tunnel ต่อ VPN connection** (endpoint คนละ AZ *(Availability Zone: ศูนย์ข้อมูลแยกกันภายในภูมิภาคเดียวของ cloud)*) → **ต้องขึ้นทั้ง 2 tunnel**
+- เลือก **dynamic routing (BGP)** ⭐ แทน static — failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* อัตโนมัติ
 - ดาวน์โหลด config ตัวอย่างตามยี่ห้อ (Cisco/Fortinet/Palo Alto/pfSense) จาก console
 
 ### ตัวอย่างฝั่ง Cisco IOS (ย่อ — ใช้ค่าจากไฟล์ที่ AWS ให้)
@@ -91,8 +161,8 @@ router bgp 65010
   maximum-paths 2                       ! ECMP 2 tunnel (เมื่อใช้ TGW)
 ip prefix-list FROM-AWS seq 10 permit 10.20.0.0/16 le 24
 ```
-- อย่าลืม **route propagation** ใน route table ของ VPC (หรือ TGW route table) ให้ subnet รู้ route กลับ on-prem
-- ตรวจ SG ของ instance ให้รับจาก CIDR ของ on-prem
+- อย่าลืม **route propagation** ใน route table ของ VPC (หรือ TGW *(Transit Gateway: router กลางเชื่อมหลาย VPC และ on-premises บน AWS)* route table) ให้ subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* รู้ route กลับ on-prem
+- ตรวจ SG ของ instance ให้รับจาก CIDR *(Classless Inter-Domain Routing: การเขียนขนาดวงแบบ /24 แทน subnet mask)* ของ on-prem
 
 ---
 
@@ -113,24 +183,24 @@ ip prefix-list FROM-AWS seq 10 permit 10.20.0.0/16 le 24
 | **ขาเข้าจาก AWS** ใช้ DX เป็นหลัก | AWS ชอบ DX มากกว่า VPN อยู่แล้ว (เมื่อ prefix เท่ากัน) · ใช้ **AS-path prepend** บน VPN หรือประกาศ **prefix ที่เจาะจงกว่า** บน DX · BGP community ของ AWS |
 | Active/active สองวงจร DX | ECMP (prefix และ AS path เท่ากัน) |
 
-⚠️ ระวัง **asymmetric routing** (ไปทาง DX กลับทาง VPN) → stateful firewall ตัด session
-**BFD** บน DX เพื่อ failover เร็ว · ทดสอบ failover จริงตามรอบ (ถอดวงจร/ปิด BGP) — DR ที่ไม่เคยทดสอบ = ไม่มี
+⚠️ ระวัง **asymmetric routing** (ไปทาง DX กลับทาง VPN) → stateful *(firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ)* firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ตัด session
+**BFD** *(Bidirectional Forwarding Detection: ตรวจลิงก์เสียในระดับมิลลิวินาที)* บน DX เพื่อ failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* เร็ว · ทดสอบ failover จริงตามรอบ (ถอดวงจร/ปิด BGP) — DR ที่ไม่เคยทดสอบ = ไม่มี
 
 ### ข้อจำกัดที่ต้องรู้
 - จำนวน route ที่ประกาศเข้า AWS ต่อ BGP session มีจำกัด (เช่น **100 route บน VPN/Private VIF**) — เกินแล้ว session ล่ม → **summarize** ก่อนประกาศ
-- Azure ExpressRoute ก็มีข้อจำกัดจำนวน prefix ที่คล้ายกัน — ตรวจเอกสารล่าสุด
+- Azure *(ผู้ให้บริการ cloud ของ Microsoft)* ExpressRoute *(วงจรส่วนตัวเชื่อมองค์กรกับ Azure)* ก็มีข้อจำกัดจำนวน prefix ที่คล้ายกัน — ตรวจเอกสารล่าสุด
 
 ---
 
 ## 5. Hybrid DNS — ส่วนที่มักถูกลืมแต่ทำให้ใช้งานไม่ได้
 
-ผู้ใช้ on-prem ต้อง resolve ชื่อใน cloud และ server ใน cloud ต้อง resolve ชื่อ on-prem (`corp.local`, AD)
+ผู้ใช้ on-prem ต้อง resolve ชื่อใน cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* และ server ใน cloud ต้อง resolve ชื่อ on-prem (`corp.local`, AD)
 ```
  On-prem DNS (AD) ── conditional forwarder: aws.corp.example → Route 53 Resolver INBOUND endpoint IP (10.20.5.10/11)
  VPC ── Resolver OUTBOUND endpoint + Forwarding rule: corp.local → 10.0.0.53, 10.0.0.54 (DC ของ on-prem)
 ```
-- Azure: **Private DNS Resolver** (inbound/outbound) · GCP: Cloud DNS forwarding/peering
-- **Private endpoint DNS** (privatelink.blob.core.windows.net, vpce DNS): on-prem ต้อง forward โซนเหล่านั้นไปยัง resolver ของ cloud ไม่เช่นนั้นจะได้ public IP แทน private IP
+- Azure *(ผู้ให้บริการ cloud ของ Microsoft)*: **Private DNS Resolver** (inbound/outbound) · GCP *(Google Cloud Platform: ผู้ให้บริการ cloud ของ Google)*: Cloud DNS forwarding/peering
+- **Private endpoint DNS** (privatelink.blob.core.windows.net, vpce DNS): on-prem ต้อง forward โซนเหล่านั้นไปยัง resolver ของ cloud ไม่เช่นนั้นจะได้ public IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* แทน private IP
 - DNS ต้องผ่าน tunnel → อนุญาต UDP/TCP 53 ใน SG/firewall ทั้งสองฝั่ง
 
 ---
@@ -144,7 +214,7 @@ ip prefix-list FROM-AWS seq 10 permit 10.20.0.0/16 le 24
  10.48.0.0/12   GCP
  100.64.0.0/10  (บางองค์กรใช้สำหรับ Pod CIDR/ส่วนที่ไม่ต้อง route ข้ามกัน)
 ```
-- **ห้ามชน** — หลังเชื่อมแล้วแก้ยากมาก · ใช้ **IPAM** กลาง (NetBox, AWS VPC IPAM, Infoblox)
+- **ห้ามชน** — หลังเชื่อมแล้วแก้ยากมาก · ใช้ **IPAM** *(IP Address Management: ระบบจัดการและจองการใช้ IP)* กลาง (NetBox *(ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง)*, AWS *(Amazon Web Services: ผู้ให้บริการ cloud ของ Amazon)* VPC *(Virtual Private Cloud: เครือข่ายส่วนตัวเสมือนบน cloud)* IPAM, Infoblox)
 - ออกแบบให้ **summarize ได้** (ประกาศเป็นก้อนใหญ่ — ช่วยเรื่องจำกัดจำนวน route)
 - ถ้าชนแล้ว (ควบรวมบริษัท/ลูกค้า): NAT (ซับซ้อน), PrivateLink, หรือย้าย IP
 
@@ -163,7 +233,7 @@ ip prefix-list FROM-AWS seq 10 permit 10.20.0.0/16 le 24
 | **Cross-cloud interconnect** ที่ผู้ให้บริการทำร่วมกัน (เช่น GCP Cross-Cloud Interconnect, Oracle–Azure) | ตรวจความพร้อมใน region |
 
 ### ความท้าทาย
-- **Security policy คนละภาษา** (SG vs NSG vs GCP firewall) → ใช้ IaC (Terraform) + policy as code, หรือ NGFW ยี่ห้อเดียวกันในทุก cloud
+- **Security policy คนละภาษา** (SG vs NSG vs GCP firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*) → ใช้ IaC (Terraform) + policy as code, หรือ NGFW *(Next-Generation Firewall: firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter)* ยี่ห้อเดียวกันในทุก cloud
 - **Visibility** — flow log คนละรูปแบบ → รวมเข้า SIEM/observability กลาง
 - **Egress cost** ข้าม cloud แพง → วาง data ใกล้ compute
 - ทักษะทีม — ต้องรู้หลาย cloud
@@ -172,12 +242,12 @@ ip prefix-list FROM-AWS seq 10 permit 10.20.0.0/16 le 24
 
 ## 8. Security ใน Hybrid
 
-- แบ่ง **routing domain** (TGW route table/VRF) — Dev ไม่ควรเข้าถึง Prod on-prem
+- แบ่ง **routing domain** (TGW *(router กลางเชื่อมหลาย VPC และ on-premises บน AWS)* route table/VRF) — Dev ไม่ควรเข้าถึง Prod on-prem
 - **Inspection:** บังคับ traffic hybrid ผ่าน firewall (inspection VPC/hub VNet หรือ firewall on-prem)
-- กรอง route ที่รับ/ส่ง (prefix-list) ป้องกันการประกาศ default route หรือ prefix ผิดพลาด
+- กรอง route ที่รับ/ส่ง (prefix-list) ป้องกันการประกาศ default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)* หรือ prefix ผิดพลาด
 - เข้ารหัสบน private link ตามความจำเป็น (MACsec/IPsec)
-- Zero trust: ZTNA สำหรับผู้ใช้เข้าแอปใน cloud แทนการเปิดทั้งเครือข่าย (Level 60/66)
-- Log: VPN/BGP state, flow logs, DNS logs → SIEM; แจ้งเตือนเมื่อ tunnel/BGP ล่ม
+- Zero trust *(แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง)*: ZTNA *(Zero Trust Network Access: ให้สิทธิ์เข้าเฉพาะแอปที่อนุญาตหลังตรวจตัวตน/อุปกรณ์)* สำหรับผู้ใช้เข้าแอปใน cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* แทนการเปิดทั้งเครือข่าย (Level 60/66)
+- Log: VPN/BGP state, flow logs, DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* logs → SIEM *(Security Information and Event Management: ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)*; แจ้งเตือนเมื่อ tunnel/BGP ล่ม
 
 ---
 
@@ -231,27 +301,27 @@ Multi-cloud: colo/cloud exchange (Equinix/Megaport) · VPN · Aviatrix/Alkira ·
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. Hybrid cloud กับ multi-cloud ต่างกันอย่างไร
-2. เปรียบเทียบ Site-to-Site VPN กับ Direct Connect (4 ด้าน)
-3. ทำไม AWS VPN มี 2 tunnel และควรใช้ routing แบบใด
-4. ทำไมต้องตั้ง TCP MSS บน tunnel interface
-5. BGP ขึ้นแล้วแต่ instance ใน VPC ping on-prem ไม่ได้ ตรวจอะไร
+1. Hybrid cloud *(การใช้ on-premises ร่วมกับ cloud)* กับ multi-cloud ต่างกันอย่างไร
+2. เปรียบเทียบ Site-to-Site VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* กับ Direct Connect (4 ด้าน)
+3. ทำไม AWS *(ผู้ให้บริการ cloud ของ Amazon)* VPN มี 2 tunnel และควรใช้ routing แบบใด
+4. ทำไมต้องตั้ง TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* MSS *(Maximum Segment Size: ขนาดข้อมูลสูงสุดใน TCP segment หนึ่ง)* บน tunnel interface
+5. BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* ขึ้นแล้วแต่ instance ใน VPC *(เครือข่ายส่วนตัวเสมือนบน cloud)* ping on-prem ไม่ได้ ตรวจอะไร
 6. ต้องการให้ traffic ขาเข้าจาก AWS ใช้ DX เป็นหลักและ VPN เป็นสำรอง ทำได้อย่างไร
 7. ผลของการประกาศ route เกินจำนวนที่ AWS กำหนดคืออะไร ป้องกันอย่างไร
-8. อธิบายการทำ hybrid DNS ระหว่าง AD on-prem กับ AWS
-9. ทำไมการวางแผน IP ข้าม cloud สำคัญ
-10. ทางเลือกในการเชื่อม AWS กับ Azure มีอะไรบ้าง
+8. อธิบายการทำ hybrid DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* ระหว่าง AD on-prem กับ AWS
+9. ทำไมการวางแผน IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ข้าม cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* สำคัญ
+10. ทางเลือกในการเชื่อม AWS กับ Azure *(ผู้ให้บริการ cloud ของ Microsoft)* มีอะไรบ้าง
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Hybrid = on-prem ทำงานร่วมกับ public cloud; multi-cloud = ใช้ cloud หลายเจ้า
-2. VPN ผ่านอินเทอร์เน็ต ติดตั้งเร็ว ราคาต่ำ bandwidth/latency ไม่แน่นอน เข้ารหัส; DX เป็นวงจรส่วนตัว เสถียร bandwidth สูง ติดตั้งนาน ราคาสูงกว่า ไม่เข้ารหัสโดยค่าเริ่มต้น
-3. Endpoint อยู่คนละ AZ เพื่อ redundancy — ใช้ BGP (dynamic) ให้ failover อัตโนมัติ
-4. Overhead ของ IPsec ทำให้ packet ใหญ่เกิน MTU — ปรับ MSS ให้ TCP ส่ง segment ที่พอดี ป้องกันแอปค้าง
-5. On-prem ประกาศ prefix จริงไหม, route propagation ใน VPC route table (หรือ TGW route table), SG/NACL, firewall on-prem, route กลับ
-6. AWS ชอบ DX อยู่แล้วเมื่อ prefix เท่ากัน; เสริมด้วย AS-path prepend บน VPN หรือประกาศ prefix ที่เจาะจงกว่าบน DX (และ local pref ฝั่งเราสำหรับขาออก)
+2. VPN ผ่านอินเทอร์เน็ต ติดตั้งเร็ว ราคาต่ำ bandwidth/latency ไม่แน่นอน เข้ารหัส; DX เป็นวงจรส่วนตัว เสถียร bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* สูง ติดตั้งนาน ราคาสูงกว่า ไม่เข้ารหัสโดยค่าเริ่มต้น
+3. Endpoint อยู่คนละ AZ *(ศูนย์ข้อมูลแยกกันภายในภูมิภาคเดียวของ cloud)* เพื่อ redundancy *(การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย)* — ใช้ BGP (dynamic) ให้ failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* อัตโนมัติ
+4. Overhead ของ IPsec *(ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN)* ทำให้ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ใหญ่เกิน MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* — ปรับ MSS ให้ TCP ส่ง segment ที่พอดี ป้องกันแอปค้าง
+5. On-prem ประกาศ prefix จริงไหม, route propagation ใน VPC route table (หรือ TGW *(router กลางเชื่อมหลาย VPC และ on-premises บน AWS)* route table), SG/NACL, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* on-prem, route กลับ
+6. AWS ชอบ DX อยู่แล้วเมื่อ prefix เท่ากัน; เสริมด้วย AS-path prepend *(เพิ่ม AS ซ้ำใน BGP ให้เส้นทางดูไกลขึ้น)* บน VPN หรือประกาศ prefix ที่เจาะจงกว่าบน DX (และ local pref ฝั่งเราสำหรับขาออก)
 7. BGP session อาจถูกปิด/ล่ม — summarize prefix ก่อนประกาศ และใช้ prefix-list/maximum-prefix
-8. On-prem DNS ตั้ง conditional forwarder ของโดเมน cloud ไปยัง Route 53 Resolver inbound endpoint; ใน VPC ใช้ outbound endpoint + forwarding rule สำหรับ corp.local ไปยัง DNS ของ AD (และเปิด port 53)
+8. On-prem DNS ตั้ง conditional forwarder ของโดเมน cloud ไปยัง Route 53 Resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)* inbound endpoint; ใน VPC ใช้ outbound endpoint + forwarding rule สำหรับ corp.local ไปยัง DNS ของ AD (และเปิด port 53)
 9. IP ที่ชนกันทำให้ route ไม่ได้หลังเชื่อมต่อ และแก้ภายหลังยากมาก — ต้อง summarize ได้เพื่อลดจำนวน route
 10. ผ่าน on-prem/colocation, cloud exchange (Equinix Fabric/Megaport), IPsec VPN ระหว่าง cloud, multi-cloud network platform (Aviatrix/Alkira), cross-cloud interconnect
 </details>

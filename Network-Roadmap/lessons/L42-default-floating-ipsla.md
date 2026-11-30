@@ -2,17 +2,53 @@
 
 > อ่านจบแล้วจะ: ตั้ง default route และกระจายให้ router ภายในได้ · ทำ dual-ISP failover ด้วย floating static · รู้ว่าทำไมต้องใช้ IP SLA + track · ทำ policy-based routing แบ่ง traffic ตาม ISP · เข้าใจผลกระทบของ failover ต่อ NAT/session
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **Floating static** | — | static route สำรองที่ใช้เมื่อเส้นทางหลักหาย |
+| **IP SLA** | — | การ probe ตรวจคุณภาพเส้นทางบน router |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **PBR** | Policy-Based Routing | การเลือกเส้นทางตามนโยบาย ไม่ใช่ตามปลายทางอย่างเดียว |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Static route** | — | เส้นทางที่ตั้งเองด้วยมือ |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Next-hop** | — | router ตัวถัดไปที่จะส่งข้อมูลให้ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **Route-map** | — | นโยบายกรอง/แก้ไขเส้นทาง |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **SLA** | Service Level Agreement | ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Default Route
 
-**Default route (0.0.0.0/0)** = "ปลายทางใดก็ตามที่ไม่มี route เจาะจง ให้ส่งไปที่นี่" — เป็น **gateway of last resort**
+**Default route (0.0.0.0/0)** = "ปลายทางใดก็ตามที่ไม่มี route เจาะจง ให้ส่งไปที่นี่" — เป็น **gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* of last resort**
 
 ```
 ip route 0.0.0.0 0.0.0.0 203.0.113.1         ! IPv4
 ipv6 route ::/0 2001:db8:ffff::1             ! IPv6
 ```
-- ใช้ที่ **router ขอบ (edge)** ชี้ไป ISP และที่ **สาขา/stub network** ชี้ไปสำนักงานใหญ่
+- ใช้ที่ **router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ขอบ (edge)** ชี้ไป ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* และที่ **สาขา/stub network** ชี้ไปสำนักงานใหญ่
 - เพราะเป็น /0 (prefix สั้นที่สุด) จึงถูกเลือก **เป็นอันดับสุดท้าย** ตามกฎ longest match
 
 ### กระจาย Default Route ให้ router ภายใน (ผ่าน routing protocol)
@@ -41,7 +77,7 @@ router ภายในจะเห็น `O*E2 0.0.0.0/0` แล้วส่ง 
 
 ## 3. Floating Static Route
 
-Static route ที่ตั้ง **AD สูงกว่า** route หลัก เพื่อ **"ซ่อน" ไว้** ไม่ลง routing table จนกว่า route หลักจะหายไป
+Static route *(เส้นทางที่ตั้งเองด้วยมือ)* ที่ตั้ง **AD สูงกว่า** route หลัก เพื่อ **"ซ่อน" ไว้** ไม่ลง routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* จนกว่า route หลักจะหายไป
 
 ```
 ip route 0.0.0.0 0.0.0.0 203.0.113.1            ! ISP1 หลัก (AD 1)
@@ -49,7 +85,7 @@ ip route 0.0.0.0 0.0.0.0 198.51.100.1 250       ! ISP2 สำรอง (AD 250 �
 ```
 - ปกติ: ISP1 (AD 1) อยู่ใน table, ISP2 ไม่อยู่
 - ถ้า **interface ไป ISP1 down** → route ISP1 หาย → ISP2 ลง table แทน
-- ใช้สำรอง routing protocol ได้ด้วย เช่น สาขามี OSPF ผ่าน MPLS (AD 110) + floating static ผ่าน VPN (AD 200)
+- ใช้สำรอง routing protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* ได้ด้วย เช่น สาขามี OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* ผ่าน MPLS (AD 110) + floating static ผ่าน VPN (AD 200)
 
 **ค่า AD ของ floating** ต้อง **สูงกว่า** route หลักและ routing protocol ที่ใช้อยู่ (เช่น 200–250)
 
@@ -57,7 +93,7 @@ ip route 0.0.0.0 0.0.0.0 198.51.100.1 250       ! ISP2 สำรอง (AD 250 �
 
 ## 4. ปัญหาของ Floating Static อย่างเดียว
 
-Static route จะหายจาก table ก็ต่อเมื่อ **interface ขาออก down** หรือ next-hop ไม่มี route เท่านั้น
+Static route *(เส้นทางที่ตั้งเองด้วยมือ)* จะหายจาก table ก็ต่อเมื่อ **interface ขาออก down** หรือ next-hop *(router ตัวถัดไปที่จะส่งข้อมูลให้)* ไม่มี route เท่านั้น
 
 ```
  [R1]──Gi0/0──[ONT/Router ISP1]──X──อินเทอร์เน็ต
@@ -65,13 +101,13 @@ Static route จะหายจาก table ก็ต่อเมื่อ **int
          แต่ภายใน ISP ขาด / ISP มีปัญหา routing
  → route ISP1 ยังอยู่ใน table → traffic ยังไป ISP1 → อินเทอร์เน็ตล่ม แต่ไม่ failover!
 ```
-กรณีนี้พบบ่อยมาก เพราะ router มักต่อกับ ONT/modem/switch ของ ISP ไม่ใช่ต่อตรงกับ router ของ ISP
+กรณีนี้พบบ่อยมาก เพราะ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* มักต่อกับ ONT/modem/switch ของ ISP *(ผู้ให้บริการอินเทอร์เน็ต)* ไม่ใช่ต่อตรงกับ router ของ ISP
 
 ---
 
 ## 5. IP SLA + Object Tracking — ตรวจการเชื่อมต่อ "จริง"
 
-**IP SLA** ส่ง probe (ICMP/TCP/HTTP/DNS) ไปยังเป้าหมายเป็นระยะ → **Track** ติดตามผล → static route **ผูกกับ track** (ถ้า track down → route ถูกถอนออก)
+**IP SLA** ส่ง probe (ICMP/TCP/HTTP/DNS) ไปยังเป้าหมายเป็นระยะ → **Track** ติดตามผล → static route *(เส้นทางที่ตั้งเองด้วยมือ)* **ผูกกับ track** (ถ้า track down → route ถูกถอนออก)
 
 ```
 ! 1) สร้าง probe: ping 8.8.8.8 ผ่าน ISP1 ทุก 5 วินาที
@@ -98,8 +134,8 @@ show track 1
 ```
 
 ### เลือกเป้าหมาย probe ให้ดี
-- ✅ **IP บนอินเทอร์เน็ตที่เสถียร** (เช่น public DNS) หรือ **หลายเป้าหมาย** (track list แบบ boolean OR/threshold) ป้องกันเป้าหมายเดียวล่มแล้ว failover โดยไม่จำเป็น
-- ❌ IP ของ gateway ISP ฝั่งเรา (ตรวจได้แค่ลิงก์ ไม่รู้ว่าข้างใน ISP ขาด)
+- ✅ **IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* บนอินเทอร์เน็ตที่เสถียร** (เช่น public DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*) หรือ **หลายเป้าหมาย** (track list แบบ boolean OR/threshold) ป้องกันเป้าหมายเดียวล่มแล้ว failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* โดยไม่จำเป็น
+- ❌ IP ของ gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* ISP *(ผู้ให้บริการอินเทอร์เน็ต)* ฝั่งเรา (ตรวจได้แค่ลิงก์ ไม่รู้ว่าข้างใน ISP ขาด)
 - ต้องบังคับให้ probe ออกทาง ISP ที่ต้องการตรวจ (source-interface + host route)
 - ใช้ **delay up** ป้องกันการสลับไปมา (flapping) เมื่อลิงก์ไม่เสถียร
 
@@ -134,15 +170,15 @@ interface vlan 50
 show route-map
 show ip policy
 ```
-> 💡 ปัจจุบันงานแบ่ง traffic ตามแอปและคุณภาพลิงก์มักทำด้วย **SD-WAN** บน firewall/router รุ่นใหม่ (Level 60 และ ISC Level 16) ซึ่งจัดการง่ายกว่า PBR มาก
+> 💡 ปัจจุบันงานแบ่ง traffic ตามแอปและคุณภาพลิงก์มักทำด้วย **SD-WAN** *(Software-Defined WAN: การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง)* บน firewall/router รุ่นใหม่ (Level 60 และ ISC Level 16) ซึ่งจัดการง่ายกว่า PBR มาก
 
 ---
 
 ## 8. Linux / Firewall
 
 - **Linux:** ใช้ metric (`ip route add default via A metric 100`, `... via B metric 200`) + สคริปต์ตรวจ หรือ keepalived/`ip rule` (Level 26)
-- **FortiGate:** SD-WAN + Performance SLA (ทำงานแบบ IP SLA ในตัว)
-- **Palo Alto:** Path monitoring บน static route
+- **FortiGate:** SD-WAN *(การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง)* + Performance SLA (ทำงานแบบ IP SLA *(การ probe ตรวจคุณภาพเส้นทางบน router)* ในตัว)
+- **Palo Alto:** Path monitoring บน static route *(เส้นทางที่ตั้งเองด้วยมือ)*
 
 ---
 
@@ -173,29 +209,29 @@ PBR: route-map match ต้นทาง → set next-hop · ใส่ที่ i
 
 ## 11. แบบทดสอบ 10 ข้อ
 
-1. Default route คืออะไร ทำไมถูกเลือกเป็นอันดับสุดท้าย
-2. คำสั่งกระจาย default route ใน OSPF
-3. Floating static route ทำงานอย่างไร
+1. Default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)* คืออะไร ทำไมถูกเลือกเป็นอันดับสุดท้าย
+2. คำสั่งกระจาย default route ใน OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)*
+3. Floating static *(static route สำรองที่ใช้เมื่อเส้นทางหลักหาย)* route ทำงานอย่างไร
 4. ควรตั้ง AD ของ floating static เท่าใดเมื่อใช้ร่วมกับ OSPF
-5. ทำไม floating static อย่างเดียวอาจไม่ failover เมื่อ ISP1 ล่ม
-6. องค์ประกอบ 3 ส่วนของ IP SLA failover บน Cisco
-7. ทำไมไม่ควรใช้ IP ของ gateway ISP เป็นเป้าหมาย probe
+5. ทำไม floating static อย่างเดียวอาจไม่ failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* เมื่อ ISP1 ล่ม
+6. องค์ประกอบ 3 ส่วนของ IP SLA *(การ probe ตรวจคุณภาพเส้นทางบน router)* failover บน Cisco
+7. ทำไมไม่ควรใช้ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* ISP *(ผู้ให้บริการอินเทอร์เน็ต)* เป็นเป้าหมาย probe
 8. ทำไมต้องมี host route บังคับให้ probe ออกทาง ISP1
-9. ผลกระทบของ failover ต่อผู้ใช้ที่เชื่อมต่อผ่าน NAT
-10. ต้องการให้ Guest Wi-Fi ใช้ ISP2 ส่วนพนักงานใช้ ISP1 ใช้เทคนิคใด
+9. ผลกระทบของ failover ต่อผู้ใช้ที่เชื่อมต่อผ่าน NAT *(Network Address Translation: แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน))*
+10. ต้องการให้ Guest Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* ใช้ ISP2 ส่วนพนักงานใช้ ISP1 ใช้เทคนิคใด
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Route 0.0.0.0/0 สำหรับปลายทางที่ไม่มี route เจาะจง — prefix สั้นที่สุด จึงแพ้ทุก route ที่เจาะจงกว่าตาม longest match
 2. `default-information originate` (ใต้ `router ospf`)
-3. Static route สำรองที่ AD สูงกว่าหลัก จะลง routing table เมื่อ route หลักหายไปเท่านั้น
+3. Static route *(เส้นทางที่ตั้งเองด้วยมือ)* สำรองที่ AD สูงกว่าหลัก จะลง routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* เมื่อ route หลักหายไปเท่านั้น
 4. สูงกว่า 110 เช่น 200–250
 5. Static route หายเมื่อ interface down เท่านั้น ถ้าลิงก์ไปอุปกรณ์ ISP ยัง up แต่ข้างใน ISP ขาด route หลักยังอยู่
 6. IP SLA (probe), track (ติดตามผล), static route ที่ผูก track (+ floating route สำรอง)
 7. ตรวจได้แค่ลิงก์ช่วงแรก ไม่รู้ว่าเครือข่าย ISP ภายในหรือการออกอินเทอร์เน็ตใช้ได้จริง
 8. หลัง failover ถ้า probe วิ่งออกทาง ISP2 จะ success และทำให้ระบบคิดว่า ISP1 กลับมาแล้ว (สลับไปมา)
 9. Public IP เปลี่ยน session เดิมหลุดทั้งหมด ต้องเชื่อมต่อใหม่
-10. Policy-based routing (หรือ SD-WAN rule) แยกตามต้นทาง
+10. Policy-based routing (หรือ SD-WAN *(การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง)* rule) แยกตามต้นทาง
 </details>
 
 ---

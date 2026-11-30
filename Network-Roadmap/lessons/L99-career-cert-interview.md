@@ -2,6 +2,80 @@
 
 > อ่านจบแล้วจะ: เห็นเส้นทางอาชีพสาย network และสายที่แยกออกไป · รู้ว่าแต่ละระดับถูกคาดหวังอะไร · เลือก certification ให้ตรงเป้าหมาย (ไม่สะสมเกินจำเป็น) · สร้าง portfolio จาก roadmap นี้ · เขียน CV/LinkedIn · เตรียมสัมภาษณ์ (technical, troubleshooting, scenario, behavioral/STAR) · ตอบคำถามยอดฮิตได้อย่างมีโครงสร้าง · วางแผนพัฒนาตัวเองระยะยาว
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Runbook** | — | คู่มือขั้นตอนปฏิบัติสำหรับงาน/เหตุการณ์เฉพาะ |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **Python** | — | ภาษาโปรแกรมที่นิยมใช้ทำ network automation |
+| **Ansible** | — | เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML |
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **CCNA** | — | ใบรับรองวิชาชีพเครือข่ายระดับต้นของ Cisco |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **CCNP** | — | ใบรับรองวิชาชีพเครือข่ายระดับกลางของ Cisco |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **OSI** | Open Systems Interconnection model | แบบจำลอง 7 ชั้นสำหรับอธิบายการสื่อสารในเครือข่าย |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **Native VLAN** | — | VLAN ที่วิ่งบน trunk แบบไม่มี tag |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **MED** | Multi-Exit Discriminator | ค่าใน BGP บอกเพื่อนบ้านว่าควรเข้าทางไหน |
+| **eBGP** | — | BGP ระหว่างต่าง AS |
+| **iBGP** | — | BGP ภายใน AS เดียวกัน |
+| **IGP** | Interior Gateway Protocol | routing protocol ภายในองค์กร เช่น OSPF |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **DORA** | Discover-Offer-Request-Acknowledge | 4 ขั้นตอนการขอ IP จาก DHCP |
+| **DHCP relay** | — | การส่งต่อคำขอ DHCP ข้ามวงไปยัง server |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+| **IPsec** | — | ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **WPA3** | Wi-Fi Protected Access 3 | มาตรฐานความปลอดภัย Wi-Fi รุ่นใหม่ |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **Post-mortem** | — | การทบทวนเหตุการณ์หลังแก้ไขเพื่อป้องกันเกิดซ้ำ |
+| **URL** | Uniform Resource Locator | ที่อยู่ของหน้าเว็บ/ทรัพยากร |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **QUIC** | — | protocol ขนส่งบน UDP ที่ HTTP/3 ใช้ เร็วและเข้ารหัสในตัว |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Broadcast domain** | — | บริเวณที่ broadcast ไปถึง (ปกติเท่ากับ VLAN) |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **SNI** | Server Name Indication | ชื่อเว็บที่ client บอกตอนเริ่ม TLS |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. เส้นทางอาชีพ
@@ -112,10 +186,10 @@ roadmap นี้มี **5 โปรเจคต่อ Level × 100 Level** →
  └── 07-troubleshooting-writeups/    ← "ปัญหา → วิธีคิด → หลักฐาน → วิธีแก้"
 ```
 **README ของแต่ละโปรเจค:** ปัญหา/เป้าหมาย → diagram → สิ่งที่ทำ (เทคโนโลยี) → วิธีทดสอบ + ผล → สิ่งที่เรียนรู้ → วิธีรันซ้ำ
-⚠️ **ห้ามใส่ข้อมูลจริงของนายจ้าง/ลูกค้า** (IP จริง, config, ชื่อลูกค้า, รหัสผ่าน) — ใช้ lab และข้อมูลสมมติเท่านั้น
+⚠️ **ห้ามใส่ข้อมูลจริงของนายจ้าง/ลูกค้า** (IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* จริง, config, ชื่อลูกค้า, รหัสผ่าน) — ใช้ lab และข้อมูลสมมติเท่านั้น
 
 ### Homelab
-ไม่จำเป็นต้องแพง: PC/mini PC ที่มี RAM 32–64 GB + Proxmox + containerlab/EVE-NG/GNS3 + switch managed มือสอง + AP — เพียงพอสำหรับ lab เกือบทั้งหมดใน roadmap
+ไม่จำเป็นต้องแพง: PC/mini PC ที่มี RAM 32–64 GB + Proxmox + containerlab/EVE-NG/GNS3 + switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* managed มือสอง + AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)* — เพียงพอสำหรับ lab เกือบทั้งหมดใน roadmap
 
 ### Blog/การสอน
 เขียนบทความจาก lab ที่ทำ (ภาษาไทยก็มีคนอ่านมาก) → "สอนคนอื่น = เข้าใจจริง" + ทำให้ผู้สัมภาษณ์เห็นวิธีคิดและการสื่อสาร
@@ -126,7 +200,7 @@ roadmap นี้มี **5 โปรเจคต่อ Level × 100 Level** →
 
 ### CV สาย network ที่ดี
 - **1–2 หน้า** ภาษาอังกฤษ (หรือทั้งสองภาษาตามที่บริษัทต้องการ)
-- **Summary 2–3 บรรทัด:** "Network engineer with 3 years in enterprise campus and SD-WAN; automating config with Ansible; CCNA, Fortinet FCP."
+- **Summary 2–3 บรรทัด:** "Network engineer with 3 years in enterprise campus and SD-WAN *(Software-Defined WAN: การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง)*; automating config with Ansible *(เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML)*; CCNA *(ใบรับรองวิชาชีพเครือข่ายระดับต้นของ Cisco)*, Fortinet FCP."
 - **ประสบการณ์ = ผลลัพธ์ที่วัดได้** ไม่ใช่หน้าที่
 
 | ❌ หน้าที่ | ✅ ผลลัพธ์ |
@@ -135,7 +209,7 @@ roadmap นี้มี **5 โปรเจคต่อ Level × 100 Level** →
 | "ทำ backup config" | "Automated nightly config backup for 300 devices with Python/Git, reducing restore time from hours to minutes" |
 | "แก้ปัญหา network" | "Resolved recurring VPN outage (MTU black hole) affecting 200 remote users; root-caused with multi-point capture" |
 
-- **Skills** จัดกลุ่ม: Routing & Switching / Security / Wireless / Cloud / Automation / Tools
+- **Skills** จัดกลุ่ม: Routing & Switching / Security / Wireless / Cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* / Automation / Tools
 - **Projects/Portfolio link** (GitHub)
 - **Certifications** พร้อมปี
 - ข้อมูลส่วนตัวเท่าที่จำเป็น
@@ -157,7 +231,7 @@ headline ชัด ("Network Engineer | SD-WAN • Fortinet • Automation"), �
 | Manager/culture | ความเหมาะสมกับทีม, เป้าหมายอาชีพ |
 
 ### วิธีตอบคำถามเทคนิคให้ดี
-1. **ตอบแก่นก่อน แล้วค่อยลงรายละเอียด** (ระดับ CCNA → CCNP ตามที่ผู้ถามสนใจ)
+1. **ตอบแก่นก่อน แล้วค่อยลงรายละเอียด** (ระดับ CCNA *(ใบรับรองวิชาชีพเครือข่ายระดับต้นของ Cisco)* → CCNP *(ใบรับรองวิชาชีพเครือข่ายระดับกลางของ Cisco)* ตามที่ผู้ถามสนใจ)
 2. **ยกตัวอย่างจากประสบการณ์/lab** ("ใน lab ของผมเคยเจอ…")
 3. **ไม่รู้ ให้บอกว่าไม่รู้ แล้วอธิบายว่าจะหาคำตอบอย่างไร** — ดีกว่าเดา (ผู้สัมภาษณ์มักรู้ว่าเดา)
 4. **คิดดัง ๆ** ในโจทย์ troubleshooting — เขาประเมิน "วิธีคิด" มากกว่าคำตอบ
@@ -218,7 +292,7 @@ headline ชัด ("Network Engineer | SD-WAN • Fortinet • Automation"), �
 | **R**esult | ผลลัพธ์ (ตัวเลขถ้าได้) + **สิ่งที่เรียนรู้** |
 
 ตัวอย่าง "เล่าความผิดพลาดที่เคยทำ":
-> S: ผมเพิ่ม VLAN บน trunk ของ core ในช่วงกลางวัน · T: ต้องเพิ่ม VLAN ใหม่ให้ทีม CCTV · A: ผมพิมพ์ `switchport trunk allowed vlan 50` แทน `add 50` ทำให้ VLAN อื่นบน uplink หาย ชั้น 3 หลุด 4 นาที — ผมรู้ตัวจาก alert ทันที แก้กลับด้วย config จาก backup แล้วแจ้งหัวหน้าและ helpdesk ทันที · R: บริการกลับมาภายใน 4 นาที ผมเสนอให้ทีมใช้ template + `--check --diff` ใน Ansible สำหรับการแก้ trunk และทำ change ใน window — หลังจากนั้นไม่เกิดซ้ำ
+> S: ผมเพิ่ม VLAN บน trunk ของ core ในช่วงกลางวัน · T: ต้องเพิ่ม VLAN ใหม่ให้ทีม CCTV · A: ผมพิมพ์ `switchport trunk allowed vlan 50` แทน `add 50` ทำให้ VLAN อื่นบน uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* หาย ชั้น 3 หลุด 4 นาที — ผมรู้ตัวจาก alert ทันที แก้กลับด้วย config จาก backup แล้วแจ้งหัวหน้าและ helpdesk ทันที · R: บริการกลับมาภายใน 4 นาที ผมเสนอให้ทีมใช้ template + `--check --diff` ใน Ansible *(เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML)* สำหรับการแก้ trunk และทำ change ใน window — หลังจากนั้นไม่เกิดซ้ำ
 (ซื่อสัตย์ + แสดงความรับผิดชอบ + แก้ที่ระบบ — Level 95)
 
 ### คำถามที่ควรถามกลับผู้สัมภาษณ์
@@ -248,7 +322,7 @@ headline ชัด ("Network Engineer | SD-WAN • Fortinet • Automation"), �
 ```
 **นิสัยที่ทำให้เติบโต:**
 - lab สัปดาห์ละไม่กี่ชั่วโมงอย่างสม่ำเสมอ ดีกว่าหักโหมเป็นครั้งคราว
-- อ่าน **release notes/security advisories** ของอุปกรณ์ที่ดูแล, RFC สำคัญ, blog ของผู้เชี่ยวชาญ, post-mortem สาธารณะ (Cloudflare, AWS, Meta ฯลฯ)
+- อ่าน **release notes/security advisories** ของอุปกรณ์ที่ดูแล, RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* สำคัญ, blog ของผู้เชี่ยวชาญ, post-mortem *(การทบทวนเหตุการณ์หลังแก้ไขเพื่อป้องกันเกิดซ้ำ)* สาธารณะ (Cloudflare, AWS *(Amazon Web Services: ผู้ให้บริการ cloud ของ Amazon)*, Meta ฯลฯ)
 - เข้าร่วมชุมชน (กลุ่ม network ในไทย, งาน meetup/สัมมนาของผู้ผลิต, NOG ระดับภูมิภาค เช่น APNIC/APRICOT)
 - **สอนและแบ่งปัน** — เขียน blog, ช่วยตอบคำถาม
 - ดูแลสุขภาพ: งาน on-call และ maintenance กลางคืนต้องมีการพักผ่อนที่ดี
@@ -285,28 +359,28 @@ Behavioral = STAR (+ สิ่งที่เรียนรู้) · ถาม
 
 ## 12. แบบทดสอบ 10 ข้อ (คำถามสัมภาษณ์จริง)
 
-1. อธิบาย TCP vs UDP พร้อมตัวอย่างแอปที่ใช้
+1. อธิบาย TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* vs UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* พร้อมตัวอย่างแอปที่ใช้
 2. ผู้ใช้บอก "เน็ตช้า" คุณจะทำอะไรบ้าง
 3. เล่าประสบการณ์ที่เคยทำ change แล้วเกิดปัญหา (ใช้ STAR)
-4. VLAN กับ subnet ต่างกันอย่างไร
-5. 172.16.45.200/26 อยู่ใน subnet ใด broadcast คืออะไร
-6. OSPF neighbor ค้างที่ EXSTART/EXCHANGE สาเหตุที่พบบ่อยคืออะไร
-7. อธิบายสั้น ๆ ว่าเกิดอะไรขึ้นเมื่อพิมพ์ URL ใน browser
+4. VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* กับ subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* ต่างกันอย่างไร
+5. 172.16.45.200/26 อยู่ใน subnet ใด broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)* คืออะไร
+6. OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* neighbor ค้างที่ EXSTART/EXCHANGE สาเหตุที่พบบ่อยคืออะไร
+7. อธิบายสั้น ๆ ว่าเกิดอะไรขึ้นเมื่อพิมพ์ URL *(Uniform Resource Locator: ที่อยู่ของหน้าเว็บ/ทรัพยากร)* ใน browser
 8. ทำไมควรจ้างคุณแทนผู้สมัครที่มี cert มากกว่า
-9. เขียน bullet ใน CV ใหม่จาก "ดูแล firewall ของบริษัท" ให้เป็นผลลัพธ์
+9. เขียน bullet ใน CV ใหม่จาก "ดูแล firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ของบริษัท" ให้เป็นผลลัพธ์
 10. คุณจะเลือก certification ถัดไปอย่างไร
 
 <details><summary><b>แนวคำตอบ</b></summary>
 
-1. TCP: connection-oriented, reliable, เรียงลำดับ, flow/congestion control (web/HTTPS, SSH, email, DB); UDP: ไม่มี connection ไม่ retransmit เร็ว overhead ต่ำ (DNS, VoIP/RTP, streaming, DHCP, QUIC ที่ทำ reliability เอง)
-2. ถามขอบเขต (ใคร/แอปไหน/เมื่อไร/อะไรเปลี่ยน) → วัด ping/mtr แยกช่วง gateway/DNS/ปลายทาง, speedtest, DNS time → ดู monitoring (utilization, errors, firewall CPU, Wi-Fi) → flow หาผู้ใช้ bandwidth → สมมติฐานและทดสอบ → แก้และยืนยัน → บันทึก/ป้องกัน
+1. TCP: connection-oriented, reliable, เรียงลำดับ, flow/congestion control (web/HTTPS, SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*, email, DB); UDP: ไม่มี connection ไม่ retransmit เร็ว overhead ต่ำ (DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*, VoIP/RTP, streaming, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*, QUIC *(protocol ขนส่งบน UDP ที่ HTTP/3 ใช้ เร็วและเข้ารหัสในตัว)* ที่ทำ reliability เอง)
+2. ถามขอบเขต (ใคร/แอปไหน/เมื่อไร/อะไรเปลี่ยน) → วัด ping/mtr แยกช่วง gateway/DNS/ปลายทาง, speedtest, DNS time → ดู monitoring (utilization, errors, firewall CPU, Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)*) → flow หาผู้ใช้ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* → สมมติฐานและทดสอบ → แก้และยืนยัน → บันทึก/ป้องกัน
 3. ใช้โครงสร้าง Situation/Task/Action/Result และปิดด้วยสิ่งที่เรียนรู้และการแก้ที่ระบบ (เช่น template, check mode, change window)
-4. VLAN แบ่ง broadcast domain ที่ L2; subnet แบ่ง address ที่ L3 — ปกติจับคู่ 1 VLAN : 1 subnet และต้องใช้ router/L3 switch สื่อสารข้ามกัน
+4. VLAN แบ่ง broadcast domain *(บริเวณที่ broadcast ไปถึง (ปกติเท่ากับ VLAN))* ที่ L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)*; subnet แบ่ง address ที่ L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* — ปกติจับคู่ 1 VLAN : 1 subnet และต้องใช้ router/L3 switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* สื่อสารข้ามกัน
 5. /26 ขนาดบล็อก 64 → 172.16.45.192/26, broadcast 172.16.45.255, host 193–254
-6. MTU ไม่ตรงกันระหว่างสองฝั่ง (DBD ใหญ่เกิน), router-ID ซ้ำ, ปัญหา unicast/ACL
-7. DNS resolve → ARP หา gateway → TCP (หรือ QUIC) handshake → TLS handshake (SNI, cert) → ผ่าน switch/router/NAT/firewall/LB → HTTP request/response → browser render
+6. MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* ไม่ตรงกันระหว่างสองฝั่ง (DBD ใหญ่เกิน), router-ID ซ้ำ, ปัญหา unicast/ACL
+7. DNS resolve → ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* หา gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* → TCP (หรือ QUIC) handshake → TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* handshake (SNI *(Server Name Indication: ชื่อเว็บที่ client บอกตอนเริ่ม TLS)*, cert) → ผ่าน switch/router/NAT/firewall/LB → HTTP *(HyperText Transfer Protocol: protocol ของเว็บ)* request/response → browser render
 8. ยกหลักฐานทักษะจริง: portfolio/โปรเจค, ตัวอย่างการแก้ปัญหาอย่างเป็นระบบ, automation, การสื่อสารและความรับผิดชอบ, ความพร้อมเรียนรู้ — เชื่อมโยงกับสิ่งที่ตำแหน่งต้องการ
-9. เช่น "Managed HA FortiGate pair for 800 users; redesigned 400+ legacy rules into zone-based policy, removing 35% unused rules and passing ISO 27001 audit with no findings"
+9. เช่น "Managed HA *(High Availability: การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย)* FortiGate pair for 800 users; redesigned 400+ legacy rules into zone-based policy, removing 35% unused rules and passing ISO 27001 audit with no findings"
 10. ดูประกาศงานเป้าหมายว่าขอ cert อะไรบ่อย, เลือกให้ตรงกับสายที่จะไปและเทคโนโลยีที่ใช้ในงาน, ตรวจชื่อ/รูปแบบล่าสุดที่เว็บทางการ, วางแผนพร้อม lab/โปรเจคในหัวข้อนั้น
 </details>
 

@@ -2,6 +2,59 @@
 
 > อ่านจบแล้วจะ: เข้าใจ unicast/broadcast/multicast และเมื่อไรต้องใช้ multicast · ช่วงที่อยู่ IPv4/IPv6 และการ map เป็น MAC · IGMP v2/v3 และ MLD · IGMP snooping/querier · PIM Dense vs Sparse vs SSM · RP, shared tree vs shortest-path tree · RPF check · ตั้งค่า PIM-SM/SSM บน Cisco · multicast ใน use case จริง (IPTV, CCTV, ตลาดหุ้น, imaging) · troubleshooting
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **IGMP** | Internet Group Management Protocol | protocol ที่เครื่องใช้สมัครรับ multicast |
+| **PIM** | Protocol Independent Multicast | routing protocol สำหรับ multicast |
+| **RPF** | Reverse Path Forwarding | ตรวจว่า packet เข้ามาทางที่ถูกต้องตามเส้นทางกลับ |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **EIGRP** | Enhanced Interior Gateway Routing Protocol | routing protocol ของ Cisco |
+| **VRRP** | Virtual Router Redundancy Protocol | gateway สำรองแบบมาตรฐาน |
+| **mDNS** | Multicast DNS | การค้นหาอุปกรณ์ในวงเดียวกันโดยไม่ต้องมี DNS server |
+| **VXLAN** | Virtual Extensible LAN | การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3 |
+| **Underlay** | — | เครือข่ายจริงที่รองรับ overlay |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **Link-local** | — | address ที่ใช้ได้เฉพาะในลิงก์เดียวกัน (IPv6 fe80::) |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **OSPFv3** | — | OSPF สำหรับ IPv6 |
+| **NDP** | Neighbor Discovery Protocol | ทำหน้าที่แทน ARP และหา router ใน IPv6 |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **Unicast** | — | การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **Anycast** | — | IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **IOS** | Cisco Internetwork Operating System | ระบบปฏิบัติการของอุปกรณ์ Cisco |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **ACK** | — | แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **Segment Routing** | — | การกำหนดเส้นทางโดยใส่รายการจุดผ่านไว้ใน packet |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องมี Multicast
@@ -23,7 +76,7 @@
 | Service discovery | mDNS 224.0.0.251 (AirPlay/Chromecast/printer), SSDP 239.255.255.250 |
 | VXLAN underlay (flood-and-learn), video conferencing ภายใน, ระบบประกาศเสียง (paging) | |
 
-**ข้อจำกัด:** ใช้บน **อินเทอร์เน็ตสาธารณะแทบไม่ได้** (ISP ส่วนใหญ่ไม่ route multicast) → ใช้ในเครือข่ายองค์กร/ผู้ให้บริการ; เป็น **UDP** (ไม่มี retransmission — แอปต้องจัดการ loss เอง เช่น FEC)
+**ข้อจำกัด:** ใช้บน **อินเทอร์เน็ตสาธารณะแทบไม่ได้** (ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* ส่วนใหญ่ไม่ route multicast) → ใช้ในเครือข่ายองค์กร/ผู้ให้บริการ; เป็น **UDP** (ไม่มี retransmission — แอปต้องจัดการ loss เอง เช่น FEC)
 
 ---
 
@@ -40,7 +93,7 @@
 | **239.0.0.0/8** | **Administratively scoped** — ใช้ภายในองค์กร (เหมือน "private" ของ multicast) ⭐ |
 
 ### IPv6: ff00::/8
-`ff02::1` (all nodes — แทน broadcast), `ff02::2` (all routers), `ff02::5`/`::6` (OSPFv3), `ff02::1:ff00:0/104` (solicited-node — ใช้ใน NDP), `ff05::/16` site-local, `ff3x::/32` SSM
+`ff02::1` (all nodes — แทน broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)*), `ff02::2` (all routers), `ff02::5`/`::6` (OSPFv3), `ff02::1:ff00:0/104` (solicited-node — ใช้ใน NDP *(Neighbor Discovery Protocol: ทำหน้าที่แทน ARP และหา router ใน IPv6)*), `ff05::/16` site-local, `ff3x::/32` SSM
 
 ### Multicast IP → MAC
 ```
@@ -48,14 +101,14 @@
  239.1.1.1 → 01:00:5E:01:01:01
  224.1.1.1 → 01:00:5E:01:01:01   ← MAC เดียวกัน!
 ```
-IP multicast มี 28 บิตที่ใช้ระบุกลุ่ม แต่ map ได้ 23 บิต → **5 บิตหายไป → 2⁵ = 32 กลุ่ม IP ใช้ MAC เดียวกัน** (overlap) → host อาจรับ frame ที่ไม่ต้องการแล้วทิ้งที่ IP layer · หลีกเลี่ยงการเลือกกลุ่มที่ชนกับ 224.0.0.x (x.0.0.x / x.128.0.x) เพราะ switch อาจ flood
+IP multicast มี 28 บิตที่ใช้ระบุกลุ่ม แต่ map ได้ 23 บิต → **5 บิตหายไป → 2⁵ = 32 กลุ่ม IP ใช้ MAC เดียวกัน** (overlap) → host อาจรับ frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ที่ไม่ต้องการแล้วทิ้งที่ IP layer · หลีกเลี่ยงการเลือกกลุ่มที่ชนกับ 224.0.0.x (x.0.0.x / x.128.0.x) เพราะ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* อาจ flood
 IPv6: `33:33` + 32 บิตล่าง
 
 ---
 
 ## 3. IGMP — Host บอก Router ว่าต้องการกลุ่มไหน
 
-**IGMP (Internet Group Management Protocol)** ระหว่าง **host ↔ router** (first-hop) บน subnet เดียวกัน (IPv6 ใช้ **MLD**)
+**IGMP (Internet Group Management Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** ระหว่าง **host ↔ router** (first-hop) บน subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* เดียวกัน (IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)* ใช้ **MLD**)
 
 | Version | ความสามารถ |
 |---|---|
@@ -75,7 +128,7 @@ IPv6: `33:33` + 32 บิตล่าง
 
 ## 4. IGMP Snooping — ทำให้ Switch ฉลาด
 
-ปกติ switch ปฏิบัติต่อ multicast เหมือน **broadcast (flood ทุกพอร์ตใน VLAN)** → IPTV 20 ช่อง × 8 Mbps = 160 Mbps ไปถึงทุกเครื่อง (รวมเครื่องพิมพ์!)
+ปกติ switch ปฏิบัติต่อ multicast *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)* เหมือน **broadcast (flood ทุกพอร์ตใน VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*)** → IPTV 20 ช่อง × 8 Mbps = 160 Mbps ไปถึงทุกเครื่อง (รวมเครื่องพิมพ์!)
 **IGMP snooping:** switch "แอบฟัง" IGMP report/leave → ส่ง multicast **เฉพาะพอร์ตที่มีผู้สมัคร** + พอร์ตที่ไปหา router (mrouter port)
 ```
 ip igmp snooping                       ! ปกติเปิดเป็นค่าเริ่มต้นบน Catalyst
@@ -84,7 +137,7 @@ show ip igmp snooping groups vlan 50
 show ip igmp snooping mrouter
 ```
 ### IGMP Querier ⭐ (ปัญหาที่พบบ่อยมาก)
-snooping ต้องการ **Query** เป็นระยะเพื่อรักษา membership — ถ้า VLAN **ไม่มี router ที่ทำ PIM/IGMP** (multicast ภายใน L2 อย่างเดียว เช่น imaging, CCTV ใน VLAN เดียว) → ไม่มี querier → entry หมดอายุ → **stream หยุดหลัง ~3–5 นาที** หรือ flood
+snooping ต้องการ **Query** เป็นระยะเพื่อรักษา membership — ถ้า VLAN **ไม่มี router ที่ทำ PIM/IGMP** (multicast ภายใน L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* อย่างเดียว เช่น imaging, CCTV ใน VLAN เดียว) → ไม่มี querier → entry หมดอายุ → **stream หยุดหลัง ~3–5 นาที** หรือ flood
 ```
 ip igmp snooping querier               ! ให้ switch ทำหน้าที่ querier เอง (ใน VLAN ที่ไม่มี router)
 ip igmp snooping querier address 10.50.0.2
@@ -95,7 +148,7 @@ ip igmp snooping querier address 10.50.0.2
 
 ## 5. Multicast Routing — PIM
 
-**PIM (Protocol Independent Multicast)** = router คุยกันเพื่อสร้าง **distribution tree** จาก source ไปยังผู้รับ — "protocol independent" เพราะใช้ **unicast routing table (OSPF/BGP/static) ที่มีอยู่** ในการตรวจ RPF
+**PIM (Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* Independent Multicast)** = router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* คุยกันเพื่อสร้าง **distribution tree** จาก source ไปยังผู้รับ — "protocol independent" เพราะใช้ **unicast *(การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง)* routing table (OSPF/BGP/static) ที่มีอยู่** ในการตรวจ RPF *(Reverse Path Forwarding: ตรวจว่า packet เข้ามาทางที่ถูกต้องตามเส้นทางกลับ)*
 
 ### RPF Check (Reverse Path Forwarding) ⭐ หัวใจของ multicast routing
 ```
@@ -188,9 +241,9 @@ mtrace 10.1.1.100 10.50.0.25 239.1.1.10       ! trace path ของ multicast
 
 ## 7. Multicast บน Layer 2 และ Wireless
 
-- **mDNS/Bonjour (AirPlay, Chromecast, printer)** เป็น link-local → ไม่ข้าม VLAN → องค์กรที่แยก VLAN ผู้ใช้กับอุปกรณ์ใช้ **mDNS gateway/service discovery gateway** บน controller/switch (Cisco Service Discovery Gateway, Aruba AirGroup) — อย่า "ขยาย VLAN" เพื่อแก้
-- **Wi-Fi:** multicast ส่งที่ **data rate ต่ำสุด** (basic rate) และไม่มี ACK → กิน airtime มาก, ภาพแตก → ใช้ **multicast-to-unicast conversion** (ทุกผู้ผลิตรายใหญ่มี) และกรอง multicast ที่ไม่จำเป็น
-- **VXLAN/EVPN:** BUM ใช้ ingress replication (ไม่ต้องมี multicast underlay) หรือ multicast underlay (PIM) สำหรับ fabric ใหญ่ (Level 74)
+- **mDNS/Bonjour (AirPlay, Chromecast, printer)** เป็น link-local *(address ที่ใช้ได้เฉพาะในลิงก์เดียวกัน (IPv6 fe80::))* → ไม่ข้าม VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* → องค์กรที่แยก VLAN ผู้ใช้กับอุปกรณ์ใช้ **mDNS *(Multicast DNS: การค้นหาอุปกรณ์ในวงเดียวกันโดยไม่ต้องมี DNS server)* gateway/service discovery gateway** *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* บน controller/switch (Cisco Service Discovery Gateway, Aruba AirGroup) — อย่า "ขยาย VLAN" เพื่อแก้
+- **Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)*:** multicast ส่งที่ **data rate ต่ำสุด** (basic rate) และไม่มี ACK *(แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว)* → กิน airtime มาก, ภาพแตก → ใช้ **multicast-to-unicast conversion** (ทุกผู้ผลิตรายใหญ่มี) และกรอง multicast ที่ไม่จำเป็น
+- **VXLAN/EVPN:** BUM ใช้ ingress replication (ไม่ต้องมี multicast underlay *(เครือข่ายจริงที่รองรับ overlay)*) หรือ multicast underlay (PIM) สำหรับ fabric ใหญ่ (Level 74)
 
 ---
 
@@ -213,9 +266,9 @@ mtrace 10.1.1.100 10.50.0.25 239.1.1.10       ! trace path ของ multicast
 
 ## 9. Security ของ Multicast
 
-- **กรอง source**: อนุญาตเฉพาะ source ที่ถูกต้อง (`ip pim accept-register list`, ACL บน interface ฝั่ง source) — ป้องกัน host ส่ง stream ปลอมทับ
+- **กรอง source**: อนุญาตเฉพาะ source ที่ถูกต้อง (`ip pim accept-register list`, ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* บน interface ฝั่ง source) — ป้องกัน host ส่ง stream ปลอมทับ
 - **จำกัดกลุ่มที่ join ได้**: `ip igmp access-group`
-- **PIM neighbor filter**: `ip pim neighbor-filter` (ไม่ให้อุปกรณ์แปลกตั้งตัวเป็น PIM router)
+- **PIM *(Protocol Independent Multicast: routing protocol สำหรับ multicast)* neighbor filter**: `ip pim neighbor-filter` (ไม่ให้อุปกรณ์แปลกตั้งตัวเป็น PIM router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*)
 - **Boundary**: `ip multicast boundary` ที่ขอบ site (กัน 239.x หลุดออกนอก)
 - **Rate limit** multicast/broadcast บน access (storm-control — Level 63)
 - SSM ปลอดภัยกว่าโดยธรรมชาติ (ผู้รับกำหนด source เอง)
@@ -276,29 +329,29 @@ Wi-Fi: multicast→unicast · mDNS gateway · Security: source filter, igmp acce
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. Multicast ประหยัด bandwidth กว่า unicast อย่างไร ยกตัวอย่าง use case 3 อย่าง
+1. Multicast *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)* ประหยัด bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* กว่า unicast *(การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง)* อย่างไร ยกตัวอย่าง use case 3 อย่าง
 2. ช่วง 239.0.0.0/8 และ 232.0.0.0/8 ใช้ทำอะไร
-3. ทำไม multicast 32 กลุ่มอาจได้ MAC เดียวกัน
+3. ทำไม multicast 32 กลุ่มอาจได้ MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* เดียวกัน
 4. IGMPv3 เพิ่มอะไรจาก v2
-5. IGMP snooping ช่วยอะไร และ querier สำคัญอย่างไร
-6. RPF check คืออะไร
+5. IGMP *(Internet Group Management Protocol: protocol ที่เครื่องใช้สมัครรับ multicast)* snooping ช่วยอะไร และ querier สำคัญอย่างไร
+6. RPF *(ตรวจว่า packet เข้ามาทางที่ถูกต้องตามเส้นทางกลับ)* check คืออะไร
 7. (*,G) กับ (S,G) ต่างกันอย่างไร
 8. PIM-SM ต้องมีอะไรที่ PIM-SSM ไม่ต้อง
-9. ภาพจากกล้อง multicast ใน VLAN เดียวหยุดทุก ๆ 4 นาทีแล้วกลับมา สาเหตุน่าจะเป็นอะไร
-10. Multicast ใน Wi-Fi มีปัญหาอะไรและแก้อย่างไร
+9. ภาพจากกล้อง multicast ใน VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* เดียวหยุดทุก ๆ 4 นาทีแล้วกลับมา สาเหตุน่าจะเป็นอะไร
+10. Multicast ใน Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* มีปัญหาอะไรและแก้อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. Source ส่ง 1 ชุด เครือข่ายทำสำเนาที่จุดแยกทางเฉพาะไปยังผู้รับที่สมัคร — IPTV, market data, OS imaging, CCTV, routing protocol
+1. Source ส่ง 1 ชุด เครือข่ายทำสำเนาที่จุดแยกทางเฉพาะไปยังผู้รับที่สมัคร — IPTV, market data, OS *(Operating System: ระบบปฏิบัติการ)* imaging, CCTV, routing protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*
 2. 239/8 = administratively scoped ใช้ภายในองค์กร; 232/8 = ช่วงของ SSM
-3. MAC multicast ใช้แค่ 23 บิตล่างของ IP ขณะที่ IP มี 28 บิตสำหรับกลุ่ม 5 บิตหายไป → 2⁵ = 32 กลุ่ม map ซ้ำกัน
+3. MAC multicast ใช้แค่ 23 บิตล่างของ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ขณะที่ IP มี 28 บิตสำหรับกลุ่ม 5 บิตหายไป → 2⁵ = 32 กลุ่ม map ซ้ำกัน
 4. Source filtering (INCLUDE/EXCLUDE source) ทำให้ใช้ SSM ได้
 5. ส่ง multicast เฉพาะพอร์ตที่มีผู้สมัครแทนการ flood ทั้ง VLAN — querier ส่ง query รักษา membership ถ้าไม่มี entry จะหมดอายุ (stream หยุด/flood)
 6. ตรวจว่า multicast เข้ามาทาง interface ที่ unicast routing ใช้กลับไปหา source ถ้าไม่ใช่ให้ทิ้ง ป้องกัน loop/ซ้ำ
 7. (*,G) = shared tree ผ่าน RP สำหรับ source ใดก็ได้; (S,G) = tree จาก source เจาะจง (shortest path)
 8. Rendezvous Point (RP)
 9. ไม่มี IGMP querier ใน VLAN ทำให้ membership ของ IGMP snooping หมดอายุ — เปิด `ip igmp snooping querier`
-10. ส่งที่ data rate ต่ำสุดไม่มี ACK กิน airtime และ loss สูง — เปิด multicast-to-unicast conversion และกรอง multicast ที่ไม่จำเป็น
+10. ส่งที่ data rate ต่ำสุดไม่มี ACK *(แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว)* กิน airtime และ loss สูง — เปิด multicast-to-unicast conversion และกรอง multicast ที่ไม่จำเป็น
 </details>
 
 ---

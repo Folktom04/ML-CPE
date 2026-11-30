@@ -2,21 +2,62 @@
 
 > อ่านจบแล้วจะ: จับ packet ได้ถูกที่ · ใช้ capture filter และ display filter · อ่านหน้าจอ 3 ส่วน · Follow Stream · ใช้ Statistics/Expert Info หาปัญหา · วิเคราะห์ปัญหาจริง 5 แบบ
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Wireshark** | — | โปรแกรมจับและวิเคราะห์ packet |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **PDPA** | — | พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **CLI** | Command Line Interface | การสั่งงานด้วยการพิมพ์คำสั่ง |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **SPAN** | Switched Port Analyzer | การ copy traffic ของพอร์ตไปยังพอร์ตที่ต่อเครื่องจับ packet |
+| **TAP** | Test Access Point | อุปกรณ์แยกสัญญาณเพื่อจับ packet โดยไม่รบกวนลิงก์ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **tcpdump** | — | โปรแกรมจับ packet แบบ command line |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **SYN** | — | แฟล็ก TCP ขอเปิดการเชื่อมต่อ |
+| **RST** | — | แฟล็ก TCP ตัดการเชื่อมต่อทันที |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **NXDOMAIN** | — | คำตอบ DNS ว่าไม่มีชื่อนี้ |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **SNI** | Server Name Indication | ชื่อเว็บที่ client บอกตอนเริ่ม TLS |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+| **Packet loss** | — | การที่ข้อมูลบางส่วนสูญหายระหว่างทาง |
+| **RTT** | Round-Trip Time | เวลาไป-กลับของข้อมูลระหว่างสองจุด |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+
+<!-- glossary:end -->
+
 > ⚠️ จับ packet เฉพาะเครือข่ายที่ตนดูแลหรือได้รับอนุญาต เพราะ packet อาจมีข้อมูลส่วนบุคคล (PDPA) และรหัสผ่านของโปรโตคอลที่ไม่เข้ารหัส
 
 ---
 
 ## 1. Wireshark คืออะไร
 
-**Wireshark** คือโปรแกรม **packet analyzer** ฟรีและ open-source ที่จับ packet จาก interface แล้วถอดรหัสให้เห็นทุก header ของทุกชั้น เปรียบเหมือน **กล้องเอกซเรย์ของเครือข่าย** — เมื่อทุกคนเถียงกันว่าใครผิด packet คือหลักฐานที่ชี้ขาด
+**Wireshark** คือโปรแกรม **packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* analyzer** ฟรีและ open-source ที่จับ packet จาก interface แล้วถอดรหัสให้เห็นทุก header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* ของทุกชั้น เปรียบเหมือน **กล้องเอกซเรย์ของเครือข่าย** — เมื่อทุกคนเถียงกันว่าใครผิด packet คือหลักฐานที่ชี้ขาด
 
-**เกี่ยวข้อง:** `tshark` (CLI ของ Wireshark), `tcpdump` (Level 23), ไฟล์ **.pcap / .pcapng**
+**เกี่ยวข้อง:** `tshark` (CLI *(Command Line Interface: การสั่งงานด้วยการพิมพ์คำสั่ง)* ของ Wireshark), `tcpdump` (Level 23), ไฟล์ **.pcap / .pcapng**
 
 ---
 
 ## 2. จับ packet ที่ไหน
 
-Switch ส่ง frame เฉพาะพอร์ตปลายทาง การเปิด Wireshark บนเครื่องเราจึงเห็นแค่ traffic **ของเครื่องเราเอง** + broadcast/multicast
+Switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ส่ง frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* เฉพาะพอร์ตปลายทาง การเปิด Wireshark *(โปรแกรมจับและวิเคราะห์ packet)* บนเครื่องเราจึงเห็นแค่ traffic **ของเครื่องเราเอง** + broadcast/multicast
 
 | วิธี | ใช้เมื่อ |
 |---|---|
@@ -116,7 +157,7 @@ tcp port 443             not port 22              host 10.0.0.5 and not port 338
 
 ## 6. ถอดรหัส TLS (สำหรับเครื่องของเราเอง)
 
-HTTPS เข้ารหัส Wireshark จึงเห็นแค่ TLS ถ้าต้องการเห็น HTTP ข้างใน (บนเครื่อง lab ของตัวเอง):
+HTTPS *(HTTP ที่เข้ารหัสด้วย TLS)* เข้ารหัส Wireshark *(โปรแกรมจับและวิเคราะห์ packet)* จึงเห็นแค่ TLS ถ้าต้องการเห็น HTTP *(HyperText Transfer Protocol: protocol ของเว็บ)* ข้างใน (บนเครื่อง lab ของตัวเอง):
 1. ตั้ง environment variable `SSLKEYLOGFILE=C:\temp\keys.log` แล้วเปิด browser ใหม่
 2. Wireshark: Edit → Preferences → Protocols → TLS → (Pre)-Master-Secret log filename = ไฟล์นั้น
 3. จะเห็น HTTP/2 ภายในได้
@@ -126,30 +167,30 @@ HTTPS เข้ารหัส Wireshark จึงเห็นแค่ TLS ถ�
 ## 7. วิเคราะห์ปัญหาจริง 5 แบบ
 
 **① "เปิดเว็บภายในไม่ได้"** — filter `ip.addr == <server>`
-- เห็น SYN ซ้ำหลายครั้ง ไม่มี SYN-ACK → firewall drop / server ไม่ตอบ / ไม่มีทางกลับ
-- เห็น SYN → RST → port ปิด
-- handshake ผ่าน แต่ TLS Alert → ปัญหา cert/TLS version
+- เห็น SYN *(แฟล็ก TCP ขอเปิดการเชื่อมต่อ)* ซ้ำหลายครั้ง ไม่มี SYN-ACK → firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* drop / server ไม่ตอบ / ไม่มีทางกลับ
+- เห็น SYN → RST *(แฟล็ก TCP ตัดการเชื่อมต่อทันที)* → port ปิด
+- handshake ผ่าน แต่ TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* Alert → ปัญหา cert/TLS version
 
 **② "เน็ตช้า"** — Expert Info + `tcp.analysis.retransmission`
 - retransmission เยอะ → packet loss (สาย/Wi-Fi/congestion)
 - zero window → ปลายทางรับไม่ทัน
-- ดู RTT ของ handshake (เวลา SYN → SYN-ACK) = ความหน่วงเครือข่าย
+- ดู RTT *(Round-Trip Time: เวลาไป-กลับของข้อมูลระหว่างสองจุด)* ของ handshake (เวลา SYN → SYN-ACK) = ความหน่วงเครือข่าย
 
-**③ "เว็บโหลดนานก่อนจะเริ่ม"** — ดู DNS
-- `dns` แล้วดู time ระหว่าง query กับ response, มี query ซ้ำ/timeout หรือ NXDOMAIN
+**③ "เว็บโหลดนานก่อนจะเริ่ม"** — ดู DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*
+- `dns` แล้วดู time ระหว่าง query กับ response, มี query ซ้ำ/timeout หรือ NXDOMAIN *(คำตอบ DNS ว่าไม่มีชื่อนี้)*
 
-**④ "ไม่ได้ IP"** — `dhcp` (หรือ `bootp` ใน Wireshark รุ่นเก่า)
+**④ "ไม่ได้ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*"** — `dhcp` (หรือ `bootp` ใน Wireshark *(โปรแกรมจับและวิเคราะห์ packet)* รุ่นเก่า)
 - มีแค่ Discover ไม่มี Offer → server/relay ไม่ทำงาน
-- มี Offer จาก IP แปลก → rogue DHCP
+- มี Offer จาก IP แปลก → rogue DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*
 
-**⑤ "บางเว็บค้างกลางทาง"** — ดู packet ขนาดใหญ่ที่ส่งซ้ำ และ ICMP "Fragmentation needed"
-- packet ใหญ่หายแต่เล็กผ่าน → MTU black hole
+**⑤ "บางเว็บค้างกลางทาง"** — ดู packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ขนาดใหญ่ที่ส่งซ้ำ และ ICMP *(Internet Control Message Protocol: protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* "Fragmentation needed"
+- packet ใหญ่หายแต่เล็กผ่าน → MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* black hole
 
 ---
 
 ## 8. แนวปฏิบัติที่ดี
 
-- กำหนด **ขอบเขตการจับ** (เวลา, ผู้ใช้, IP) และเริ่มจับ **ก่อน** ทำให้ปัญหาเกิดซ้ำ
+- กำหนด **ขอบเขตการจับ** (เวลา, ผู้ใช้, IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*) และเริ่มจับ **ก่อน** ทำให้ปัญหาเกิดซ้ำ
 - จับ **นานพอ** ครอบช่วงที่ปัญหาเกิด แต่ใช้ capture filter/ring buffer ไม่ให้ไฟล์ใหญ่เกินไป
 - **ซิงก์เวลาเครื่อง (NTP)** เมื่อจับหลายจุด
 - เก็บไฟล์ pcap อย่างปลอดภัย และลบเมื่อไม่ใช้ (มีข้อมูลอ่อนไหว)
@@ -186,12 +227,12 @@ SYN ซ้ำไม่มีตอบ = drop · SYN→RST = port ปิด · re
 ## 11. แบบทดสอบ 10 ข้อ
 
 1. Capture filter กับ Display filter ต่างกันอย่างไร
-2. เปิด Wireshark บน PC แล้วไม่เห็น traffic ของเครื่องอื่นใน switch เพราะอะไร แก้อย่างไร
+2. เปิด Wireshark *(โปรแกรมจับและวิเคราะห์ packet)* บน PC แล้วไม่เห็น traffic ของเครื่องอื่นใน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* เพราะอะไร แก้อย่างไร
 3. Display filter แสดงเฉพาะ traffic ของ 10.1.1.5 ที่ port 443
-4. Display filter หา TCP retransmission
-5. Display filter หา DNS ที่ตอบว่าไม่มีชื่อนี้
+4. Display filter หา TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* retransmission
+5. Display filter หา DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* ที่ตอบว่าไม่มีชื่อนี้
 6. เมนูใดใช้หาว่าใครคุยกันมากที่สุด
-7. เห็น SYN จาก client ซ้ำ 3 ครั้งโดยไม่มีคำตอบ สรุปว่าอะไร
+7. เห็น SYN *(แฟล็ก TCP ขอเปิดการเชื่อมต่อ)* จาก client ซ้ำ 3 ครั้งโดยไม่มีคำตอบ สรุปว่าอะไร
 8. พบ zero window จำนวนมาก ปัญหาอยู่ที่ใด
 9. จะดู request และ response ของการเชื่อมต่อเดียวเรียงกันใช้คำสั่งอะไร
 10. ทำไมต้องระวังเรื่องการเก็บไฟล์ pcap
@@ -199,15 +240,15 @@ SYN ซ้ำไม่มีตอบ = drop · SYN→RST = port ปิด · re
 <details><summary><b>เฉลย</b></summary>
 
 1. Capture filter กรองก่อนจับ (BPF, ไม่เก็บสิ่งที่ไม่ตรง); Display filter กรองตอนแสดงหลังจับ (syntax Wireshark)
-2. Switch ส่ง frame เฉพาะพอร์ตปลายทาง — ใช้ SPAN/port mirror หรือ TAP หรือจับบนเครื่องที่มีปัญหาเอง
+2. Switch ส่ง frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* เฉพาะพอร์ตปลายทาง — ใช้ SPAN/port mirror หรือ TAP *(Test Access Point: อุปกรณ์แยกสัญญาณเพื่อจับ packet โดยไม่รบกวนลิงก์)* หรือจับบนเครื่องที่มีปัญหาเอง
 3. `ip.addr == 10.1.1.5 && tcp.port == 443`
 4. `tcp.analysis.retransmission`
 5. `dns.flags.rcode == 3`
 6. Statistics → Conversations
-7. ปลายทางไม่ตอบ — firewall drop, server ไม่ทำงาน หรือไม่มีเส้นทางกลับ
+7. ปลายทางไม่ตอบ — firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* drop, server ไม่ทำงาน หรือไม่มีเส้นทางกลับ
 8. ปลายทาง (ผู้รับ) ประมวลผลไม่ทัน ไม่ใช่เครือข่าย
 9. Follow → TCP Stream
-10. อาจมีข้อมูลส่วนบุคคล/รหัสผ่าน/ข้อมูลธุรกิจ ต้องเก็บอย่างปลอดภัยตาม PDPA และลบเมื่อเลิกใช้
+10. อาจมีข้อมูลส่วนบุคคล/รหัสผ่าน/ข้อมูลธุรกิจ ต้องเก็บอย่างปลอดภัยตาม PDPA *(พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย)* และลบเมื่อเลิกใช้
 </details>
 
 ---

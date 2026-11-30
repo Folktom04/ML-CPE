@@ -2,14 +2,50 @@
 
 > อ่านจบแล้วจะ: เข้าใจ ICMP และข้อความที่สำคัญ · อ่านผล ping/traceroute/mtr ได้ถูกต้อง · ไม่ตีความผิดเรื่อง "* * *" · รู้ว่าทำไมไม่ควร block ICMP ทั้งหมด
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **PMTUD** | Path MTU Discovery | กลไกหา MTU ที่ใช้ได้ตลอดเส้นทาง |
+| **RTT** | Round-Trip Time | เวลาไป-กลับของข้อมูลระหว่างสองจุด |
+| **Packet loss** | — | การที่ข้อมูลบางส่วนสูญหายระหว่างทาง |
+| **Jitter** | — | ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **ICMPv6** | — | ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด) |
+| **NDP** | Neighbor Discovery Protocol | ทำหน้าที่แทน ARP และหา router ใน IPv6 |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ICMP คืออะไร
 
-**ICMP (Internet Control Message Protocol)** คือ **โปรโตคอลสำหรับส่งข้อความแจ้งสถานะและข้อผิดพลาด** ของ IP ทำงานในชั้น Network (L3) ร่วมกับ IP (IP protocol number = 1)
+**ICMP (Internet Control Message Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** คือ **โปรโตคอลสำหรับส่งข้อความแจ้งสถานะและข้อผิดพลาด** ของ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ทำงานในชั้น Network (L3) ร่วมกับ IP (IP protocol number = 1)
 
 - ICMP **ไม่มี port** (ไม่ใช่ TCP/UDP)
-- ใช้ทั้ง **ทดสอบการเชื่อมต่อ** (ping) และ **แจ้งปัญหา** (ส่งไม่ถึง, TTL หมด, packet ใหญ่เกิน)
+- ใช้ทั้ง **ทดสอบการเชื่อมต่อ** (ping) และ **แจ้งปัญหา** (ส่งไม่ถึง, TTL *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* หมด, packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ใหญ่เกิน)
 
 > 💡 **เปรียบเทียบ:** ICMP คือ **ใบแจ้งจากไปรษณีย์** เช่น "ไม่พบผู้รับ", "ที่อยู่ไม่ถูกต้อง", "พัสดุใหญ่เกินกำหนด" ไม่ได้เป็นตัวพัสดุ แต่บอกว่าเกิดอะไรขึ้น
 
@@ -23,7 +59,7 @@
 | **8** | Echo Request | ping ออกไป |
 | **11** | Time Exceeded | TTL หมดระหว่างทาง (traceroute ใช้) |
 
-**Type 3 Code ที่เจอบ่อย:** 0 Network unreachable · 1 Host unreachable · 3 **Port unreachable** · **4 Fragmentation needed and DF set** (ใช้ใน PMTUD) · 13 Administratively prohibited (ถูก ACL/firewall ปฏิเสธ)
+**Type 3 Code ที่เจอบ่อย:** 0 Network unreachable · 1 Host unreachable · 3 **Port unreachable** · **4 Fragmentation needed and DF set** (ใช้ใน PMTUD *(Path MTU Discovery: กลไกหา MTU ที่ใช้ได้ตลอดเส้นทาง)*) · 13 Administratively prohibited (ถูก ACL/firewall ปฏิเสธ)
 
 ---
 
@@ -47,8 +83,8 @@ ping -i 0.2 host             # Linux ทุก 0.2 วินาที
 10 packets transmitted, 10 received, 0% packet loss
 rtt min/avg/max/mdev = 11.9/12.6/14.1/0.6 ms
 ```
-- **time** = RTT · **packet loss** = % ที่หาย · **mdev** ≈ ความแกว่ง (jitter)
-- **ttl** ที่ได้กลับมาเดาได้ว่าห่างกี่ hop และบางครั้งเดา OS ได้ (Linux เริ่ม 64, Windows 128, อุปกรณ์เครือข่ายมัก 255)
+- **time** = RTT · **packet loss** *(การที่ข้อมูลบางส่วนสูญหายระหว่างทาง)* = % ที่หาย · **mdev** ≈ ความแกว่ง (jitter)
+- **ttl** ที่ได้กลับมาเดาได้ว่าห่างกี่ hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* และบางครั้งเดา OS *(Operating System: ระบบปฏิบัติการ)* ได้ (Linux เริ่ม 64, Windows 128, อุปกรณ์เครือข่ายมัก 255)
 
 ### ข้อความที่ต้องแยกให้ออก
 
@@ -70,15 +106,15 @@ rtt min/avg/max/mdev = 11.9/12.6/14.1/0.6 ms
 5) ping google.com          → DNS ทำงานไหม (ถ้าข้อ 4 ผ่านแต่ข้อ 5 ไม่ผ่าน = DNS)
 ```
 
-> ⚠️ **ping ไม่ผ่าน ≠ เครื่องล่มเสมอไป** เช่น Windows Firewall ปิดรับ ping เป็นค่าเริ่มต้นในหลายกรณี, cloud server ปิด ICMP ไว้ ควรทดสอบ port ของบริการจริงประกอบด้วย (เช่น `Test-NetConnection host -Port 443`)
+> ⚠️ **ping ไม่ผ่าน ≠ เครื่องล่มเสมอไป** เช่น Windows Firewall ปิดรับ ping เป็นค่าเริ่มต้นในหลายกรณี, cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* server ปิด ICMP *(Internet Control Message Protocol: protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* ไว้ ควรทดสอบ port ของบริการจริงประกอบด้วย (เช่น `Test-NetConnection host -Port 443`)
 
 ---
 
 ## 3. TTL และ traceroute
 
 ### TTL (Time To Live)
-- field ใน IP header (8 บิต) ผู้ส่งตั้งค่าเริ่มต้น (เช่น 64/128)
-- **router ทุกตัวลด TTL ลง 1** ถ้าเหลือ **0** จะ **ทิ้ง packet** และส่ง **ICMP Time Exceeded (Type 11)** กลับไปหาผู้ส่ง
+- field ใน IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* header (8 บิต) ผู้ส่งตั้งค่าเริ่มต้น (เช่น 64/128)
+- **router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ทุกตัวลด TTL ลง 1** ถ้าเหลือ **0** จะ **ทิ้ง packet** *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* และส่ง **ICMP *(protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* Time Exceeded (Type 11)** กลับไปหาผู้ส่ง
 - มีไว้ป้องกัน packet วนไม่สิ้นสุดเมื่อเกิด routing loop
 
 ### traceroute ทำงานอย่างไร
@@ -114,8 +150,8 @@ traceroute -T -p 443 example.com   # ใช้ TCP 443 (ผ่าน firewall �
 ```
 
 **กฎการตีความที่สำคัญ**
-1. **`* * *` ตรงกลาง แต่ hop ถัดไปตอบได้** → router นั้นแค่ไม่ตอบหรือจำกัดอัตราการตอบ ICMP **ไม่ใช่ปัญหา**
-2. **`* * *` ต่อเนื่องจนจบ** → ทางถูกตัดหรือ firewall บล็อกตั้งแต่จุดนั้น (เป็นเบาะแสว่าปัญหาอยู่แถวนั้น)
+1. **`* * *` ตรงกลาง แต่ hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* ถัดไปตอบได้** → router นั้นแค่ไม่ตอบหรือจำกัดอัตราการตอบ ICMP **ไม่ใช่ปัญหา**
+2. **`* * *` ต่อเนื่องจนจบ** → ทางถูกตัดหรือ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* บล็อกตั้งแต่จุดนั้น (เป็นเบาะแสว่าปัญหาอยู่แถวนั้น)
 3. **เวลาที่ hop กลางทางสูง แต่ hop ถัดไปปกติ** → router นั้นให้ความสำคัญกับการตอบ ICMP ต่ำ ไม่ใช่ปัญหา
 4. **เวลาเพิ่มขึ้นแล้วสูงต่อเนื่องถึงปลายทาง** → จุดนั้นมีความหน่วงจริง (ระยะทางไกลหรือ congestion)
 5. **IP ซ้ำวนไปมา** (A → B → A → B) → **routing loop**
@@ -125,7 +161,7 @@ traceroute -T -p 443 example.com   # ใช้ TCP 443 (ผ่าน firewall �
 
 ## 4. mtr — ping + traceroute ต่อเนื่อง
 
-`mtr` (Linux/macOS) หรือ `WinMTR`/`pathping` (Windows) ส่งต่อเนื่องไปทุก hop แล้วสรุป loss และเวลา เหมาะกับปัญหาเป็น ๆ หาย ๆ
+`mtr` (Linux/macOS) หรือ `WinMTR`/`pathping` (Windows) ส่งต่อเนื่องไปทุก hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* แล้วสรุป loss และเวลา เหมาะกับปัญหาเป็น ๆ หาย ๆ
 
 ```bash
 mtr -rwc 100 8.8.8.8          # report 100 รอบ
@@ -139,19 +175,19 @@ pathping 8.8.8.8              # Windows (ช้า แต่มีในเค�
  4. ix.example.net   0.0%  100    8.0   7.9   7.2   9.1   0.3   ← hop ถัดไปปกติ
  5. 8.8.8.8          0.0%  100   32.1  32.4  31.0  35.2   0.7
 ```
-**กฎ:** loss ที่ hop กลางทางแต่ **ปลายทาง 0%** = router นั้นจำกัดการตอบ ICMP **ไม่ใช่ปัญหาจริง** ดูที่ loss ของ **ปลายทาง** เป็นหลัก
+**กฎ:** loss ที่ hop กลางทางแต่ **ปลายทาง 0%** = router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* นั้นจำกัดการตอบ ICMP *(protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* **ไม่ใช่ปัญหาจริง** ดูที่ loss ของ **ปลายทาง** เป็นหลัก
 
 ---
 
 ## 5. Path MTU Discovery (PMTUD) — เหตุผลที่ห้าม block ICMP ทั้งหมด
 
-- เครื่องส่ง packet ขนาดใหญ่โดยตั้ง **DF (Don't Fragment)** ไว้
-- ถ้าเจอลิงก์ที่ MTU เล็กกว่า (เช่น VPN, PPPoE 1492) router จะทิ้งแล้วส่ง **ICMP Type 3 Code 4 "Fragmentation needed"** บอกขนาดที่รับได้
+- เครื่องส่ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ขนาดใหญ่โดยตั้ง **DF (Don't Fragment)** ไว้
+- ถ้าเจอลิงก์ที่ MTU เล็กกว่า (เช่น VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*, PPPoE 1492) router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* จะทิ้งแล้วส่ง **ICMP Type 3 Code 4 "Fragmentation needed"** บอกขนาดที่รับได้
 - ผู้ส่งลดขนาด packet แล้วส่งใหม่
 
-**ถ้า firewall block ICMP ทั้งหมด:** ผู้ส่งไม่เคยได้รับข้อความนั้น ส่ง packet ใหญ่ซ้ำแล้วหายไปเรื่อย ๆ → อาการ **"MTU black hole"**: ping ได้, เว็บบางเว็บโหลดได้บางส่วนแล้วค้าง, ไฟล์ใหญ่โอนไม่ได้, VPN ใช้งานแปลก ๆ
+**ถ้า firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* block ICMP ทั้งหมด:** ผู้ส่งไม่เคยได้รับข้อความนั้น ส่ง packet ใหญ่ซ้ำแล้วหายไปเรื่อย ๆ → อาการ **"MTU black hole"**: ping ได้, เว็บบางเว็บโหลดได้บางส่วนแล้วค้าง, ไฟล์ใหญ่โอนไม่ได้, VPN ใช้งานแปลก ๆ
 
-**แนวปฏิบัติ:** อนุญาต ICMP ที่จำเป็นอย่างน้อย Type 3 (โดยเฉพาะ Code 4), Type 11, Type 0/8 จากแหล่งที่เชื่อถือได้ และใช้ rate-limit แทนการ block ทั้งหมด (IPv6 ยิ่งต้องเปิด ICMPv6 เพราะ NDP พึ่ง ICMPv6)
+**แนวปฏิบัติ:** อนุญาต ICMP ที่จำเป็นอย่างน้อย Type 3 (โดยเฉพาะ Code 4), Type 11, Type 0/8 จากแหล่งที่เชื่อถือได้ และใช้ rate-limit แทนการ block ทั้งหมด (IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)* ยิ่งต้องเปิด ICMPv6 *(ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด))* เพราะ NDP *(Neighbor Discovery Protocol: ทำหน้าที่แทน ARP และหา router ใน IPv6)* พึ่ง ICMPv6)
 
 ---
 
@@ -191,28 +227,28 @@ traceroute = ส่ง TTL 1,2,3... รับ Time Exceeded · Win=ICMP · Linux
 
 ## 9. แบบทดสอบ 10 ข้อ
 
-1. ICMP Type 8 และ Type 0 คืออะไร
+1. ICMP *(protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* Type 8 และ Type 0 คืออะไร
 2. "Request timed out" ต่างจาก "Destination host unreachable" อย่างไร
 3. ping 8.8.8.8 ได้ แต่ ping google.com ไม่ได้ ปัญหาอยู่ที่ไหน
-4. traceroute ใช้ field อะไรของ IP และข้อความ ICMP ใด
-5. traceroute บน Linux กับ Windows ส่ง packet ต่างกันอย่างไร
-6. traceroute hop 4 เป็น `* * *` แต่ hop 5–8 ตอบปกติถึงปลายทาง แปลว่าอะไร
+4. traceroute ใช้ field อะไรของ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* และข้อความ ICMP ใด
+5. traceroute บน Linux กับ Windows ส่ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ต่างกันอย่างไร
+6. traceroute hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* 4 เป็น `* * *` แต่ hop 5–8 ตอบปกติถึงปลายทาง แปลว่าอะไร
 7. mtr แสดง loss 40% ที่ hop 3 แต่ปลายทาง loss 0% ควรสรุปว่าอย่างไร
-8. "TTL expired in transit" บอกปัญหาอะไร
-9. ทำไมการ block ICMP ทั้งหมดที่ firewall ทำให้บางเว็บค้าง
-10. server บน cloud ping ไม่ได้ จะตรวจว่าเว็บยังทำงานอยู่อย่างไร
+8. "TTL *(ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* expired in transit" บอกปัญหาอะไร
+9. ทำไมการ block ICMP ทั้งหมดที่ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ทำให้บางเว็บค้าง
+10. server บน cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* ping ไม่ได้ จะตรวจว่าเว็บยังทำงานอยู่อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Type 8 = Echo Request (ping ออก), Type 0 = Echo Reply (ตอบกลับ)
 2. Timed out = ไม่มีคำตอบใดกลับมา; Unreachable = มีอุปกรณ์ (หรือเครื่องตัวเอง) แจ้งว่าส่งไปไม่ถึง
-3. DNS
+3. DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*
 4. TTL; ICMP Time Exceeded (Type 11)
-5. Windows ใช้ ICMP Echo; Linux ใช้ UDP port สูงเป็นค่าเริ่มต้น
-6. router hop 4 ไม่ตอบ ICMP (หรือจำกัดอัตรา) — ไม่ใช่ปัญหา
+5. Windows ใช้ ICMP Echo; Linux ใช้ UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* port สูงเป็นค่าเริ่มต้น
+6. router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* hop 4 ไม่ตอบ ICMP (หรือจำกัดอัตรา) — ไม่ใช่ปัญหา
 7. hop 3 แค่จำกัดการตอบ ICMP ไม่มี loss จริงถึงปลายทาง
 8. Routing loop (packet วนจน TTL หมด)
-9. PMTUD ใช้ ICMP Type 3 Code 4 เมื่อถูกบล็อก ผู้ส่งไม่รู้ว่าต้องลดขนาด packet → packet ใหญ่หายตลอด (MTU black hole)
+9. PMTUD *(กลไกหา MTU ที่ใช้ได้ตลอดเส้นทาง)* ใช้ ICMP Type 3 Code 4 เมื่อถูกบล็อก ผู้ส่งไม่รู้ว่าต้องลดขนาด packet → packet ใหญ่หายตลอด (MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* black hole)
 10. ทดสอบ port ของบริการ เช่น `curl -I https://...`, `Test-NetConnection host -Port 443`, `nc -zv host 443`
 </details>
 

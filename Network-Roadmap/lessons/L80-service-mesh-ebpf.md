@@ -2,6 +2,56 @@
 
 > อ่านจบแล้วจะ: เข้าใจปัญหาของ microservices ที่ service mesh แก้ · sidecar vs ambient/sidecarless · mTLS อัตโนมัติ, traffic management, observability · Istio/Linkerd/Cilium · eBPF คืออะไร ทำไมเปลี่ยนวงการ network · XDP · Cilium/Hubble · ข้อควรพิจารณาก่อนนำไปใช้
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Service mesh** | — | ชั้นจัดการการสื่อสารระหว่าง microservice (mTLS, routing) |
+| **eBPF** | — | เทคโนโลยีรันโปรแกรมใน Linux kernel ใช้ทำ network/security |
+| **Load Balancer** | — | อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **Data plane** | — | ส่วนที่ส่ง packet จริง |
+| **Control plane** | — | ส่วนที่คิดและตัดสินใจ (routing protocol) |
+| **Pod** | — | หน่วยเล็กสุดใน Kubernetes (container หนึ่งหรือหลายตัว) |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **L4** | Layer 4 (Transport) | ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป |
+| **L7** | Layer 7 (Application) | ชั้นแอปพลิเคชัน เช่น HTTP, DNS |
+| **CNI** | Container Network Interface | ปลั๊กอินที่ทำ network ให้ container/Kubernetes |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Zero Trust** | — | แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Kubernetes** | — | ระบบจัดการ container จำนวนมากอัตโนมัติ |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **VPC** | Virtual Private Cloud | เครือข่ายส่วนตัวเสมือนบน cloud |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **DDoS** | Distributed Denial of Service | การโจมตีด้วย traffic มหาศาลจนบริการล่ม |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **Socket** | — | จุดเชื่อมต่อ = IP + port |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Container** | — | การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม) |
+| **Grafana** | — | เครื่องมือทำ dashboard กราฟ |
+| **Underlay** | — | เครือข่ายจริงที่รองรับ overlay |
+| **RBAC** | Role-Based Access Control | กำหนดสิทธิ์ตามบทบาท |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **Python** | — | ภาษาโปรแกรมที่นิยมใช้ทำ network automation |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ปัญหาของ Microservices
@@ -19,7 +69,7 @@
 | **Traffic management** (canary, A/B) | ทำที่ LB ภายนอกเท่านั้น |
 | **Observability** (service ไหนช้า, error ที่ไหน) | ใส่ instrumentation ทุก service |
 
-**Service mesh** = ชั้น infrastructure ที่ย้ายเรื่องเหล่านี้ **ออกจากโค้ดของแอป** มาไว้ที่ network proxy ที่ควบคุมจากศูนย์กลาง
+**Service mesh** *(ชั้นจัดการการสื่อสารระหว่าง microservice (mTLS, routing))* = ชั้น infrastructure ที่ย้ายเรื่องเหล่านี้ **ออกจากโค้ดของแอป** มาไว้ที่ network proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)* ที่ควบคุมจากศูนย์กลาง
 
 ---
 
@@ -34,8 +84,8 @@
      │ [app] ↔ [sidecar] │══mTLS═│ [sidecar] ↔ [app]   │   ← Data plane: proxy (Envoy / linkerd2-proxy)
      └───────────────────┘       └─────────────────────┘
 ```
-- **Data plane:** proxy ดัก traffic เข้า-ออกของทุก service (ผ่าน iptables redirect หรือ eBPF)
-- **Control plane:** แจก config/cert/นโยบายให้ proxy ทั้งหมด
+- **Data plane *(ส่วนที่ส่ง packet จริง)*:** proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)* ดัก traffic เข้า-ออกของทุก service (ผ่าน iptables redirect หรือ eBPF *(เทคโนโลยีรันโปรแกรมใน Linux kernel ใช้ทำ network/security)*)
+- **Control plane *(ส่วนที่คิดและตัดสินใจ (routing protocol))*:** แจก config/cert/นโยบายให้ proxy ทั้งหมด
 
 ### Sidecar vs Sidecarless
 
@@ -50,9 +100,9 @@
 ## 3. ความสามารถหลักของ Service Mesh
 
 ### ① Security: mTLS อัตโนมัติ + Identity
-- ทุก service ได้ **identity** (SPIFFE ID เช่น `spiffe://cluster.local/ns/shop/sa/cart`) และ **certificate อายุสั้น** ที่หมุนเวียนอัตโนมัติ
+- ทุก service ได้ **identity** (SPIFFE ID เช่น `spiffe://cluster.local/ns/shop/sa/cart`) และ **certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)* อายุสั้น** ที่หมุนเวียนอัตโนมัติ
 - **mTLS** ระหว่างทุก service — เข้ารหัส + ยืนยันตัวตนทั้งสองฝั่ง โดยแอปไม่ต้องแก้ (Level 65)
-- **Authorization policy** ระดับ identity (ไม่ใช่ IP) — แนวคิด **zero trust ใน cluster** (Level 66)
+- **Authorization policy** ระดับ identity (ไม่ใช่ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*) — แนวคิด **zero trust *(แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง)* ใน cluster** (Level 66)
 ```yaml
 # Istio: บังคับ mTLS ทั้ง namespace และให้เฉพาะ frontend เรียก cart ได้ (GET/POST)
 apiVersion: security.istio.io/v1
@@ -89,10 +139,10 @@ spec:
     timeout: 2s
     retries: { attempts: 3, perTryTimeout: 500ms, retryOn: "5xx,connect-failure" }
 ```
-(Gateway API — Level 77 — กำลังเป็นมาตรฐานร่วมสำหรับการตั้ง routing ของ mesh ด้วย — GAMMA initiative)
+(Gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* API *(Application Programming Interface: ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)* — Level 77 — กำลังเป็นมาตรฐานร่วมสำหรับการตั้ง routing ของ mesh ด้วย — GAMMA initiative)
 
 ### ③ Observability
-proxy เห็นทุก request → ได้ **metrics** (request rate, error rate, latency — "golden signals"/RED) แบบเดียวกันทุก service, **distributed tracing** (OpenTelemetry/Jaeger — แอปต้องส่งต่อ trace header), **service topology graph** (Kiali)
+proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)* เห็นทุก request → ได้ **metrics** (request rate, error rate, latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* — "golden signals"/RED) แบบเดียวกันทุก service, **distributed tracing** (OpenTelemetry/Jaeger — แอปต้องส่งต่อ trace header), **service topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* graph** (Kiali)
 
 ---
 
@@ -114,7 +164,7 @@ proxy เห็นทุก request → ได้ **metrics** (request rate, err
 
 ## 5. eBPF — Programmable Kernel
 
-**eBPF (extended Berkeley Packet Filter)** = ให้รัน **โปรแกรมเล็ก ๆ ที่ปลอดภัยภายใน Linux kernel** ณ จุดต่าง ๆ (hook) **โดยไม่ต้องแก้/คอมไพล์ kernel ใหม่หรือโหลด kernel module**
+**eBPF (extended Berkeley Packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* Filter)** = ให้รัน **โปรแกรมเล็ก ๆ ที่ปลอดภัยภายใน Linux kernel** ณ จุดต่าง ๆ (hook) **โดยไม่ต้องแก้/คอมไพล์ kernel ใหม่หรือโหลด kernel module**
 ```
  User space:  [โปรแกรม/Cilium agent] ──โหลด eBPF program + อ่าน/เขียน eBPF maps──┐
  ─────────────────────────────────────────────────────────────────────────────── │
@@ -144,11 +194,11 @@ proxy เห็นทุก request → ได้ **metrics** (request rate, err
 
 ## 6. Cilium และ Hubble
 
-**Cilium** = CNI ที่ใช้ eBPF ทั้งหมด (CNCF graduated project)
+**Cilium** = CNI *(Container Network Interface: ปลั๊กอินที่ทำ network ให้ container/Kubernetes)* ที่ใช้ eBPF *(เทคโนโลยีรันโปรแกรมใน Linux kernel ใช้ทำ network/security)* ทั้งหมด (CNCF graduated project)
 - **แทน kube-proxy** (kube-proxy replacement) — service load balancing ด้วย eBPF
-- **NetworkPolicy L3–L7** (เช่น อนุญาตเฉพาะ `GET /api/products`), **DNS/FQDN policy** (อนุญาตออก `*.github.com`)
+- **NetworkPolicy L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))*–L7** (เช่น อนุญาตเฉพาะ `GET /api/products`), **DNS/FQDN policy** (อนุญาตออก `*.github.com`)
 - **Identity-based security**, **WireGuard/IPsec** เข้ารหัสระหว่าง node อย่างโปร่งใส
-- **BGP** (ประกาศ Pod CIDR/LB IP ไป ToR), **Egress gateway**, **Cluster Mesh** (หลาย cluster)
+- **BGP** (ประกาศ Pod *(หน่วยเล็กสุดใน Kubernetes (container หนึ่งหรือหลายตัว))* CIDR/LB IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ไป ToR), **Egress gateway** *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*, **Cluster Mesh** (หลาย cluster)
 - **Hubble** — observability: เห็นทุก flow พร้อมชื่อ pod, verdict (FORWARDED/DROPPED) และเหตุผล
 ```bash
 cilium status
@@ -200,7 +250,7 @@ sudo bpftrace -e 'tracepoint:syscalls:sys_enter_connect { @[comm] = count(); }'
  ข้างใต้: CNI (Cilium/Calico) · NetworkPolicy · underlay (VPC หรือ spine-leaf + BGP)
  ข้าง ๆ: Observability (Hubble, OpenTelemetry, Prometheus/Grafana) · GitOps (Argo CD/Flux)
 ```
-**บทบาทของ network engineer ในโลกนี้:** ออกแบบ underlay + BGP peering กับ cluster, IP planning, ingress/egress/firewall ขององค์กร, เข้าใจ CNI/policy/mesh เพื่อร่วมแก้ปัญหากับทีม platform/DevOps, ทำ automation/GitOps (Tier 9)
+**บทบาทของ network engineer ในโลกนี้:** ออกแบบ underlay *(เครือข่ายจริงที่รองรับ overlay)* + BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* peering กับ cluster, IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* planning, ingress/egress/firewall ขององค์กร, เข้าใจ CNI/policy/mesh เพื่อร่วมแก้ปัญหากับทีม platform/DevOps, ทำ automation/GitOps (Tier 9)
 
 ---
 
@@ -252,28 +302,28 @@ bpftool · bpftrace · BCC tcpretrans · Falco/Tetragon
 
 ## 11. แบบทดสอบ 10 ข้อ
 
-1. Service mesh แก้ปัญหาอะไรของ microservices (4 ด้าน)
-2. Data plane กับ control plane ใน mesh ต่างกันอย่างไร
+1. Service mesh *(ชั้นจัดการการสื่อสารระหว่าง microservice (mTLS, routing))* แก้ปัญหาอะไรของ microservices (4 ด้าน)
+2. Data plane *(ส่วนที่ส่ง packet จริง)* กับ control plane *(ส่วนที่คิดและตัดสินใจ (routing protocol))* ใน mesh ต่างกันอย่างไร
 3. Sidecar กับ ambient mode ต่างกันอย่างไร
-4. mTLS ใน mesh ทำให้เกิด zero trust ใน cluster ได้อย่างไร
+4. mTLS ใน mesh ทำให้เกิด zero trust *(แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง)* ใน cluster ได้อย่างไร
 5. ยกตัวอย่างการใช้ traffic management 3 แบบ
 6. เมื่อไรไม่ควรนำ service mesh มาใช้
-7. eBPF คืออะไร ปลอดภัยได้อย่างไร
+7. eBPF *(เทคโนโลยีรันโปรแกรมใน Linux kernel ใช้ทำ network/security)* คืออะไร ปลอดภัยได้อย่างไร
 8. XDP เหมาะกับงานอะไร เพราะอะไร
 9. ทำไม eBPF จึง scale ดีกว่า iptables ใน cluster ใหญ่
-10. Pod ถูกปฏิเสธการเชื่อมต่อใน cluster ที่ใช้ Cilium จะหาสาเหตุได้อย่างไร
+10. Pod *(หน่วยเล็กสุดใน Kubernetes (container หนึ่งหรือหลายตัว))* ถูกปฏิเสธการเชื่อมต่อใน cluster ที่ใช้ Cilium จะหาสาเหตุได้อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Security (mTLS, identity, authorization), reliability (retry/timeout/circuit breaker), traffic management (canary/split), observability (metrics/tracing) — โดยไม่ต้องแก้โค้ดของแอป
-2. Data plane = proxy ที่ดักและส่ง traffic จริง; control plane = แจก config, certificate, นโยบายให้ proxy
-3. Sidecar มี proxy ทุก pod (ใช้ทรัพยากรมาก ต้อง inject/restart); ambient ใช้ ztunnel ต่อ node สำหรับ L4/mTLS และ waypoint เฉพาะเมื่อต้องการ L7
+2. Data plane = proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)* ที่ดักและส่ง traffic จริง; control plane = แจก config, certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)*, นโยบายให้ proxy
+3. Sidecar มี proxy ทุก pod (ใช้ทรัพยากรมาก ต้อง inject/restart); ambient ใช้ ztunnel ต่อ node สำหรับ L4/mTLS และ waypoint เฉพาะเมื่อต้องการ L7 *(Layer 7 (Application): ชั้นแอปพลิเคชัน เช่น HTTP, DNS)*
 4. ทุก service มี identity/certificate และทุกการเชื่อมต่อถูกเข้ารหัสและยืนยันทั้งสองฝั่ง จากนั้น authorization policy อนุญาตตาม identity แทนการเชื่อ network
-5. Canary แบ่ง traffic 90/10, routing ตาม header ไปเวอร์ชันทดสอบ, retry/timeout/circuit breaker, fault injection
+5. Canary แบ่ง traffic 90/10, routing ตาม header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* ไปเวอร์ชันทดสอบ, retry/timeout/circuit breaker, fault injection
 6. แอปมีไม่กี่ service/monolith หรือทีมยังไม่พร้อมดูแลความซับซ้อนและทรัพยากรที่เพิ่มขึ้น
 7. เทคโนโลยีรันโปรแกรมขนาดเล็กใน Linux kernel ที่ hook ต่าง ๆ — ผ่าน verifier ตรวจว่าโปรแกรมจบได้และเข้าถึงหน่วยความจำอย่างปลอดภัย แล้ว JIT compile
-8. DDoS mitigation และ L4 load balancing — ทำงานที่ driver ของ NIC ก่อน kernel สร้าง skb จึงประมวลผล/ทิ้ง packet ได้เร็วมาก
-9. ใช้ hash map lookup เวลาคงที่และอัปเดตเฉพาะ entry แทน rule เชิงเส้นจำนวนมหาศาลที่ต้องเขียนใหม่ทั้งชุด
+8. DDoS *(Distributed Denial of Service: การโจมตีด้วย traffic มหาศาลจนบริการล่ม)* mitigation และ L4 *(Layer 4 (Transport): ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป)* load balancing — ทำงานที่ driver ของ NIC *(Network Interface Card: การ์ดเครือข่ายของเครื่อง)* ก่อน kernel สร้าง skb จึงประมวลผล/ทิ้ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ได้เร็วมาก
+9. ใช้ hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* map lookup เวลาคงที่และอัปเดตเฉพาะ entry แทน rule เชิงเส้นจำนวนมหาศาลที่ต้องเขียนใหม่ทั้งชุด
 10. `hubble observe --verdict DROPPED` (ระบุ pod/namespace) เพื่อดู flow ที่ถูกทิ้งและ policy ที่เกี่ยวข้อง ร่วมกับ `cilium status`/policy ที่บังคับใช้
 </details>
 

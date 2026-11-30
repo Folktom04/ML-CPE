@@ -2,6 +2,46 @@
 
 > อ่านจบแล้วจะ: รู้ลำดับการเลือก best path ของ BGP · ใช้ Weight / Local Preference / AS-Path prepend / MED / Community ควบคุม traffic ขาออกและขาเข้า · เขียน prefix-list, route-map, AS-path filter · รู้จัก RPKI/MANRS · ทำ redistribution อย่างปลอดภัยด้วย route tag
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Local Preference** | — | ค่าใน BGP เลือกทางออกภายใน AS (สูงดีกว่า) |
+| **AS-path prepend** | — | เพิ่ม AS ซ้ำใน BGP ให้เส้นทางดูไกลขึ้น |
+| **MED** | Multi-Exit Discriminator | ค่าใน BGP บอกเพื่อนบ้านว่าควรเข้าทางไหน |
+| **Prefix-list** | — | รายการกรองช่วง IP สำหรับ routing |
+| **Route-map** | — | นโยบายกรอง/แก้ไขเส้นทาง |
+| **Next-hop** | — | router ตัวถัดไปที่จะส่งข้อมูลให้ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **iBGP** | — | BGP ภายใน AS เดียวกัน |
+| **IGP** | Interior Gateway Protocol | routing protocol ภายในองค์กร เช่น OSPF |
+| **EGP** | Exterior Gateway Protocol | routing protocol ระหว่างองค์กร (BGP) |
+| **eBGP** | — | BGP ระหว่างต่าง AS |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **ASN** | Autonomous System Number | หมายเลของค์กรในระบบ BGP |
+| **RTBH** | Remotely Triggered Black Hole | สั่งให้ทิ้ง traffic ที่ไปยัง IP เป้าหมายการโจมตี |
+| **DDoS** | Distributed Denial of Service | การโจมตีด้วย traffic มหาศาลจนบริการล่ม |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **EIGRP** | Enhanced Interior Gateway Routing Protocol | routing protocol ของ Cisco |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **HSRP** | Hot Standby Router Protocol | gateway สำรองแบบ active/standby ของ Cisco |
+| **VRRP** | Virtual Router Redundancy Protocol | gateway สำรองแบบมาตรฐาน |
+| **GLBP** | Gateway Load Balancing Protocol | gateway สำรองที่กระจายโหลดด้วย (Cisco) |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. BGP เลือกเส้นทางอย่างไร
@@ -29,7 +69,7 @@
 
 ## 2. ควบคุม Traffic **ขาออก** (Outbound) — เราตัดสินใจเองได้
 
-ขาออก = traffic จากองค์กรไปอินเทอร์เน็ต → เราเลือกเองว่าจะออกทาง ISP ไหน
+ขาออก = traffic จากองค์กรไปอินเทอร์เน็ต → เราเลือกเองว่าจะออกทาง ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* ไหน
 
 ### Local Preference ⭐ (ทั้ง AS)
 ```
@@ -40,7 +80,7 @@ router bgp 65001
  address-family ipv4
   neighbor 203.0.113.1 route-map ISP-A-IN in        ! route จาก ISP-A ได้ LP 200 > 100 ของ ISP-B
 ```
-LP ถูกส่งต่อให้ iBGP peer ทุกตัว → **ทั้ง AS ตัดสินใจไปทางเดียวกัน**
+LP ถูกส่งต่อให้ iBGP *(BGP ภายใน AS เดียวกัน)* peer ทุกตัว → **ทั้ง AS ตัดสินใจไปทางเดียวกัน**
 
 ### Weight (เฉพาะ router เดียว)
 ```
@@ -55,7 +95,7 @@ neighbor 203.0.113.1 weight 200       ! มีผลแค่ router นี้ (
 ขาเข้า = traffic จากอินเทอร์เน็ตมาหา prefix ของเรา → **AS อื่นเป็นผู้ตัดสินใจ** เราทำได้แค่ปรับสิ่งที่ประกาศออกไปเพื่อ "ชักจูง"
 
 ### AS-PATH Prepending
-ใส่ ASN ของตัวเองซ้ำหลายครั้งในเส้นทางที่ไม่ต้องการ ให้ดู **ยาวกว่า**
+ใส่ ASN *(Autonomous System Number: หมายเลของค์กรในระบบ BGP)* ของตัวเองซ้ำหลายครั้งในเส้นทางที่ไม่ต้องการ ให้ดู **ยาวกว่า**
 ```
  ต้องการ: traffic ขาเข้ามาทาง ISP-A เป็นหลัก
 route-map ISP-B-OUT permit 10
@@ -65,10 +105,10 @@ router bgp 65001
   neighbor 198.51.100.9 route-map ISP-B-OUT out
  → อินเทอร์เน็ตเห็น: ผ่าน ISP-A = "64500 65001" · ผ่าน ISP-B = "64600 65001 65001 65001 65001" (ยาวกว่า)
 ```
-⚠️ ไม่รับประกัน 100% — AS อื่นอาจใช้ local preference ของเขาเองซึ่งชนะ AS-PATH
+⚠️ ไม่รับประกัน 100% — AS อื่นอาจใช้ local preference *(ค่าใน BGP เลือกทางออกภายใน AS (สูงดีกว่า))* ของเขาเองซึ่งชนะ AS-PATH
 
 ### MED
-บอก **AS เพื่อนบ้านเดียวกัน** (ที่เชื่อมกับเราหลายจุด) ว่าควรเข้ามาทางจุดไหน (ต่ำกว่า = ชอบกว่า) — ใช้ได้กับ ISP เดียวที่ต่อหลายลิงก์ และ ISP ต้องยอมรับ MED
+บอก **AS เพื่อนบ้านเดียวกัน** (ที่เชื่อมกับเราหลายจุด) ว่าควรเข้ามาทางจุดไหน (ต่ำกว่า = ชอบกว่า) — ใช้ได้กับ ISP *(ผู้ให้บริการอินเทอร์เน็ต)* เดียวที่ต่อหลายลิงก์ และ ISP ต้องยอมรับ MED
 
 ### More-specific prefix
 ประกาศ /24 ที่เจาะจงกว่าทาง ISP-A และ aggregate /23 ทั้งสองทาง → longest match ทำให้ traffic เข้าทาง ISP-A (ใช้ได้ผลแน่นอนกว่า แต่เพิ่มขนาดตารางอินเทอร์เน็ต และ ISP มักไม่รับ prefix ที่ยาวกว่า /24)
@@ -76,7 +116,7 @@ router bgp 65001
 ### BGP Communities
 **Tag** (ตัวเลข `ASN:value`) ที่แนบไปกับ route เพื่อส่ง "คำสั่ง/ข้อมูล" ให้ AS อื่น
 - **Well-known:** `no-export` (อย่าส่งต่อออกนอก AS), `no-advertise`, `local-AS`
-- **ของ ISP:** ISP หลายรายประกาศ community ให้ลูกค้าใช้ เช่น `64500:3` = prepend 3 ครั้งไปยัง peer บางกลุ่ม, `64500:666` = **blackhole** (RTBH — ทิ้ง traffic ไปยัง IP ที่ถูก DDoS)
+- **ของ ISP:** ISP หลายรายประกาศ community ให้ลูกค้าใช้ เช่น `64500:3` = prepend 3 ครั้งไปยัง peer บางกลุ่ม, `64500:666` = **blackhole** (RTBH *(Remotely Triggered Black Hole: สั่งให้ทิ้ง traffic ที่ไปยัง IP เป้าหมายการโจมตี)* — ทิ้ง traffic ไปยัง IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ที่ถูก DDoS *(Distributed Denial of Service: การโจมตีด้วย traffic มหาศาลจนบริการล่ม)*)
 - ภายในองค์กรใช้ community แท็ก route ตามแหล่งที่มา แล้วตั้ง policy ตาม tag
 ```
 route-map TO-ISP-A permit 10
@@ -123,25 +163,25 @@ BGP เดิม **เชื่อทุกอย่างที่ peer ปร�
 
 **MANRS (Mutually Agreed Norms for Routing Security)** — แนวปฏิบัติสำหรับ network operator
 1. **Filtering** — กรองทั้งขาเข้าและขาออก (ประกาศเฉพาะ prefix ของตนและของลูกค้าที่ยืนยันแล้ว)
-2. **Anti-spoofing** — กรอง source IP ปลอม (BCP 38/uRPF)
+2. **Anti-spoofing** — กรอง source IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ปลอม (BCP 38/uRPF)
 3. **Coordination** — ข้อมูลติดต่อเป็นปัจจุบัน
 4. **Global validation** — ลงทะเบียน route ใน **IRR** และสร้าง **RPKI ROA**
 
 ### RPKI (Resource Public Key Infrastructure)
 - เจ้าของ prefix สร้าง **ROA (Route Origin Authorization)** ผ่านพอร์ทัลของ RIR (APNIC) ระบุว่า "prefix นี้ ความยาวไม่เกินเท่านี้ อนุญาตให้ AS นี้เป็นผู้ประกาศ"
-- router ตรวจ route ที่ได้รับกับ validator (เช่น Routinator, rpki-client) → สถานะ **Valid / Invalid / NotFound** → นิยม **drop Invalid**
+- router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ตรวจ route ที่ได้รับกับ validator (เช่น Routinator, rpki-client) → สถานะ **Valid / Invalid / NotFound** → นิยม **drop Invalid**
 - ป้องกัน **origin hijack** ได้ (ยังป้องกัน path manipulation ไม่ได้ทั้งหมด — มี ASPA เพิ่มในอนาคต)
 
 ### มาตรการอื่น
 - `maximum-prefix` ต่อ neighbor
 - TCP-AO/MD5, **GTSM** (`neighbor X ttl-security hops 1`)
-- ไม่รับ bogon (private, reserved), prefix ยาวกว่า /24 (IPv4) หรือ /48 (IPv6), และ default route ถ้าไม่ต้องการ
+- ไม่รับ bogon (private, reserved), prefix ยาวกว่า /24 (IPv4) หรือ /48 (IPv6), และ default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)* ถ้าไม่ต้องการ
 
 ---
 
 ## 6. Redistribution — นำ route ระหว่าง protocol
 
-ใช้เมื่อเชื่อม 2 routing domain (เช่น OSPF ภายใน ↔ BGP กับ WAN/MPLS, EIGRP ↔ OSPF ช่วง migration)
+ใช้เมื่อเชื่อม 2 routing domain (เช่น OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* ภายใน ↔ BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* กับ WAN/MPLS, EIGRP *(Enhanced Interior Gateway Routing Protocol: routing protocol ของ Cisco)* ↔ OSPF ช่วง migration)
 
 ```
 router ospf 1
@@ -163,7 +203,7 @@ route-map EIGRP-TO-OSPF deny 10
 route-map EIGRP-TO-OSPF permit 20
  set tag 200
 ```
-**แนวปฏิบัติ:** redistribute **เท่าที่จำเป็น** (กรองด้วย prefix-list), ระบุ seed metric, ใช้ tag, ทดสอบใน lab ก่อนเสมอ
+**แนวปฏิบัติ:** redistribute **เท่าที่จำเป็น** (กรองด้วย prefix-list *(รายการกรองช่วง IP สำหรับ routing)*), ระบุ seed metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)*, ใช้ tag, ทดสอบใน lab ก่อนเสมอ
 
 ---
 
@@ -212,25 +252,25 @@ Redistribution: กรอง + route tag ป้องกัน loop
 ## 10. แบบทดสอบ 10 ข้อ
 
 1. เรียง 6 attribute แรกในการเลือก best path ของ BGP (Cisco)
-2. Weight ต่างจาก Local Preference อย่างไร
+2. Weight ต่างจาก Local Preference *(ค่าใน BGP เลือกทางออกภายใน AS (สูงดีกว่า))* อย่างไร
 3. ต้องการให้ทั้งบริษัทออกอินเทอร์เน็ตทาง ISP-A เป็นหลัก ใช้ attribute ใด ตั้งที่ไหน
 4. ต้องการให้ traffic จากอินเทอร์เน็ตเข้ามาทาง ISP-A เป็นหลัก ทำได้อย่างไร (2 วิธี)
-5. MED ต่ำหรือสูงชนะ และใช้เปรียบเทียบเมื่อใด
+5. MED *(Multi-Exit Discriminator: ค่าใน BGP บอกเพื่อนบ้านว่าควรเข้าทางไหน)* ต่ำหรือสูงชนะ และใช้เปรียบเทียบเมื่อใด
 6. Community `no-export` ทำอะไร
-7. RTBH คืออะไร ใช้เมื่อใด
+7. RTBH *(สั่งให้ทิ้ง traffic ที่ไปยัง IP เป้าหมายการโจมตี)* คืออะไร ใช้เมื่อใด
 8. RPKI ROA ป้องกันอะไร
-9. Prefix-list `permit 10.0.0.0/8 le 24` หมายความว่าอะไร
+9. Prefix-list *(รายการกรองช่วง IP สำหรับ routing)* `permit 10.0.0.0/8 le 24` หมายความว่าอะไร
 10. Mutual redistribution มีความเสี่ยงอะไร ป้องกันอย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Weight → Local Preference → Locally originated → AS-PATH สั้น → Origin → MED
-2. Weight มีผลเฉพาะ router เดียวและเป็นของ Cisco; Local Preference ส่งต่อใน iBGP มีผลทั้ง AS (ทั้งคู่สูงกว่าชนะ)
-3. Local Preference — ตั้งเป็นค่าสูง (เช่น 200) บน route ที่รับจาก ISP-A (route-map ขาเข้าจาก neighbor ISP-A)
-4. AS-PATH prepend บน route ที่ประกาศออกไปทาง ISP-B; ประกาศ more-specific ทาง ISP-A; หรือใช้ community ของ ISP (MED ถ้าเป็น ISP เดียวกันหลายลิงก์)
+2. Weight มีผลเฉพาะ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* เดียวและเป็นของ Cisco; Local Preference ส่งต่อใน iBGP *(BGP ภายใน AS เดียวกัน)* มีผลทั้ง AS (ทั้งคู่สูงกว่าชนะ)
+3. Local Preference — ตั้งเป็นค่าสูง (เช่น 200) บน route ที่รับจาก ISP-A (route-map *(นโยบายกรอง/แก้ไขเส้นทาง)* ขาเข้าจาก neighbor ISP-A)
+4. AS-PATH prepend *(เพิ่ม AS ซ้ำใน BGP ให้เส้นทางดูไกลขึ้น)* บน route ที่ประกาศออกไปทาง ISP-B; ประกาศ more-specific ทาง ISP-A; หรือใช้ community ของ ISP (MED ถ้าเป็น ISP เดียวกันหลายลิงก์)
 5. ต่ำกว่าชนะ — โดยปกติเปรียบเทียบเฉพาะเส้นทางที่มาจาก AS เพื่อนบ้านเดียวกัน
-6. บอกให้ AS ที่รับ route ไม่ส่งต่อ route นั้นออกไปยัง eBGP peer ภายนอก
-7. Remotely Triggered Black Hole — ประกาศ IP ที่ถูก DDoS พร้อม community blackhole ให้ ISP ทิ้ง traffic ไปยัง IP นั้นที่ขอบเครือข่ายของ ISP
+6. บอกให้ AS ที่รับ route ไม่ส่งต่อ route นั้นออกไปยัง eBGP *(BGP ระหว่างต่าง AS)* peer ภายนอก
+7. Remotely Triggered Black Hole — ประกาศ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ที่ถูก DDoS *(การโจมตีด้วย traffic มหาศาลจนบริการล่ม)* พร้อม community blackhole ให้ ISP ทิ้ง traffic ไปยัง IP นั้นที่ขอบเครือข่ายของ ISP
 8. Origin hijack — AS ที่ไม่ได้รับอนุญาตประกาศ prefix ของเรา
 9. อนุญาต prefix ที่อยู่ใน 10.0.0.0/8 และมีความยาวตั้งแต่ /8 ถึง /24
 10. Route วนกลับเข้า domain เดิมทำให้เกิด loop/เส้นทางไม่ optimal — ป้องกันด้วย route tag + route-map กรอง, redistribute เฉพาะที่จำเป็น

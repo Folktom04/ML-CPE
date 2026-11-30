@@ -2,13 +2,58 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าเครื่องหา MAC จาก IP อย่างไร · อ่าน ARP table ได้ · รู้ว่าทำไมส่งไปนอกวงต้อง ARP หา gateway · รู้จัก Gratuitous ARP, Proxy ARP และการโจมตี ARP spoofing
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Broadcast domain** | — | บริเวณที่ broadcast ไปถึง (ปกติเท่ากับ VLAN) |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Unicast** | — | การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **Default gateway** | — | ประตูออกนอกวง (มักเป็น IP ของ router) |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **NDP** | Neighbor Discovery Protocol | ทำหน้าที่แทน ARP และหา router ใน IPv6 |
+| **ICMPv6** | — | ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด) |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **DAI** | Dynamic ARP Inspection | ป้องกันการปลอม ARP บน switch |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **DHCP snooping** | — | ป้องกัน DHCP server ปลอมบน switch |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Wireshark** | — | โปรแกรมจับและวิเคราะห์ packet |
+| **MITM** | Man-in-the-Middle | การโจมตีโดยแทรกตัวกลางดักข้อมูล |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ปัญหาที่ ARP แก้
 
-ตอนส่งข้อมูล เครื่องรู้ **IP ปลายทาง** (จาก DNS หรือผู้ใช้พิมพ์) แต่การส่งจริงในชั้น Ethernet ต้องใช้ **MAC ปลายทาง** ใส่ใน frame
+ตอนส่งข้อมูล เครื่องรู้ **IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ปลายทาง** (จาก DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* หรือผู้ใช้พิมพ์) แต่การส่งจริงในชั้น Ethernet ต้องใช้ **MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ปลายทาง** ใส่ใน frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))*
 
-**ARP = ตัวแปลง IP → MAC ภายในเครือข่ายเดียวกัน (broadcast domain เดียว)**
+**ARP = ตัวแปลง IP → MAC ภายในเครือข่ายเดียวกัน (broadcast domain *(บริเวณที่ broadcast ไปถึง (ปกติเท่ากับ VLAN))* เดียว)**
 
 > 💡 **เปรียบเทียบ:** เข้าห้องประชุมแล้วตะโกนถามว่า "ใครชื่อสมชาย (IP) ยกมือหน่อย" คนชื่อสมชายยกมือแล้วบอกว่า "ผมนั่งเก้าอี้ตัวที่ 5 (MAC)" ครั้งต่อไปเราจดไว้แล้ว ไม่ต้องตะโกนถามอีก
 
@@ -36,17 +81,17 @@
     (PC-B ก็จด MAC ของ PC-A ไว้จาก Request ด้วย)
 ```
 
-- **ARP Request** = broadcast (ไม่รู้ว่าใครเป็นเจ้าของ จึงต้องถามทุกคน)
+- **ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* Request** = broadcast (ไม่รู้ว่าใครเป็นเจ้าของ จึงต้องถามทุกคน)
 - **ARP Reply** = unicast (ตอบกลับคนถามโดยตรง)
-- ARP อยู่ระหว่าง L2 กับ L3 (EtherType `0x0806`)
+- ARP อยู่ระหว่าง L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* กับ L3 (EtherType `0x0806`)
 
 ---
 
 ## 3. ส่งไปนอกวง → ARP หา Default Gateway
 
-**กฎสำคัญที่สุดของบทนี้:** ARP **ไม่ข้าม router** (เพราะเป็น broadcast)
+**กฎสำคัญที่สุดของบทนี้:** ARP **ไม่ข้าม router** (เพราะเป็น broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)*)
 
-**สถานการณ์:** PC-A (192.168.1.10/24, gateway 192.168.1.1) ส่งถึง 8.8.8.8
+**สถานการณ์:** PC-A (192.168.1.10/24, gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* 192.168.1.1) ส่งถึง 8.8.8.8
 
 ```
  1) PC-A ทำ AND: 8.8.8.8 ไม่อยู่ในวง 192.168.1.0/24 → ต้องส่งผ่าน gateway
@@ -57,7 +102,7 @@
  4) Router รับแล้วส่งต่อ โดย ARP หา hop ถัดไปของตัวเอง
 ```
 
-> 🔑 **ถ้า ARP หา gateway ไม่ได้ = ออกนอกวงไม่ได้ทั้งหมด** (เช่น gateway ล่ม, VLAN ผิด, ตั้ง gateway ผิด)
+> 🔑 **ถ้า ARP หา gateway ไม่ได้ = ออกนอกวงไม่ได้ทั้งหมด** (เช่น gateway ล่ม, VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ผิด, ตั้ง gateway ผิด)
 
 ---
 
@@ -80,10 +125,10 @@ ip neigh show
 show ip arp
 ```
 
-- **Dynamic:** ได้จาก ARP อัตโนมัติ หมดอายุตามเวลา (Windows/Linux ไม่กี่นาที, Cisco router ค่าเริ่มต้น 4 ชั่วโมง)
+- **Dynamic:** ได้จาก ARP อัตโนมัติ หมดอายุตามเวลา (Windows/Linux ไม่กี่นาที, Cisco router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ค่าเริ่มต้น 4 ชั่วโมง)
 - **Static:** ตั้งเอง ไม่หมดอายุ
 
-**ล้าง ARP cache** (เมื่อเปลี่ยนอุปกรณ์/IP แล้วยังจำ MAC เก่า):
+**ล้าง ARP cache** (เมื่อเปลี่ยนอุปกรณ์/IP แล้วยังจำ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* เก่า):
 ```bash
 arp -d *                 # Windows (admin)
 sudo ip neigh flush all  # Linux
@@ -95,20 +140,20 @@ clear ip arp             # Cisco
 ## 5. ARP แบบพิเศษ
 
 ### Gratuitous ARP (GARP)
-- เครื่อง **ประกาศ IP/MAC ของตัวเองเอง** โดยไม่มีใครถาม (ส่ง ARP ถามหา IP ของตัวเอง)
+- เครื่อง **ประกาศ IP/MAC ของตัวเองเอง** โดยไม่มีใครถาม (ส่ง ARP ถามหา IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของตัวเอง)
 - **ใช้เพื่อ:**
   - ตรวจว่า **IP ซ้ำ** หรือไม่ตอนเพิ่งได้ IP (ถ้ามีคนตอบ = มีคนใช้ IP นี้อยู่แล้ว → Windows แจ้ง "IP address conflict")
-  - บอกทุกเครื่องให้ **อัปเดต MAC ใหม่** หลัง failover ของ HSRP/VRRP, firewall cluster, VM ย้ายเครื่อง
+  - บอกทุกเครื่องให้ **อัปเดต MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ใหม่** หลัง failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* ของ HSRP/VRRP, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* cluster, VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)* ย้ายเครื่อง
 
 ### Proxy ARP
-- Router **ตอบ ARP แทน** เครื่องที่อยู่อีกวง ทำให้เครื่องที่ตั้งค่าผิด (ไม่มี gateway หรือ mask กว้างเกิน) ยังส่งข้อมูลได้
+- Router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* **ตอบ ARP แทน** เครื่องที่อยู่อีกวง ทำให้เครื่องที่ตั้งค่าผิด (ไม่มี gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* หรือ mask กว้างเกิน) ยังส่งข้อมูลได้
 - ช่วยแก้ปัญหาเฉพาะหน้าได้ แต่ทำให้ ARP table ใหญ่และซ่อนปัญหาการตั้งค่า หลายองค์กรจึงปิดไว้
 
 ### Reverse ARP / InARP
-- RARP (MAC → IP) เป็นของเก่าที่ DHCP มาแทนแล้ว
+- RARP (MAC → IP) เป็นของเก่าที่ DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* มาแทนแล้ว
 
 ### IPv6 ไม่มี ARP
-- ใช้ **NDP (Neighbor Discovery Protocol)** ผ่าน ICMPv6 (Neighbor Solicitation/Advertisement) และใช้ multicast แทน broadcast (Level 19)
+- ใช้ **NDP (Neighbor Discovery Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** ผ่าน ICMPv6 (Neighbor Solicitation/Advertisement) และใช้ multicast *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)* แทน broadcast (Level 19)
 
 ---
 
@@ -126,12 +171,12 @@ clear ip arp             # Cisco
 ```
 
 **การป้องกัน**
-- **Dynamic ARP Inspection (DAI)** บน switch: ตรวจ ARP กับตาราง DHCP snooping ปลอมไม่ได้ (Level 63)
-- **DHCP snooping + IP Source Guard**
-- แยก VLAN ให้เล็ก, ใช้ 802.1X
-- ใช้การเข้ารหัส (HTTPS, SSH, VPN) ข้อมูลที่ถูกดักก็อ่านไม่ได้
+- **Dynamic ARP Inspection (DAI)** บน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*: ตรวจ ARP กับตาราง DHCP snooping *(ป้องกัน DHCP server ปลอมบน switch)* ปลอมไม่ได้ (Level 63)
+- **DHCP snooping + IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* Source Guard**
+- แยก VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ให้เล็ก, ใช้ 802.1X *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))*
+- ใช้การเข้ารหัส (HTTPS *(HTTP ที่เข้ารหัสด้วย TLS)*, SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*, VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*) ข้อมูลที่ถูกดักก็อ่านไม่ได้
 - Static ARP สำหรับอุปกรณ์สำคัญ (จัดการยาก ใช้เฉพาะจุด)
-- ตรวจจับ: แจ้งเตือนเมื่อ MAC ของ gateway เปลี่ยน (เช่น arpwatch)
+- ตรวจจับ: แจ้งเตือนเมื่อ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ของ gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* เปลี่ยน (เช่น arpwatch)
 
 > ⚠️ ทดลอง ARP spoofing ได้เฉพาะใน lab ของตัวเองเท่านั้น
 
@@ -146,7 +191,7 @@ clear ip arp             # Cisco
 | IP conflict | ARP เห็น MAC สองตัวสลับกันสำหรับ IP เดียว |
 | เน็ตช้าผิดปกติทั้งวง สงสัยถูกดัก | MAC ของ gateway ในเครื่องไม่ตรงกับ MAC จริงของ router |
 
-**ดูใน Wireshark:** filter `arp` เห็น Request "Who has 192.168.1.1? Tell 192.168.1.10" และ Reply "192.168.1.1 is at 00:11:22:33:44:55"
+**ดูใน Wireshark *(โปรแกรมจับและวิเคราะห์ packet)*:** filter `arp` เห็น Request "Who has 192.168.1.1? Tell 192.168.1.10" และ Reply "192.168.1.1 is at 00:11:22:33:44:55"
 
 ---
 
@@ -177,16 +222,16 @@ IPv6 ใช้ NDP แทน ARP
 
 ## 10. แบบทดสอบ 10 ข้อ
 
-1. ARP แปลงอะไรเป็นอะไร
-2. ARP Request ส่งไปที่ MAC อะไร ARP Reply ล่ะ
-3. PC (10.0.0.5/24, gateway 10.0.0.1) ส่งถึง 1.1.1.1 จะ ARP หา MAC ของใคร
-4. ใน frame ที่ PC ส่งในข้อ 3 Dst MAC และ Dst IP คืออะไร
-5. ทำไม ARP ไม่ข้าม router
+1. ARP *(หา MAC address จาก IP ในวงเดียวกัน)* แปลงอะไรเป็นอะไร
+2. ARP Request ส่งไปที่ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* อะไร ARP Reply ล่ะ
+3. PC (10.0.0.5/24, gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* 10.0.0.1) ส่งถึง 1.1.1.1 จะ ARP หา MAC ของใคร
+4. ใน frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ที่ PC ส่งในข้อ 3 Dst MAC และ Dst IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* คืออะไร
+5. ทำไม ARP ไม่ข้าม router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*
 6. Gratuitous ARP ใช้ทำอะไร 2 กรณี
 7. คำสั่งดู ARP table บน Windows และ Linux
 8. ARP spoofing คืออะไร ผลกระทบคืออะไร
-9. Switch ป้องกัน ARP spoofing ด้วยฟีเจอร์อะไร
-10. IPv6 ใช้อะไรแทน ARP
+9. Switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ป้องกัน ARP spoofing ด้วยฟีเจอร์อะไร
+10. IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)* ใช้อะไรแทน ARP
 
 <details><summary><b>เฉลย</b></summary>
 
@@ -195,11 +240,11 @@ IPv6 ใช้ NDP แทน ARP
 3. Default gateway (10.0.0.1)
 4. Dst MAC = MAC ของ gateway; Dst IP = 1.1.1.1
 5. เป็น broadcast และ router ไม่ส่ง broadcast ข้ามเครือข่าย
-6. ตรวจ IP ซ้ำ และแจ้ง MAC ใหม่หลัง failover/ย้าย VM
+6. ตรวจ IP ซ้ำ และแจ้ง MAC ใหม่หลัง failover/ย้าย VM *(เครื่องเสมือนที่รันบน hypervisor)*
 7. Windows `arp -a`; Linux `ip neigh show`
 8. ส่ง ARP reply ปลอมเพื่ออ้างว่าเป็นเจ้าของ IP (เช่น gateway) → traffic ผ่านผู้โจมตี (MITM) หรือถูกทิ้ง (DoS)
-9. Dynamic ARP Inspection (DAI) ร่วมกับ DHCP snooping
-10. NDP (Neighbor Discovery Protocol) ผ่าน ICMPv6
+9. Dynamic ARP Inspection (DAI) ร่วมกับ DHCP snooping *(ป้องกัน DHCP server ปลอมบน switch)*
+10. NDP (Neighbor Discovery Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*) ผ่าน ICMPv6 *(ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด))*
 </details>
 
 ---

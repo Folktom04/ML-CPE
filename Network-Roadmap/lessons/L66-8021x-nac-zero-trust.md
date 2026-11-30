@@ -2,12 +2,66 @@
 
 > อ่านจบแล้วจะ: เข้าใจ 802.1X 3 บทบาทและ EAP methods · MAB สำหรับอุปกรณ์ที่ไม่รองรับ · Dynamic VLAN/dACL/SGT · CoA · วางแผน rollout แบบ monitor → low-impact → closed · ใช้ NAC (profiling, posture, guest) · เข้าใจ Zero Trust ตาม NIST 800-207 และนำไปใช้กับเครือข่าย
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **Zero Trust** | — | แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง |
+| **EAP** | Extensible Authentication Protocol | กรอบวิธียืนยันตัวตนที่ 802.1X ใช้ |
+| **MAB** | MAC Authentication Bypass | ยืนยันอุปกรณ์ด้วย MAC เมื่อทำ 802.1X ไม่ได้ |
+| **Port security** | — | จำกัด MAC ที่อนุญาตให้ต่อพอร์ต |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **EAP-TLS** | — | EAP ที่ใช้ certificate ยืนยันตัวตน (ปลอดภัยที่สุด) |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **PKI** | Public Key Infrastructure | ระบบออกและจัดการใบรับรองดิจิทัล |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **RADIUS** | — | protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN) |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **Nmap** | — | โปรแกรมสแกนหาเครื่องและ port ที่เปิด |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Security Group** | — | firewall ระดับเครื่องบน cloud |
+| **Micro-segmentation** | — | การแบ่งโซนละเอียดถึงระดับแต่ละเครื่อง/แอป |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **EDR** | Endpoint Detection and Response | ระบบตรวจจับภัยบนเครื่องผู้ใช้/server |
+| **Least privilege** | — | ให้สิทธิ์เท่าที่จำเป็นเท่านั้น |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **ZTNA** | Zero Trust Network Access | ให้สิทธิ์เข้าเฉพาะแอปที่อนุญาตหลังตรวจตัวตน/อุปกรณ์ |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Segmentation** | — | การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง |
+| **SSO** | Single Sign-On | เข้าสู่ระบบครั้งเดียวใช้ได้หลายระบบ |
+| **MFA** | Multi-Factor Authentication | การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ |
+| **NDR** | Network Detection and Response | ระบบตรวจจับภัยจาก traffic เครือข่าย |
+| **IPsec** | — | ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN |
+| **PEAP** | — | EAP ที่ใช้ username/password ในอุโมงค์ TLS |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ปัญหา: ใครเสียบสายก็เข้าเครือข่ายได้
 
-Port security จำกัดแค่ MAC (ปลอมได้), VLAN แบ่งได้แต่ไม่รู้ว่าเป็นใคร
-**802.1X** = **ยืนยันตัวตนผู้ใช้/อุปกรณ์ "ก่อน" ให้เข้าเครือข่าย** ที่พอร์ต switch หรือ Wi-Fi และกำหนดสิทธิ์ตามตัวตนนั้น
+Port security *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)* จำกัดแค่ MAC (ปลอมได้), VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* แบ่งได้แต่ไม่รู้ว่าเป็นใคร
+**802.1X** *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))* = **ยืนยันตัวตนผู้ใช้/อุปกรณ์ "ก่อน" ให้เข้าเครือข่าย** ที่พอร์ต switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* หรือ Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* และกำหนดสิทธิ์ตามตัวตนนั้น
 
 ---
 
@@ -41,10 +95,10 @@ Port security จำกัดแค่ MAC (ปลอมได้), VLAN แบ�
 
 ## 4. MAB — MAC Authentication Bypass
 
-อุปกรณ์ที่ **ไม่มี supplicant** (printer, IP camera, IoT, อุปกรณ์การแพทย์, เครื่องรุ่นเก่า)
-- switch รอ EAP ช่วงหนึ่ง ไม่มีคำตอบ → ส่ง **MAC address** ไปเป็น username ให้ RADIUS ตรวจ
+อุปกรณ์ที่ **ไม่มี supplicant** (printer, IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* camera, IoT, อุปกรณ์การแพทย์, เครื่องรุ่นเก่า)
+- switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* รอ EAP *(Extensible Authentication Protocol: กรอบวิธียืนยันตัวตนที่ 802.1X ใช้)* ช่วงหนึ่ง ไม่มีคำตอบ → ส่ง **MAC address** ไปเป็น username ให้ RADIUS *(protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN))* ตรวจ
 - ⚠️ **MAC ปลอมได้ง่าย** → ต้องใช้ร่วมกับ:
-  - **Profiling** (ตรวจว่าอุปกรณ์เป็นชนิดที่อ้างจริง จาก DHCP fingerprint, CDP/LLDP, HTTP user-agent, NMAP scan)
+  - **Profiling** (ตรวจว่าอุปกรณ์เป็นชนิดที่อ้างจริง จาก DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* fingerprint, CDP/LLDP, HTTP *(HyperText Transfer Protocol: protocol ของเว็บ)* user-agent, NMAP *(โปรแกรมสแกนหาเครื่องและ port ที่เปิด)* scan)
   - **ให้สิทธิ์จำกัด** (VLAN/dACL ของ IoT/printer เข้าได้แค่ server ที่จำเป็น)
 
 ### ลำดับบนพอร์ตเดียว (flexible authentication)
@@ -58,7 +112,7 @@ Port security จำกัดแค่ MAC (ปลอมได้), VLAN แบ�
 
 ## 5. Authorization — ให้สิทธิ์ตามตัวตน
 
-RADIUS ส่งผลลัพธ์มาใน Access-Accept
+RADIUS *(protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN))* ส่งผลลัพธ์มาใน Access-Accept
 
 | วิธี | ลักษณะ |
 |---|---|
@@ -116,7 +170,7 @@ show access-session
 
 ## 7. Rollout แบบค่อยเป็นค่อยไป (สำคัญที่สุดในงานจริง)
 
-เปิด 802.1X แบบบังคับทันที = **ทุกอุปกรณ์ที่ลืมสำรวจใช้งานไม่ได้** (printer, กล้อง, อุปกรณ์การแพทย์, เครื่องรุ่นเก่า)
+เปิด 802.1X *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))* แบบบังคับทันที = **ทุกอุปกรณ์ที่ลืมสำรวจใช้งานไม่ได้** (printer, กล้อง, อุปกรณ์การแพทย์, เครื่องรุ่นเก่า)
 
 | Phase | การตั้งค่า | ผล |
 |---|---|---|
@@ -124,7 +178,7 @@ show access-session
 | **2. Low-impact mode** | `authentication open` + **pre-auth ACL** (อนุญาตแค่ DHCP/DNS/AD/บริการพื้นฐาน) แล้วเพิ่มสิทธิ์เมื่อผ่าน | ผู้ไม่ผ่านใช้ได้จำกัด |
 | **3. Closed mode** | ไม่มี `open` — ไม่ผ่านก็ไม่ได้อะไรเลย (นอกจาก EAPoL) | บังคับเต็มรูปแบบ |
 
-**ขั้นตอนเพิ่มเติม:** สำรวจ asset, เตรียม PKI/auto-enrollment, ตั้ง supplicant ผ่าน GPO/MDM, นำร่องที่แผนก IT ก่อน, ขยายทีละอาคาร/ชั้น, มีขั้นตอนข้อยกเว้นและ helpdesk พร้อม, สร้าง policy สำหรับ **critical auth VLAN** (เมื่อ RADIUS ล่ม ให้ใช้งานได้จำกัดแทนที่จะล่มทั้งหมด)
+**ขั้นตอนเพิ่มเติม:** สำรวจ asset, เตรียม PKI/auto-enrollment, ตั้ง supplicant ผ่าน GPO/MDM, นำร่องที่แผนก IT ก่อน, ขยายทีละอาคาร/ชั้น, มีขั้นตอนข้อยกเว้นและ helpdesk พร้อม, สร้าง policy สำหรับ **critical auth VLAN** (เมื่อ RADIUS *(protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN))* ล่ม ให้ใช้งานได้จำกัดแทนที่จะล่มทั้งหมด)
 
 ---
 
@@ -152,7 +206,7 @@ show access-session
 
 ### หลักการ (NIST SP 800-207 / Microsoft / CISA)
 1. **Verify explicitly** — ตรวจ identity, อุปกรณ์, ตำแหน่ง, ความเสี่ยง ทุก request
-2. **Least privilege access** — just-in-time, just-enough, ระดับแอปไม่ใช่ทั้งเครือข่าย
+2. **Least privilege *(ให้สิทธิ์เท่าที่จำเป็นเท่านั้น)* access** — just-in-time, just-enough, ระดับแอปไม่ใช่ทั้งเครือข่าย
 3. **Assume breach** — แบ่งส่วนเล็ก ๆ (micro-segmentation), เข้ารหัส, monitor ต่อเนื่อง เพื่อลดผลกระทบ
 
 ### องค์ประกอบตาม NIST 800-207
@@ -163,7 +217,7 @@ show access-session
                           = Policy Engine + Policy Administrator
                           ใช้ข้อมูลจาก: IdP, device posture/MDM/EDR, threat intel, SIEM, ข้อมูลกิจกรรม
 ```
-**PEP ในงานจริง:** NGFW, ZTNA gateway/connector, switch (802.1X/SGT), proxy, API gateway
+**PEP ในงานจริง:** NGFW *(Next-Generation Firewall: firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter)*, ZTNA *(Zero Trust Network Access: ให้สิทธิ์เข้าเฉพาะแอปที่อนุญาตหลังตรวจตัวตน/อุปกรณ์)* gateway/connector, switch (802.1X/SGT), proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)*, API *(Application Programming Interface: ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)* gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*
 
 ### CISA Zero Trust Maturity Model — 5 Pillars
 **Identity · Devices · Networks · Applications & Workloads · Data** (+ ฐานรากร่วม: Visibility & Analytics, Automation & Orchestration, Governance) — แต่ละ pillar มีระดับ Traditional → Initial → Advanced → Optimal
@@ -213,29 +267,29 @@ CISA pillars: Identity · Devices · Networks · Applications/Workloads · Data
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. 802.1X มี 3 บทบาทอะไรบ้าง ใครเป็นผู้ตัดสินว่าผ่านหรือไม่
-2. EAP-TLS ต่างจาก PEAP-MSCHAPv2 อย่างไร
-3. ทำไม PEAP ต้องบังคับตรวจ certificate ของ RADIUS server
-4. MAB ใช้กับอุปกรณ์แบบใด และมีจุดอ่อนอะไร
+1. 802.1X *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))* มี 3 บทบาทอะไรบ้าง ใครเป็นผู้ตัดสินว่าผ่านหรือไม่
+2. EAP-TLS *(EAP ที่ใช้ certificate ยืนยันตัวตน (ปลอดภัยที่สุด))* ต่างจาก PEAP-MSCHAPv2 อย่างไร
+3. ทำไม PEAP *(EAP ที่ใช้ username/password ในอุโมงค์ TLS)* ต้องบังคับตรวจ certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)* ของ RADIUS *(protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN))* server
+4. MAB *(MAC Authentication Bypass: ยืนยันอุปกรณ์ด้วย MAC เมื่อทำ 802.1X ไม่ได้)* ใช้กับอุปกรณ์แบบใด และมีจุดอ่อนอะไร
 5. RADIUS ให้สิทธิ์ผู้ใช้หลังยืนยันตัวตนได้ด้วยวิธีใดบ้าง (3 วิธี)
 6. CoA คืออะไร ยกตัวอย่างการใช้งาน
 7. อธิบาย 3 phase ของการ rollout 802.1X
-8. Host mode แบบใดเหมาะกับพอร์ตที่มี IP phone + PC
-9. หลักการ 3 ข้อของ Zero Trust
+8. Host mode แบบใดเหมาะกับพอร์ตที่มี IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* phone + PC
+9. หลักการ 3 ข้อของ Zero Trust *(แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง)*
 10. PEP และ PDP คืออะไร ยกตัวอย่าง PEP ในเครือข่าย
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Supplicant, Authenticator, Authentication server — authentication server (RADIUS) เป็นผู้ตัดสิน
-2. EAP-TLS ใช้ certificate ทั้งสองฝั่ง (ไม่มีรหัสผ่าน); PEAP-MSCHAPv2 ใช้ username/password ภายใน TLS tunnel
-3. ถ้าไม่ตรวจ ผู้โจมตีตั้ง AP/RADIUS ปลอมแล้วดัก credential (challenge/response hash) ไปถอดรหัสได้
-4. อุปกรณ์ที่ไม่มี 802.1X supplicant (printer, กล้อง, IoT) — MAC ปลอมได้ง่าย ต้องใช้ profiling และสิทธิ์จำกัด
-5. Dynamic VLAN, dACL, SGT (รวมถึง session timeout/re-auth)
-6. ให้ RADIUS เปลี่ยนสิทธิ์ session ที่ใช้งานอยู่ได้ทันที เช่น EDR แจ้งว่าติดมัลแวร์ → ย้ายเครื่องไป quarantine VLAN
+2. EAP-TLS ใช้ certificate ทั้งสองฝั่ง (ไม่มีรหัสผ่าน); PEAP-MSCHAPv2 ใช้ username/password ภายใน TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* tunnel
+3. ถ้าไม่ตรวจ ผู้โจมตีตั้ง AP/RADIUS ปลอมแล้วดัก credential (challenge/response hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)*) ไปถอดรหัสได้
+4. อุปกรณ์ที่ไม่มี 802.1X supplicant (printer, กล้อง, IoT) — MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ปลอมได้ง่าย ต้องใช้ profiling และสิทธิ์จำกัด
+5. Dynamic VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*, dACL, SGT (รวมถึง session timeout/re-auth)
+6. ให้ RADIUS เปลี่ยนสิทธิ์ session ที่ใช้งานอยู่ได้ทันที เช่น EDR *(Endpoint Detection and Response: ระบบตรวจจับภัยบนเครื่องผู้ใช้/server)* แจ้งว่าติดมัลแวร์ → ย้ายเครื่องไป quarantine VLAN
 7. Monitor (ไม่บังคับ เก็บข้อมูล) → Low-impact (อนุญาตบริการพื้นฐานก่อนผ่าน) → Closed (บังคับเต็มรูปแบบ)
 8. Multi-domain
-9. Verify explicitly, Least privilege, Assume breach
-10. PEP = จุดบังคับใช้ policy, PDP = จุดตัดสินใจ (policy engine/administrator) — PEP เช่น NGFW, ZTNA gateway, switch ที่ทำ 802.1X/SGT, proxy
+9. Verify explicitly, Least privilege *(ให้สิทธิ์เท่าที่จำเป็นเท่านั้น)*, Assume breach
+10. PEP = จุดบังคับใช้ policy, PDP = จุดตัดสินใจ (policy engine/administrator) — PEP เช่น NGFW *(firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter)*, ZTNA *(ให้สิทธิ์เข้าเฉพาะแอปที่อนุญาตหลังตรวจตัวตน/อุปกรณ์)* gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*, switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ที่ทำ 802.1X/SGT, proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)*
 </details>
 
 ---

@@ -2,18 +2,48 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าทำไมต้องแบ่ง area · บทบาท ABR/ASBR · LSA Type 1, 2, 3, 4, 5, 7 · Stub / Totally Stubby / NSSA · Summarization ที่ ABR และ ASBR · Virtual link · BFD · ออกแบบ OSPF สำหรับองค์กรหลายสาขา
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **LSA** | Link-State Advertisement | ข้อความที่ OSPF แลกกันบอกสภาพลิงก์ |
+| **NSSA** | Not-So-Stubby Area | area พิเศษของ OSPF ที่รับ route ภายนอกได้บางแบบ |
+| **Summarization** | — | การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว |
+| **ABR** | Area Border Router | router OSPF ที่อยู่ระหว่าง area |
+| **ASBR** | Autonomous System Boundary Router | router OSPF ที่นำ route จากภายนอกเข้ามา |
+| **BFD** | Bidirectional Forwarding Detection | ตรวจลิงก์เสียในระดับมิลลิวินาที |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **LSDB** | Link-State Database | ฐานข้อมูลแผนที่เครือข่ายของ OSPF |
+| **SPF** | Shortest Path First | อัลกอริทึมคำนวณเส้นทางสั้นสุดของ OSPF |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **EIGRP** | Enhanced Interior Gateway Routing Protocol | routing protocol ของ Cisco |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องแบ่ง Area
 
-Single area ที่ใหญ่มาก (router หลายร้อยตัว) มีปัญหา
-- **LSDB ใหญ่** → ใช้ memory มาก
-- **SPF รันบ่อย** — ลิงก์ใดลิงก์หนึ่ง flap ทำให้ **ทุก router** ต้องคำนวณใหม่
-- **Flooding** ของ LSA ไปทั่วทั้งเครือข่าย
+Single area ที่ใหญ่มาก (router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* หลายร้อยตัว) มีปัญหา
+- **LSDB *(Link-State Database: ฐานข้อมูลแผนที่เครือข่ายของ OSPF)* ใหญ่** → ใช้ memory มาก
+- **SPF *(Shortest Path First: อัลกอริทึมคำนวณเส้นทางสั้นสุดของ OSPF)* รันบ่อย** — ลิงก์ใดลิงก์หนึ่ง flap ทำให้ **ทุก router** ต้องคำนวณใหม่
+- **Flooding** ของ LSA *(Link-State Advertisement: ข้อความที่ OSPF แลกกันบอกสภาพลิงก์)* ไปทั่วทั้งเครือข่าย
 
-**Multi-area** แบ่ง OSPF เป็นส่วน ๆ:
-- รายละเอียดของ topology **อยู่แค่ใน area** (LSA type 1/2 ไม่ข้าม area)
-- area อื่นเห็นแค่ **"สรุปว่ามีวงอะไรบ้าง"** (type 3) — ถ้าทำ summarization ยิ่งเหลือน้อย
+**Multi-area** แบ่ง OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* เป็นส่วน ๆ:
+- รายละเอียดของ topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* **อยู่แค่ใน area** (LSA type 1/2 ไม่ข้าม area)
+- area อื่นเห็นแค่ **"สรุปว่ามีวงอะไรบ้าง"** (type 3) — ถ้าทำ summarization *(การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว)* ยิ่งเหลือน้อย
 - การเปลี่ยนแปลงใน area หนึ่ง **ไม่ทำให้ area อื่นต้องรัน SPF เต็ม**
 
 > 💡 **เปรียบเทียบ:** แต่ละจังหวัดมีแผนที่ถนนละเอียดของตัวเอง (intra-area) ส่วนข้ามจังหวัดใช้แค่ "ป้ายบอกทางไปจังหวัดอื่น" (inter-area summary)
@@ -58,7 +88,7 @@ Single area ที่ใหญ่มาก (router หลายร้อยต�
 | **7** | NSSA External | ASBR ใน **NSSA** | ใน NSSA เท่านั้น | route ภายนอกใน NSSA (ABR แปลงเป็น type 5) | `O N1` / `O N2` |
 
 ### External Route: E1 vs E2
-- **E2 (ค่าเริ่มต้น):** metric = **ค่าที่ ASBR กำหนดเท่านั้น** ไม่บวก cost ภายใน (ทุก router เห็นเท่ากัน)
+- **E2 (ค่าเริ่มต้น):** metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* = **ค่าที่ ASBR กำหนดเท่านั้น** ไม่บวก cost ภายใน (ทุก router เห็นเท่ากัน)
 - **E1:** metric = ค่าภายนอก **+ cost ภายในไปถึง ASBR** → ใช้เมื่อมีหลาย ASBR และอยากให้เลือกตัวที่ใกล้ที่สุด
 
 ### ลำดับความชอบของ route ใน OSPF (ถ้า prefix เดียวกัน)
@@ -103,7 +133,7 @@ router ospf 1
  summary-address 172.16.0.0 255.255.0.0
 ```
 - Cisco สร้าง **Null0 route** ของ summary อัตโนมัติ ป้องกัน loop
-- **IP plan ต้องออกแบบให้ summarize ได้** (แต่ละ area ได้ block ต่อเนื่อง — Level 10)
+- **IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* plan ต้องออกแบบให้ summarize ได้** (แต่ละ area ได้ block ต่อเนื่อง — Level 10)
 - ข้อควรระวัง: summary ทำให้เห็นรายละเอียดน้อยลง อาจเลือกเส้นทางไม่ optimal เล็กน้อย
 
 ---
@@ -117,7 +147,7 @@ router ospf 1
  default-information originate               ! ประกาศ default
 ```
 - ใช้ **route-map/prefix-list** คัดเฉพาะที่ต้องการเสมอ
-- ระวัง **mutual redistribution** ระหว่าง 2 protocol หลายจุด → loop (ใช้ route tag กรอง — Level 49)
+- ระวัง **mutual redistribution** ระหว่าง 2 protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* หลายจุด → loop (ใช้ route tag กรอง — Level 49)
 
 ---
 
@@ -135,7 +165,7 @@ area ที่ **ไม่ได้ต่อกับ area 0 โดยตรง*
 
 ## 8. BFD — ตรวจลิงก์เสียเร็ว
 
-OSPF ปกติรู้ว่าเพื่อนบ้านหายเมื่อครบ **dead interval (40 วินาที)** (ถ้าลิงก์ไม่ down ตรง ๆ เช่น ผ่าน switch หรือ provider)
+OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* ปกติรู้ว่าเพื่อนบ้านหายเมื่อครบ **dead interval (40 วินาที)** (ถ้าลิงก์ไม่ down ตรง ๆ เช่น ผ่าน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* หรือ provider)
 **BFD (Bidirectional Forwarding Detection)** ส่ง hello เล็ก ๆ ทุกไม่กี่สิบมิลลิวินาที → ตรวจพบภายใน **< 1 วินาที** แล้วแจ้ง OSPF ทันที
 ```
 interface Gi0/0
@@ -202,25 +232,25 @@ Virtual link = ชั่วคราว · BFD = ตรวจลิงก์เ�
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. ข้อดีของการแบ่ง OSPF เป็นหลาย area (3 ข้อ)
+1. ข้อดีของการแบ่ง OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* เป็นหลาย area (3 ข้อ)
 2. กฎสำคัญเกี่ยวกับ area 0
-3. ABR กับ ASBR ต่างกันอย่างไร
-4. LSA type 1, 2, 3 สร้างโดยใคร และข้าม area หรือไม่
+3. ABR *(Area Border Router: router OSPF ที่อยู่ระหว่าง area)* กับ ASBR *(Autonomous System Boundary Router: router OSPF ที่นำ route จากภายนอกเข้ามา)* ต่างกันอย่างไร
+4. LSA *(ข้อความที่ OSPF แลกกันบอกสภาพลิงก์)* type 1, 2, 3 สร้างโดยใคร และข้าม area หรือไม่
 5. LSA type 5 และ type 7 คืออะไร
 6. O E1 ต่างจาก O E2 อย่างไร
-7. Stub area ไม่รับ LSA type ใด และได้ default route จากที่ใด
-8. เมื่อไรควรใช้ NSSA แทน stub
+7. Stub area ไม่รับ LSA type ใด และได้ default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)* จากที่ใด
+8. เมื่อไรควรใช้ NSSA *(Not-So-Stubby Area: area พิเศษของ OSPF ที่รับ route ภายนอกได้บางแบบ)* แทน stub
 9. คำสั่ง summarize area 10 ให้เป็น 10.10.0.0/16 ที่ ABR
-10. BFD ช่วย OSPF อย่างไร
+10. BFD *(Bidirectional Forwarding Detection: ตรวจลิงก์เสียในระดับมิลลิวินาที)* ช่วย OSPF อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. LSDB เล็กลง, SPF ทำงานเฉพาะใน area ที่มีการเปลี่ยนแปลง, จำกัด flooding, summarize ได้
+1. LSDB *(ฐานข้อมูลแผนที่เครือข่ายของ OSPF)* เล็กลง, SPF *(อัลกอริทึมคำนวณเส้นทางสั้นสุดของ OSPF)* ทำงานเฉพาะใน area ที่มีการเปลี่ยนแปลง, จำกัด flooding, summarize ได้
 2. ทุก area ต้องเชื่อมกับ area 0 (backbone) และ traffic ระหว่าง area ต้องผ่าน area 0
 3. ABR เชื่อม area 0 กับ area อื่น; ASBR นำ route จากภายนอก OSPF เข้ามา
-4. Type 1 = ทุก router, type 2 = DR — อยู่ใน area; type 3 = ABR — ข้าม area
+4. Type 1 = ทุก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*, type 2 = DR — อยู่ใน area; type 3 = ABR — ข้าม area
 5. Type 5 = route ภายนอกจาก ASBR กระจายทั้ง domain; type 7 = route ภายนอกใน NSSA (ABR แปลงเป็น type 5)
-6. E2 ใช้ metric ภายนอกคงที่; E1 บวก cost ภายในไปยัง ASBR ด้วย
+6. E2 ใช้ metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* ภายนอกคงที่; E1 บวก cost ภายในไปยัง ASBR ด้วย
 7. ไม่รับ type 5 — ได้ default route จาก ABR
 8. เมื่อ area นั้นมี ASBR (เช่น สาขาที่ redistribute static/ISP ของตัวเอง) แต่ยังอยากลด LSA ภายนอก
 9. `area 10 range 10.10.0.0 255.255.0.0` (ใต้ `router ospf`)

@@ -2,6 +2,75 @@
 
 > อ่านจบแล้วจะ: จำ 7 ชั้นได้ · รู้ว่าแต่ละชั้นทำอะไร มี protocol/อุปกรณ์อะไร · เข้าใจ Encapsulation · ใช้ OSI เป็นกรอบในการแก้ปัญหาได้
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **OSI** | Open Systems Interconnection model | แบบจำลอง 7 ชั้นสำหรับอธิบายการสื่อสารในเครือข่าย |
+| **Encapsulation** | — | การห่อข้อมูลด้วย header ของแต่ละ layer ก่อนส่ง |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **L7** | Layer 7 (Application) | ชั้นแอปพลิเคชัน เช่น HTTP, DNS |
+| **L4** | Layer 4 (Transport) | ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **L1** | Layer 1 (Physical) | ชั้นสายสัญญาณ แสง คลื่นวิทยุ |
+| **UTP** | Unshielded Twisted Pair | สาย LAN ทองแดงแบบไม่มีชีลด์ |
+| **SFP** | Small Form-factor Pluggable | โมดูลเสียบพอร์ตสำหรับสายไฟเบอร์/ทองแดง |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **PDU** | Protocol Data Unit | หน่วยข้อมูลของแต่ละ layer เช่น frame, packet, segment |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **802.1Q** | — | มาตรฐานการติด tag VLAN บน trunk |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **CRC** | Cyclic Redundancy Check | การตรวจความเสียหายของ frame |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Default gateway** | — | ประตูออกนอกวง (มักเป็น IP ของ router) |
+| **Port number** | — | หมายเลขระบุแอป/บริการบนเครื่อง เช่น 443 |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **Segmentation** | — | การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง |
+| **QUIC** | — | protocol ขนส่งบน UDP ที่ HTTP/3 ใช้ เร็วและเข้ารหัสในตัว |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Datagram** | — | หน่วยข้อมูลของ UDP ที่ Layer 4 |
+| **SMB** | Server Message Block | protocol แชร์ไฟล์/เครื่องพิมพ์ของ Windows |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **JSON** | JavaScript Object Notation | รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้ |
+| **XML** | Extensible Markup Language | รูปแบบข้อมูลแบบมีแท็ก |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **RDP** | Remote Desktop Protocol | การควบคุมหน้าจอ Windows ระยะไกล |
+| **URL** | Uniform Resource Locator | ที่อยู่ของหน้าเว็บ/ทรัพยากร |
+| **SMTP** | Simple Mail Transfer Protocol | protocol ส่งอีเมล |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **TCP/IP** | — | ชุด protocol หลักของอินเทอร์เน็ต และแบบจำลอง 4 ชั้น |
+| **Load Balancer** | — | อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. OSI Model คืออะไร และทำไมต้องมี
@@ -9,9 +78,9 @@
 **OSI (Open Systems Interconnection) Model** คือ **กรอบแนวคิด (reference model)** ที่ ISO กำหนดขึ้น เพื่อแบ่งการสื่อสารในเครือข่ายออกเป็น **7 ชั้น (Layers)** แต่ละชั้นมีหน้าที่ชัดเจน และทำงานร่วมกับชั้นที่อยู่ติดกันเท่านั้น
 
 **ทำไมต้องแบ่งเป็นชั้น?**
-- **แยกปัญหาใหญ่เป็นปัญหาเล็ก**: คนทำ Wi-Fi ไม่ต้องรู้ว่าเว็บเขียนอย่างไร คนเขียนเว็บไม่ต้องรู้ว่าสายเป็นทองแดงหรือไฟเบอร์
+- **แยกปัญหาใหญ่เป็นปัญหาเล็ก**: คนทำ Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* ไม่ต้องรู้ว่าเว็บเขียนอย่างไร คนเขียนเว็บไม่ต้องรู้ว่าสายเป็นทองแดงหรือไฟเบอร์
 - **ผู้ผลิตต่างยี่ห้อทำงานร่วมกันได้**: ทุกรายทำตามหน้าที่ของแต่ละชั้นเหมือนกัน
-- **เปลี่ยนเทคโนโลยีชั้นหนึ่งได้โดยไม่กระทบชั้นอื่น**: เปลี่ยนจากสาย LAN เป็น Wi-Fi แล้ว browser ยังทำงานเหมือนเดิม
+- **เปลี่ยนเทคโนโลยีชั้นหนึ่งได้โดยไม่กระทบชั้นอื่น**: เปลี่ยนจากสาย LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)* เป็น Wi-Fi แล้ว browser ยังทำงานเหมือนเดิม
 - **เป็นภาษากลางในการทำงาน**: วิศวกรพูดว่า "ปัญหาอยู่ที่ Layer 2" แล้วทุกคนเข้าใจตรงกัน
 
 > 💡 **เปรียบเทียบ:** การส่งจดหมายระหว่างบริษัท
@@ -38,59 +107,59 @@
 
 ### Layer 1 — Physical (กายภาพ)
 
-- **หน้าที่:** ส่ง **บิต (0/1)** ในรูปสัญญาณ ได้แก่ ไฟฟ้าในสายทองแดง, แสงในไฟเบอร์, คลื่นวิทยุใน Wi-Fi
+- **หน้าที่:** ส่ง **บิต (0/1)** ในรูปสัญญาณ ได้แก่ ไฟฟ้าในสายทองแดง, แสงในไฟเบอร์, คลื่นวิทยุใน Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)*
 - **กำหนดเรื่อง:** ชนิดสาย, หัวต่อ, ระดับแรงดัน, ความถี่, ความเร็ว, ระยะทาง
-- **ตัวอย่าง:** สาย UTP Cat6, ไฟเบอร์, หัว RJ45/LC, SFP, Hub, Repeater, Media converter, คลื่น 2.4/5 GHz
-- **PDU:** **Bits**
+- **ตัวอย่าง:** สาย UTP *(Unshielded Twisted Pair: สาย LAN ทองแดงแบบไม่มีชีลด์)* Cat6, ไฟเบอร์, หัว RJ45/LC, SFP *(Small Form-factor Pluggable: โมดูลเสียบพอร์ตสำหรับสายไฟเบอร์/ทองแดง)*, Hub *(อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต)*, Repeater, Media converter, คลื่น 2.4/5 GHz
+- **PDU *(Protocol Data Unit: หน่วยข้อมูลของแต่ละ layer เช่น frame, packet, segment)*:** **Bits**
 - **ปัญหาที่พบ:** สายขาด/หลวม, หัวต่อเสีย, ไฟพอร์ตไม่ติด, สัญญาณ Wi-Fi อ่อน, สายยาวเกิน 100 m
 
 ### Layer 2 — Data Link (เชื่อมโยงข้อมูล)
 
-- **หน้าที่:** ส่งข้อมูล **ภายในเครือข่ายเดียวกัน (hop ต่อ hop)** โดยใช้ **MAC Address**
-  - จัดบิตเป็น **Frame**
+- **หน้าที่:** ส่งข้อมูล **ภายในเครือข่ายเดียวกัน (hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* ต่อ hop)** โดยใช้ **MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* Address**
+  - จัดบิตเป็น **Frame** *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))*
   - ตรวจความผิดพลาดด้วย **FCS/CRC** (พบ frame เสียก็ทิ้ง)
   - ควบคุมการเข้าใช้สื่อกลาง (ใครส่งเมื่อไร)
 - **ชั้นย่อย:** LLC (ติดต่อกับชั้นบน) และ MAC (ติดต่อกับสื่อกลาง)
-- **ตัวอย่าง:** Ethernet (802.3), Wi-Fi (802.11), **Switch**, Bridge, VLAN (802.1Q), STP, ARP (ทำงานระหว่าง L2/L3)
+- **ตัวอย่าง:** Ethernet (802.3), Wi-Fi (802.11), **Switch** *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*, Bridge, VLAN (802.1Q), STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)*, ARP (ทำงานระหว่าง L2/L3)
 - **PDU:** **Frame**
-- **ปัญหาที่พบ:** VLAN ผิด, loop ใน switch, MAC flapping, duplex ไม่ตรงกัน, CRC error
+- **ปัญหาที่พบ:** VLAN ผิด, loop ใน switch, MAC flapping, duplex ไม่ตรงกัน, CRC *(Cyclic Redundancy Check: การตรวจความเสียหายของ frame)* error
 
 ### Layer 3 — Network (เครือข่าย)
 
-- **หน้าที่:** ส่งข้อมูล **ข้ามเครือข่าย จากต้นทางถึงปลายทาง** ด้วย **IP Address** และ **เลือกเส้นทาง (Routing)**
-- **ตัวอย่าง:** IPv4, IPv6, ICMP (ping), **Router**, L3 Switch, OSPF, BGP
-- **PDU:** **Packet**
-- **ปัญหาที่พบ:** IP/subnet ผิด, ไม่มี default gateway, ไม่มี route, routing loop
+- **หน้าที่:** ส่งข้อมูล **ข้ามเครือข่าย จากต้นทางถึงปลายทาง** ด้วย **IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* Address** และ **เลือกเส้นทาง (Routing)**
+- **ตัวอย่าง:** IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)*, IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*, ICMP (ping), **Router** *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*, L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* Switch, OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)*, BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)*
+- **PDU:** **Packet** *(หน่วยข้อมูลที่ Layer 3 (มี IP address))*
+- **ปัญหาที่พบ:** IP/subnet ผิด, ไม่มี default gateway *(ประตูออกนอกวง (มักเป็น IP ของ router))*, ไม่มี route, routing loop
 
 ### Layer 4 — Transport (ขนส่ง)
 
 - **หน้าที่:** ส่งข้อมูล **ระหว่างแอปพลิเคชันบน 2 เครื่อง**
-  - แยกแอปด้วย **Port number** (เว็บ 443, SSH 22)
-  - **TCP**: เชื่อถือได้ ส่งครบ เรียงลำดับ ส่งซ้ำเมื่อหาย ควบคุมความเร็ว
-  - **UDP**: เร็ว เบา ไม่รับประกัน
+  - แยกแอปด้วย **Port number** (เว็บ 443, SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* 22)
+  - **TCP** *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)*: เชื่อถือได้ ส่งครบ เรียงลำดับ ส่งซ้ำเมื่อหาย ควบคุมความเร็ว
+  - **UDP** *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)*: เร็ว เบา ไม่รับประกัน
   - แบ่งข้อมูลก้อนใหญ่เป็นชิ้น (segmentation) แล้วประกอบคืน
-- **ตัวอย่าง:** TCP, UDP, QUIC (วิ่งบน UDP), Firewall ที่กรองตาม port
+- **ตัวอย่าง:** TCP, UDP, QUIC (วิ่งบน UDP), Firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ที่กรองตาม port
 - **PDU:** **Segment** (TCP) / **Datagram** (UDP)
 - **ปัญหาที่พบ:** port ถูก firewall บล็อก, ไม่มีโปรแกรมรอรับที่ port นั้น, retransmission มาก
 
 ### Layer 5 — Session (เซสชัน)
 
 - **หน้าที่:** **เปิด–ดูแล–ปิด** การสนทนาระหว่างสองฝั่ง, จัดการ checkpoint/การกลับมาต่อ
-- **ตัวอย่าง:** NetBIOS, RPC, SMB session, การ login ค้างไว้, PPTP, SOCKS
-- **ในทางปฏิบัติ:** โปรโตคอลจริงมักรวมหน้าที่ L5–L7 ไว้ในตัวเดียว (เช่น HTTP, TLS)
+- **ตัวอย่าง:** NetBIOS, RPC, SMB *(Server Message Block: protocol แชร์ไฟล์/เครื่องพิมพ์ของ Windows)* session, การ login ค้างไว้, PPTP, SOCKS
+- **ในทางปฏิบัติ:** โปรโตคอลจริงมักรวมหน้าที่ L5–L7 *(Layer 7 (Application): ชั้นแอปพลิเคชัน เช่น HTTP, DNS)* ไว้ในตัวเดียว (เช่น HTTP *(HyperText Transfer Protocol: protocol ของเว็บ)*, TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))*)
 
 ### Layer 6 — Presentation (นำเสนอ)
 
 - **หน้าที่:** แปลง **รูปแบบข้อมูล** ให้ทั้งสองฝั่งเข้าใจตรงกัน
   - Encoding (ASCII, UTF-8 ที่รองรับภาษาไทย)
   - **Encryption/Decryption** (TLS/SSL มักถูกจัดไว้ที่ชั้นนี้)
-  - Compression, รูปแบบไฟล์ (JPEG, MP4, JSON, XML)
+  - Compression, รูปแบบไฟล์ (JPEG, MP4, JSON *(JavaScript Object Notation: รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้)*, XML *(Extensible Markup Language: รูปแบบข้อมูลแบบมีแท็ก)*)
 - **ปัญหาที่พบ:** ภาษาไทยเป็นตัวต่างดาว (encoding ผิด), certificate/การเข้ารหัสไม่ตรงกัน
 
 ### Layer 7 — Application (แอปพลิเคชัน)
 
-- **หน้าที่:** **บริการเครือข่ายที่แอปพลิเคชันเรียกใช้** (ไม่ใช่ตัวโปรแกรม เช่น Chrome แต่เป็น protocol ที่ Chrome ใช้)
-- **ตัวอย่าง:** HTTP/HTTPS, DNS, SMTP/IMAP (อีเมล), FTP/SFTP, SSH, DHCP, SNMP, RDP
+- **หน้าที่:** **บริการเครือข่ายที่แอปพลิเคชันเรียกใช้** (ไม่ใช่ตัวโปรแกรม เช่น Chrome แต่เป็น protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* ที่ Chrome ใช้)
+- **ตัวอย่าง:** HTTP/HTTPS, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*, SMTP/IMAP (อีเมล), FTP/SFTP, SSH, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*, SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)*, RDP *(Remote Desktop Protocol: การควบคุมหน้าจอ Windows ระยะไกล)*
 - **PDU:** **Data**
 - **ปัญหาที่พบ:** DNS resolve ไม่ได้, เว็บ error 500, login ไม่ผ่าน, cert หมดอายุ
 
@@ -112,7 +181,7 @@
 
 ## 4. Encapsulation & De-encapsulation — ข้อมูลถูก "ห่อ" ทีละชั้น
 
-ตอนส่ง ข้อมูลจะเดินจาก L7 ลงไป L1 และ **แต่ละชั้นแปะ header ของตัวเอง** เหมือนใส่ซองซ้อนกันหลายชั้น
+ตอนส่ง ข้อมูลจะเดินจาก L7 *(ชั้นแอปพลิเคชัน เช่น HTTP, DNS)* ลงไป L1 *(Layer 1 (Physical): ชั้นสายสัญญาณ แสง คลื่นวิทยุ)* และ **แต่ละชั้นแปะ header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* ของตัวเอง** เหมือนใส่ซองซ้อนกันหลายชั้น
 
 ```
  L7-5  [              DATA (เช่น HTTP GET)              ]
@@ -135,9 +204,9 @@
  L1 ──── L1 ──── L1 ─── L1          L1 ──── L1 ──── L1 ──────── L1
 ```
 
-- **Switch** อ่านถึง L2 (ดู MAC แล้วส่งต่อ)
-- **Router** อ่านถึง L3 (ดู IP แล้วเลือกเส้นทาง จากนั้น **สร้าง Frame L2 ใหม่** สำหรับ hop ถัดไป ทำให้ MAC เปลี่ยนทุก hop แต่ IP ต้นทาง/ปลายทางคงเดิม เว้นแต่มี NAT)
-- **Firewall รุ่นใหม่/Load Balancer L7** อ่านลึกถึง L7
+- **Switch** *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* อ่านถึง L2 (ดู MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* แล้วส่งต่อ)
+- **Router** *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* อ่านถึง L3 (ดู IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* แล้วเลือกเส้นทาง จากนั้น **สร้าง Frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* L2 ใหม่** สำหรับ hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* ถัดไป ทำให้ MAC เปลี่ยนทุก hop แต่ IP ต้นทาง/ปลายทางคงเดิม เว้นแต่มี NAT *(Network Address Translation: แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน))*)
+- **Firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* รุ่นใหม่/Load Balancer L7** อ่านลึกถึง L7
 
 > 🔑 **ประเด็นสำคัญ:** **MAC เปลี่ยนทุก hop · IP คงที่ตลอดทาง** (ยกเว้นผ่าน NAT)
 
@@ -174,12 +243,12 @@
 
 ## 6. OSI vs ของจริง
 
-OSI เป็น **โมเดลอ้างอิง** โปรโตคอลจริงบนอินเทอร์เน็ตทำงานตาม **TCP/IP Model** (บทถัดไป) ซึ่งรวม L5–L7 เป็นชั้นเดียว แต่ในวงการยังพูดเลขชั้นตาม OSI เสมอ เช่น
-- "**L2 switch**" / "**L3 switch**"
-- "**L4 load balancer**" (ดู IP+port) vs "**L7 load balancer**" (ดู URL/header)
-- "**L7 firewall**" (รู้จักแอปพลิเคชัน)
+OSI เป็น **โมเดลอ้างอิง** โปรโตคอลจริงบนอินเทอร์เน็ตทำงานตาม **TCP/IP *(ชุด protocol หลักของอินเทอร์เน็ต และแบบจำลอง 4 ชั้น)* Model** (บทถัดไป) ซึ่งรวม L5–L7 *(ชั้นแอปพลิเคชัน เช่น HTTP, DNS)* เป็นชั้นเดียว แต่ในวงการยังพูดเลขชั้นตาม OSI เสมอ เช่น
+- "**L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* switch** *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*" / "**L3 *(ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* switch**"
+- "**L4 *(Layer 4 (Transport): ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป)* load balancer** *(อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว)*" (ดู IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*+port) vs "**L7 load balancer**" (ดู URL/header)
+- "**L7 firewall** *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*" (รู้จักแอปพลิเคชัน)
 
-บาง protocol อยู่ "ระหว่างชั้น": ARP (L2/L3), TLS (L4–L6), MPLS (เรียก "Layer 2.5")
+บาง protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* อยู่ "ระหว่างชั้น": ARP (L2/L3), TLS (L4–L6), MPLS (เรียก "Layer 2.5")
 
 ---
 
@@ -215,15 +284,15 @@ MAC เปลี่ยนทุก hop · IP คงที่ (ยกเว้น
 
 ## 9. แบบทดสอบ 10 ข้อ
 
-1. เรียง OSI จาก Layer 1 ถึง 7
-2. PDU ของ Layer 2, 3 และ 4 เรียกว่าอะไร
-3. Switch ทั่วไปอ่าน header ถึงชั้นไหน Router ถึงชั้นไหน
-4. Address ประเภทใดใช้ที่ L2, L3, L4
+1. เรียง OSI *(Open Systems Interconnection model: แบบจำลอง 7 ชั้นสำหรับอธิบายการสื่อสารในเครือข่าย)* จาก Layer 1 ถึง 7
+2. PDU *(หน่วยข้อมูลของแต่ละ layer เช่น frame, packet, segment)* ของ Layer 2, 3 และ 4 เรียกว่าอะไร
+3. Switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ทั่วไปอ่าน header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* ถึงชั้นไหน Router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ถึงชั้นไหน
+4. Address ประเภทใดใช้ที่ L2 *(ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)*, L3 *(ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))*, L4 *(ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป)*
 5. ping 8.8.8.8 ได้ แต่เปิด www.google.com ไม่ได้ ปัญหาน่าจะอยู่ชั้นใด ตรวจอย่างไร
-6. ข้อมูลส่งจาก PC ผ่าน router 3 ตัวถึง server: MAC ปลายทางใน frame กับ IP ปลายทางใน packet อะไรเปลี่ยน อะไรคงที่
-7. การเข้ารหัส TLS มักถูกจัดอยู่ชั้นใด
-8. Hub กับ Switch ทำงานที่ชั้นไหนตามลำดับ
-9. L4 Load Balancer ต่างจาก L7 Load Balancer อย่างไร
+6. ข้อมูลส่งจาก PC ผ่าน router 3 ตัวถึง server: MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ปลายทางใน frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* กับ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ปลายทางใน packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* อะไรเปลี่ยน อะไรคงที่
+7. การเข้ารหัส TLS *(การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* มักถูกจัดอยู่ชั้นใด
+8. Hub *(อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต)* กับ Switch ทำงานที่ชั้นไหนตามลำดับ
+9. L4 Load Balancer *(อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว)* ต่างจาก L7 *(ชั้นแอปพลิเคชัน เช่น HTTP, DNS)* Load Balancer อย่างไร
 10. ผู้ใช้แจ้ง "remote desktop เข้า server ไม่ได้ แต่ ping server ได้" ควรสงสัยชั้นใด และตรวจอะไร
 
 <details><summary><b>เฉลย</b></summary>
@@ -233,11 +302,11 @@ MAC เปลี่ยนทุก hop · IP คงที่ (ยกเว้น
 3. Switch = L2, Router = L3
 4. L2 = MAC, L3 = IP, L4 = Port
 5. L7 (DNS) — `nslookup www.google.com`, ตรวจ DNS server ที่เครื่องใช้
-6. MAC ปลายทางเปลี่ยนทุก hop (router สร้าง frame ใหม่); IP ปลายทางคงที่ (ถ้าไม่มี NAT)
+6. MAC ปลายทางเปลี่ยนทุก hop (router สร้าง frame ใหม่); IP ปลายทางคงที่ (ถ้าไม่มี NAT *(แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน))*)
 7. Presentation (L6) — ในทางปฏิบัติคร่อมระหว่าง L4–L6
-8. Hub = L1, Switch = L2
-9. L4 ตัดสินจาก IP/port เท่านั้น; L7 อ่านเนื้อหา HTTP (URL, header, cookie) แล้วเลือก server ได้ละเอียดกว่า
-10. L4 — port 3389 ถูก firewall บล็อก, บริการ RDP ไม่ได้เปิด, ตรวจด้วย `Test-NetConnection server -Port 3389`
+8. Hub = L1 *(ชั้นสายสัญญาณ แสง คลื่นวิทยุ)*, Switch = L2
+9. L4 ตัดสินจาก IP/port เท่านั้น; L7 อ่านเนื้อหา HTTP (URL *(Uniform Resource Locator: ที่อยู่ของหน้าเว็บ/ทรัพยากร)*, header, cookie) แล้วเลือก server ได้ละเอียดกว่า
+10. L4 — port 3389 ถูก firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* บล็อก, บริการ RDP *(การควบคุมหน้าจอ Windows ระยะไกล)* ไม่ได้เปิด, ตรวจด้วย `Test-NetConnection server -Port 3389`
 </details>
 
 ---

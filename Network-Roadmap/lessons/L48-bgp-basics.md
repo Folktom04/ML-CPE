@@ -2,11 +2,56 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่า BGP คือโปรโตคอลที่ทำให้อินเทอร์เน็ตทำงาน · AS/ASN · eBGP vs iBGP · neighbor state · การประกาศ prefix · next-hop-self, update-source, multihop · iBGP full mesh / Route Reflector · ตั้งค่าและแก้ปัญหา BGP เบื้องต้น
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **eBGP** | — | BGP ระหว่างต่าง AS |
+| **iBGP** | — | BGP ภายใน AS เดียวกัน |
+| **Route reflector** | — | router BGP ที่สะท้อน route ลดจำนวน session |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **IGP** | Interior Gateway Protocol | routing protocol ภายในองค์กร เช่น OSPF |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **EVPN** | Ethernet VPN | ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **Hybrid cloud** | — | การใช้ on-premises ร่วมกับ cloud |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **ExpressRoute** | — | วงจรส่วนตัวเชื่อมองค์กรกับ Azure |
+| **Kubernetes** | — | ระบบจัดการ container จำนวนมากอัตโนมัติ |
+| **ASN** | Autonomous System Number | หมายเลของค์กรในระบบ BGP |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **Next-hop** | — | router ตัวถัดไปที่จะส่งข้อมูลให้ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **Static route** | — | เส้นทางที่ตั้งเองด้วยมือ |
+| **Prefix-list** | — | รายการกรองช่วง IP สำหรับ routing |
+| **Loopback** | — | interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์ |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. BGP คืออะไร
 
-**BGP (Border Gateway Protocol, BGP-4, RFC 4271)** — **routing protocol ระหว่าง Autonomous System (AS)** เป็น **path-vector** และเป็นโปรโตคอลเดียวที่ใช้แลกเส้นทางระหว่าง ISP/องค์กรบนอินเทอร์เน็ต (ตารางอินเทอร์เน็ต IPv4 มีราวหนึ่งล้าน prefix)
+**BGP (Border Gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*, BGP-4, RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* 4271)** — **routing protocol ระหว่าง Autonomous System (AS)** เป็น **path-vector** และเป็นโปรโตคอลเดียวที่ใช้แลกเส้นทางระหว่าง ISP/องค์กรบนอินเทอร์เน็ต (ตารางอินเทอร์เน็ต IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)* มีราวหนึ่งล้าน prefix)
 
 | | IGP (OSPF/EIGRP) | BGP |
 |---|---|---|
@@ -20,17 +65,17 @@
 > 💡 **เปรียบเทียบ:** IGP คือระบบนำทางภายในเมือง (หาทางเร็วที่สุด) — BGP คือ **ข้อตกลงการค้าระหว่างประเทศ** ว่าใครยอมให้สินค้าผ่านประเทศใด ด้วยเงื่อนไขอะไร
 
 ### ใครใช้ BGP
-- **ISP / Cloud / Content provider** — เชื่อมกันเป็นอินเทอร์เน็ต
+- **ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* / Cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* / Content provider** — เชื่อมกันเป็นอินเทอร์เน็ต
 - **องค์กรที่ multihomed** (ต่อ ISP 2 รายด้วย public IP ของตัวเอง)
 - **Data center fabric** (eBGP ระหว่าง leaf-spine — Level 73), EVPN (Level 74)
-- **MPLS VPN, SD-WAN, Hybrid cloud** (AWS Direct Connect/VPN, Azure ExpressRoute ใช้ BGP)
+- **MPLS *(Multiprotocol Label Switching: เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ)* VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*, SD-WAN *(Software-Defined WAN: การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง)*, Hybrid cloud** (AWS *(Amazon Web Services: ผู้ให้บริการ cloud ของ Amazon)* Direct Connect/VPN, Azure *(ผู้ให้บริการ cloud ของ Microsoft)* ExpressRoute *(วงจรส่วนตัวเชื่อมองค์กรกับ Azure)* ใช้ BGP)
 - Kubernetes (Calico, MetalLB BGP mode)
 
 ---
 
 ## 2. Autonomous System (AS) และ ASN
 
-**AS** = กลุ่ม IP prefix ภายใต้การบริหารและนโยบาย routing เดียวกัน มีหมายเลข **ASN**
+**AS** = กลุ่ม IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* prefix ภายใต้การบริหารและนโยบาย routing เดียวกัน มีหมายเลข **ASN**
 
 | ช่วง | ประเภท |
 |---|---|
@@ -40,7 +85,7 @@
 | **4,200,000,000 – 4,294,967,294** | **Private ASN** (4-byte) |
 
 - Public ASN ขอได้จาก RIR (**APNIC** สำหรับไทย) ต้องมีเหตุผล เช่น multihoming
-- **Private ASN** ใช้ภายในองค์กร, DC fabric, เชื่อมกับ ISP ที่รับ private ASN แล้วตัดออกก่อนส่งต่อ (remove-private-as)
+- **Private ASN** ใช้ภายในองค์กร, DC fabric, เชื่อมกับ ISP *(ผู้ให้บริการอินเทอร์เน็ต)* ที่รับ private ASN แล้วตัดออกก่อนส่งต่อ (remove-private-as)
 
 ---
 
@@ -63,7 +108,7 @@
 | AS-PATH | เพิ่ม ASN ของตัวเองเมื่อส่งออก | ไม่เพิ่ม |
 
 ### iBGP Full Mesh และทางแก้
-เพราะ iBGP ไม่ส่งต่อ route ที่ได้จาก iBGP → **ทุก router ที่รัน iBGP ต้อง peer กันครบทุกคู่** (n(n−1)/2) — router 20 ตัว = 190 session ❌
+เพราะ iBGP ไม่ส่งต่อ route ที่ได้จาก iBGP → **ทุก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ที่รัน iBGP ต้อง peer กันครบทุกคู่** (n(n−1)/2) — router 20 ตัว = 190 session ❌
 **ทางแก้:**
 - **Route Reflector (RR)** ⭐ — router กลางที่ได้รับอนุญาตให้ "สะท้อน" route ให้ client ทุกตัว → client peer แค่กับ RR (ควรมี RR 2 ตัวสำรองกัน)
 - Confederation (แบ่ง AS ย่อย — ใช้น้อย)
@@ -110,10 +155,10 @@ ip route 198.51.100.0 255.255.255.0 Null0          ! ให้ prefix มีอ�
 ```
 
 ### กฎสำคัญของคำสั่ง `network` ใน BGP
-**ประกาศได้ก็ต่อเมื่อ prefix + mask นั้น "มีอยู่ใน routing table ตรงทุกตัว"** (ต่างจาก OSPF/EIGRP ที่ใช้เลือก interface)
-→ นิยมสร้าง **static route ไป Null0** ของ aggregate ไว้ เพื่อให้ประกาศได้เสถียร (ไม่หายเมื่อวงย่อยภายใน flap)
+**ประกาศได้ก็ต่อเมื่อ prefix + mask นั้น "มีอยู่ใน routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* ตรงทุกตัว"** (ต่างจาก OSPF/EIGRP ที่ใช้เลือก interface)
+→ นิยมสร้าง **static route *(เส้นทางที่ตั้งเองด้วยมือ)* ไป Null0** ของ aggregate ไว้ เพื่อให้ประกาศได้เสถียร (ไม่หายเมื่อวงย่อยภายใน flap)
 
-> ⚠️ **Route leak:** องค์กรที่ multihomed แต่ไม่กรอง route ขาออก อาจ **ประกาศ route ที่ได้จาก ISP-A ออกไปให้ ISP-B** → กลายเป็นทางผ่าน (transit) ของอินเทอร์เน็ต ทำให้ traffic มหาศาลวิ่งผ่านบริษัทหรือเกิด outage ระดับภูมิภาค **ต้องใช้ prefix-list ขาออกเสมอ**
+> ⚠️ **Route leak:** องค์กรที่ multihomed แต่ไม่กรอง route ขาออก อาจ **ประกาศ route ที่ได้จาก ISP-A ออกไปให้ ISP-B** → กลายเป็นทางผ่าน (transit) ของอินเทอร์เน็ต ทำให้ traffic มหาศาลวิ่งผ่านบริษัทหรือเกิด outage ระดับภูมิภาค **ต้องใช้ prefix-list *(รายการกรองช่วง IP สำหรับ routing)* ขาออกเสมอ**
 
 ---
 
@@ -164,7 +209,7 @@ show ip bgp neighbors 203.0.113.1 advertised-routes    ! เราประก�
 show ip bgp neighbors 203.0.113.1 routes               ! รับอะไรมา (หลัง policy)
 clear ip bgp 203.0.113.1 soft in/out                    ! ใช้ policy ใหม่โดยไม่ตัด session
 ```
-**สัญลักษณ์:** `*` valid · `>` best · `i` (ซ้ายมือ) เรียนจาก iBGP · `r` RIB-failure · ท้ายบรรทัด `i`=IGP, `?`=incomplete (redistribute) · **Path** = AS-PATH (อ่านจากขวาไปซ้าย: ขวาสุดคือ AS ต้นทาง)
+**สัญลักษณ์:** `*` valid · `>` best · `i` (ซ้ายมือ) เรียนจาก iBGP *(BGP ภายใน AS เดียวกัน)* · `r` RIB-failure · ท้ายบรรทัด `i`=IGP *(Interior Gateway Protocol: routing protocol ภายในองค์กร เช่น OSPF)*, `?`=incomplete (redistribute) · **Path** = AS-PATH (อ่านจากขวาไปซ้าย: ขวาสุดคือ AS ต้นทาง)
 
 ---
 
@@ -183,9 +228,9 @@ clear ip bgp 203.0.113.1 soft in/out                    ! ใช้ policy ใ�
 ## 9. ความปลอดภัย BGP (เบื้องต้น — ละเอียดใน Level 49)
 - **กรอง prefix ทั้งขาเข้าและขาออก** เสมอ
 - **max-prefix** ป้องกัน peer ส่ง route มาเกินจนอุปกรณ์ล่ม
-- **TCP MD5/TCP-AO** password, **GTSM (TTL security)**
+- **TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* MD5/TCP-AO** password, **GTSM (TTL *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* security)**
 - **RPKI/ROA** ป้องกันการ hijack prefix · มาตรฐาน **MANRS**
-- เหตุการณ์ BGP ระดับโลกที่ควรศึกษา: YouTube hijack (Pakistan, 2008), Facebook outage (2021 — ถอน route ของ DNS ตัวเอง)
+- เหตุการณ์ BGP ระดับโลกที่ควรศึกษา: YouTube hijack (Pakistan, 2008), Facebook outage (2021 — ถอน route ของ DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* ตัวเอง)
 
 ---
 
@@ -219,9 +264,9 @@ show ip bgp summary / show ip bgp / neighbors X advertised-routes / routes · cl
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. BGP เป็น routing protocol ประเภทใด ใช้ transport อะไร
-2. AD ของ eBGP และ iBGP คือเท่าไร
-3. ช่วง Private ASN แบบ 2-byte คืออะไร
+1. BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* เป็น routing protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* ประเภทใด ใช้ transport อะไร
+2. AD ของ eBGP *(BGP ระหว่างต่าง AS)* และ iBGP *(BGP ภายใน AS เดียวกัน)* คือเท่าไร
+3. ช่วง Private ASN *(Autonomous System Number: หมายเลของค์กรในระบบ BGP)* แบบ 2-byte คืออะไร
 4. eBGP ต่างจาก iBGP อย่างไร (3 ข้อ)
 5. ทำไม iBGP ต้อง full mesh และทางแก้คืออะไร
 6. Neighbor ค้างที่ Active หมายความว่าอะไร ตรวจอะไร
@@ -232,15 +277,15 @@ show ip bgp summary / show ip bgp / neighbors X advertised-routes / routes · cl
 
 <details><summary><b>เฉลย</b></summary>
 
-1. Path vector; TCP port 179
+1. Path vector; TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* port 179
 2. eBGP 20, iBGP 200
 3. 64512–65534
-4. eBGP อยู่คนละ AS / iBGP AS เดียวกัน; eBGP TTL 1 / iBGP 255; eBGP เปลี่ยน next-hop และเพิ่ม AS-PATH / iBGP ไม่เปลี่ยน; route จาก iBGP ไม่ถูกส่งต่อให้ iBGP peer อื่น
+4. eBGP อยู่คนละ AS / iBGP AS เดียวกัน; eBGP TTL *(ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* 1 / iBGP 255; eBGP เปลี่ยน next-hop *(router ตัวถัดไปที่จะส่งข้อมูลให้)* และเพิ่ม AS-PATH / iBGP ไม่เปลี่ยน; route จาก iBGP ไม่ถูกส่งต่อให้ iBGP peer อื่น
 5. กฎ split horizon ของ iBGP ไม่ส่งต่อ route ที่ได้จาก iBGP — แก้ด้วย Route Reflector (หรือ confederation)
 6. TCP session ยังสร้างไม่สำเร็จ — ตรวจ IP/AS ของ neighbor, route ไปหา neighbor, ACL/firewall TCP 179, update-source/multihop, password
-7. Prefix/mask นั้นไม่มีอยู่ใน routing table ตรงทุกตัว — สร้าง `ip route 198.51.100.0 255.255.255.0 Null0` (หรือให้มีจาก IGP)
-8. Router ภายในที่ได้ route ผ่าน iBGP ไม่รู้จัก next-hop ภายนอก (IP ของ ISP) — ตั้ง next-hop เป็นตัว router ขอบเอง
-9. การประกาศ route ที่ได้จาก ISP หนึ่งไปให้ ISP อื่น ทำให้องค์กรกลายเป็นทางผ่าน — ป้องกันด้วย prefix-list ขาออกให้ประกาศเฉพาะ prefix ของตัวเอง
+7. Prefix/mask นั้นไม่มีอยู่ใน routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* ตรงทุกตัว — สร้าง `ip route 198.51.100.0 255.255.255.0 Null0` (หรือให้มีจาก IGP *(routing protocol ภายในองค์กร เช่น OSPF)*)
+8. Router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ภายในที่ได้ route ผ่าน iBGP ไม่รู้จัก next-hop ภายนอก (IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ ISP *(ผู้ให้บริการอินเทอร์เน็ต)*) — ตั้ง next-hop เป็นตัว router ขอบเอง
+9. การประกาศ route ที่ได้จาก ISP หนึ่งไปให้ ISP อื่น ทำให้องค์กรกลายเป็นทางผ่าน — ป้องกันด้วย prefix-list *(รายการกรองช่วง IP สำหรับ routing)* ขาออกให้ประกาศเฉพาะ prefix ของตัวเอง
 10. Route ผ่าน AS 64500 (เพื่อนบ้านของเรา) และมีต้นทางที่ AS 15169; `i` = origin IGP
 </details>
 

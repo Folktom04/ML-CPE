@@ -2,11 +2,50 @@
 
 > อ่านจบแล้วจะ: ทำให้เครื่องต่าง VLAN คุยกันได้ 3 วิธี (Legacy, Router-on-a-Stick, L3 Switch SVI) · เข้าใจ routed port · ตัดสินใจว่าจะวาง gateway ไว้ที่ L3 switch หรือ firewall · แก้ปัญหา inter-VLAN ได้
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Inter-VLAN routing** | — | การ route ข้าม VLAN |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Router-on-a-stick** | — | router ขาเดียวทำ inter-VLAN routing ผ่าน trunk |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **SVI** | Switch Virtual Interface | interface L3 ของ VLAN บน switch (เช่น Vlan10) |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Broadcast domain** | — | บริเวณที่ broadcast ไปถึง (ปกติเท่ากับ VLAN) |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Default gateway** | — | ประตูออกนอกวง (มักเป็น IP ของ router) |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **ASIC** | Application-Specific Integrated Circuit | ชิปเฉพาะที่ประมวลผล packet ได้เร็วมาก |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **IPS** | Intrusion Prevention System | ระบบป้องกันการบุกรุก (ตรวจและบล็อก) |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Encapsulation** | — | การห่อข้อมูลด้วย header ของแต่ละ layer ก่อนส่ง |
+| **Peer-to-Peer** | — | รูปแบบที่ทุกเครื่องเป็นทั้งผู้ให้และผู้ใช้บริการ |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องมี Inter-VLAN Routing
 
-VLAN แยก broadcast domain → เครื่องต่าง VLAN อยู่คนละ subnet → **คุยกันต้องผ่านอุปกรณ์ Layer 3** ที่ทำหน้าที่เป็น **default gateway** ของแต่ละ VLAN
+VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* แยก broadcast domain *(บริเวณที่ broadcast ไปถึง (ปกติเท่ากับ VLAN))* → เครื่องต่าง VLAN อยู่คนละ subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* → **คุยกันต้องผ่านอุปกรณ์ Layer 3** ที่ทำหน้าที่เป็น **default gateway** *(ประตูออกนอกวง (มักเป็น IP ของ router))* ของแต่ละ VLAN
 
 ```
  PC-A VLAN 10 (10.0.10.50, GW 10.0.10.1) ──X── PC-B VLAN 20 (10.0.20.50, GW 10.0.20.1)
@@ -25,8 +64,8 @@ VLAN แยก broadcast domain → เครื่องต่าง VLAN อ�
    (access VLAN10)(access VLAN20)
         └──[ SWITCH ]──┘
 ```
-- Router ใช้ 1 interface ต่อ 1 VLAN
-- ❌ เปลืองพอร์ตทั้ง router และ switch · VLAN มากก็ทำไม่ได้ → **ไม่ใช้แล้ว** (รู้ไว้เป็นพื้นฐาน)
+- Router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ใช้ 1 interface ต่อ 1 VLAN
+- ❌ เปลืองพอร์ตทั้ง router และ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* · VLAN มากก็ทำไม่ได้ → **ไม่ใช้แล้ว** (รู้ไว้เป็นพื้นฐาน)
 
 ---
 
@@ -43,7 +82,7 @@ VLAN แยก broadcast domain → เครื่องต่าง VLAN อ�
         /            \
    PC VLAN 10      PC VLAN 20
 ```
-- สาย **trunk เส้นเดียว** ไป router และแบ่ง interface ของ router เป็น **subinterface** ต่อ VLAN
+- สาย **trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* เส้นเดียว** ไป router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* และแบ่ง interface ของ router เป็น **subinterface** ต่อ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*
 - Traffic จาก VLAN 10 ไป VLAN 20 วิ่ง **ขึ้น trunk ไป router แล้ววิ่งกลับลงมาบน trunk เดียวกัน**
 
 ### Config
@@ -66,7 +105,7 @@ interface Gi1/0/48
  switchport trunk allowed vlan 10,20,99
 ```
 ### ข้อดี / ข้อเสีย
-- ✅ ใช้พอร์ตเดียว ราคาถูก ใช้ router/firewall ที่มีอยู่ได้ (firewall หลายยี่ห้อทำแบบเดียวกันด้วย VLAN subinterface)
+- ✅ ใช้พอร์ตเดียว ราคาถูก ใช้ router/firewall ที่มีอยู่ได้ (firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* หลายยี่ห้อทำแบบเดียวกันด้วย VLAN subinterface)
 - ❌ **ลิงก์เดียวเป็นคอขวด** (traffic ข้าม VLAN วิ่งสองรอบบนสายเดียว) และเป็น **single point of failure**
 - 📍 เหมาะกับ **สาขาเล็ก/สำนักงานเล็ก** หรือเมื่อต้องการให้ firewall ตรวจทุก traffic ข้าม VLAN
 
@@ -74,7 +113,7 @@ interface Gi1/0/48
 
 ## 4. วิธีที่ 3: L3 Switch + SVI ⭐ (มาตรฐานองค์กร)
 
-**SVI (Switch Virtual Interface)** = interface เสมือนของ VLAN บน L3 switch ทำหน้าที่เป็น gateway — routing ทำใน **ฮาร์ดแวร์ (ASIC)** จึงเร็วเท่า wire-speed
+**SVI (Switch Virtual Interface)** = interface เสมือนของ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* บน L3 switch ทำหน้าที่เป็น gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* — routing ทำใน **ฮาร์ดแวร์ (ASIC)** จึงเร็วเท่า wire-speed
 
 ```
         [ L3 SWITCH ]
@@ -108,27 +147,27 @@ show ip route connected
 
 ### เงื่อนไขที่ SVI จะ up/up
 1. VLAN นั้น **ถูกสร้างแล้ว** (อยู่ใน `show vlan`)
-2. มี **อย่างน้อย 1 พอร์ต** ใน VLAN นั้น (access หรือ trunk ที่ allow VLAN) **อยู่ในสถานะ up** และ forwarding
+2. มี **อย่างน้อย 1 พอร์ต** ใน VLAN นั้น (access หรือ trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* ที่ allow VLAN) **อยู่ในสถานะ up** และ forwarding
 3. SVI ไม่ได้ `shutdown`
 (ถ้า SVI ขึ้น `down/down` ให้ตรวจ 3 ข้อนี้)
 
 ### ข้อดี / ข้อเสีย
 - ✅ เร็วมาก, ไม่มีคอขวดลิงก์เดียว, ขยายได้, ทำ HSRP/VRRP คู่ได้ (Level 50)
-- ❌ traffic ข้าม VLAN **ไม่ผ่าน firewall** — ต้องควบคุมด้วย ACL บน switch (stateless) หรือออกแบบให้ VLAN ที่สำคัญไปผ่าน firewall
+- ❌ traffic ข้าม VLAN **ไม่ผ่าน firewall** *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* — ต้องควบคุมด้วย ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* บน switch (stateless) หรือออกแบบให้ VLAN ที่สำคัญไปผ่าน firewall
 
 ---
 
 ## 5. Routed Port (No Switchport)
 
-แปลงพอร์ตของ L3 switch ให้เป็น **พอร์ต router จริง** (ไม่อยู่ใน VLAN ใด)
+แปลงพอร์ตของ L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ให้เป็น **พอร์ต router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* จริง** (ไม่อยู่ใน VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ใด)
 ```
 interface GigabitEthernet1/0/1
  description P2P-TO-CORE
  no switchport
  ip address 10.255.0.1 255.255.255.252
 ```
-- ใช้กับ **ลิงก์ L3 point-to-point** ระหว่าง switch (เช่น access ↔ distribution แบบ routed access, หรือ switch ↔ firewall)
-- ไม่มี STP บนลิงก์นี้, converge ด้วย routing protocol
+- ใช้กับ **ลิงก์ L3 point-to-point** ระหว่าง switch (เช่น access ↔ distribution แบบ routed access, หรือ switch ↔ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*)
+- ไม่มี STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* บนลิงก์นี้, converge ด้วย routing protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*
 
 | | SVI | Routed Port |
 |---|---|---|
@@ -190,7 +229,7 @@ interface vlan 50
  6) ACL บน SVI/firewall บล็อกหรือไม่?
  7) ปลายทางมี gateway ถูกต้องไหม (ขากลับ!) และ firewall ในเครื่องปลายทางบล็อกหรือไม่?
 ```
-> 🔑 ปัญหาที่พบบ่อย: **เครื่องปลายทางไม่มี default gateway หรือ gateway ผิด** — ข้อมูลไปถึงแต่ตอบกลับไม่ได้
+> 🔑 ปัญหาที่พบบ่อย: **เครื่องปลายทางไม่มี default gateway *(ประตูออกนอกวง (มักเป็น IP ของ router))* หรือ gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* ผิด** — ข้อมูลไปถึงแต่ตอบกลับไม่ได้
 
 ---
 
@@ -222,27 +261,27 @@ Gateway ที่ switch (เร็ว) vs firewall (ตรวจ policy) → �
 
 ## 11. แบบทดสอบ 10 ข้อ
 
-1. ทำไมเครื่องต่าง VLAN จึงต้องผ่านอุปกรณ์ L3
-2. Router-on-a-stick ใช้อะไรบน router และอะไรบน switch
-3. คำสั่ง subinterface สำหรับ VLAN 30 IP 10.0.30.1/24
+1. ทำไมเครื่องต่าง VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* จึงต้องผ่านอุปกรณ์ L3 *(ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))*
+2. Router-on-a-stick *(router ขาเดียวทำ inter-VLAN routing ผ่าน trunk)* ใช้อะไรบน router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* และอะไรบน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*
+3. คำสั่ง subinterface สำหรับ VLAN 30 IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* 10.0.30.1/24
 4. ข้อเสียหลักของ router-on-a-stick
 5. คำสั่งที่มักลืมบน L3 switch ทำให้ route ไม่ได้
-6. SVI แสดง down/down ตรวจอะไรบ้าง
+6. SVI *(Switch Virtual Interface: interface L3 ของ VLAN บน switch (เช่น Vlan10))* แสดง down/down ตรวจอะไรบ้าง
 7. Routed port ต่างจาก SVI อย่างไร ใช้เมื่อไร
-8. ทำไมหลายองค์กรวาง gateway ของ Guest/IoT ไว้ที่ firewall
+8. ทำไมหลายองค์กรวาง gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* ของ Guest/IoT ไว้ที่ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*
 9. PC VLAN10 ping gateway ตัวเองได้ แต่ ping server VLAN20 ไม่ได้ ทั้งที่ L3 switch มี route ครบ ควรตรวจอะไร
-10. เมื่อ packet ถูก route ข้าม VLAN บน L3 switch MAC และ TTL เปลี่ยนอย่างไร
+10. เมื่อ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ถูก route ข้าม VLAN บน L3 switch MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* และ TTL *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* เปลี่ยนอย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. ต่าง VLAN คือคนละ broadcast domain/subnet ต้องใช้ routing ผ่าน gateway
-2. Router ใช้ subinterface ต่อ VLAN (encapsulation dot1Q); switch ใช้พอร์ต trunk
+1. ต่าง VLAN คือคนละ broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)* domain/subnet ต้องใช้ routing ผ่าน gateway
+2. Router ใช้ subinterface ต่อ VLAN (encapsulation *(การห่อข้อมูลด้วย header ของแต่ละ layer ก่อนส่ง)* dot1Q); switch ใช้พอร์ต trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)*
 3. `interface G0/0.30` → `encapsulation dot1Q 30` → `ip address 10.0.30.1 255.255.255.0`
 4. ลิงก์เดียวเป็นคอขวด (traffic ข้าม VLAN วิ่งสองรอบ) และเป็น single point of failure
 5. `ip routing`
 6. VLAN ถูกสร้างหรือยัง, มีพอร์ตใน VLAN ที่ up (access/trunk ที่ allow), SVI ถูก shutdown หรือไม่
-7. Routed port คือพอร์ตเดียวที่เป็น L3 (no switchport) ใช้กับลิงก์ P2P ระหว่างอุปกรณ์; SVI คือ interface ของ VLAN ใช้เป็น gateway ของผู้ใช้หลายพอร์ต
-8. ให้ทุก traffic ข้าม zone ผ่าน stateful firewall ตรวจ/บันทึก/IPS ได้ ซึ่ง ACL บน switch ทำได้จำกัด
+7. Routed port คือพอร์ตเดียวที่เป็น L3 (no switchport) ใช้กับลิงก์ P2P *(รูปแบบที่ทุกเครื่องเป็นทั้งผู้ให้และผู้ใช้บริการ)* ระหว่างอุปกรณ์; SVI คือ interface ของ VLAN ใช้เป็น gateway ของผู้ใช้หลายพอร์ต
+8. ให้ทุก traffic ข้าม zone ผ่าน stateful *(firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ)* firewall ตรวจ/บันทึก/IPS ได้ ซึ่ง ACL *(รายการกฎอนุญาต/ปฏิเสธ traffic)* บน switch ทำได้จำกัด
 9. ACL บน SVI, gateway/route ของ server (ขากลับ), firewall ในเครื่อง server, server ทำงานอยู่ไหม
 10. MAC ต้นทาง/ปลายทางถูกสร้างใหม่ (MAC ของ SVI ฝั่ง VLAN20 → MAC ของปลายทาง) และ TTL ลดลง 1; IP คงเดิม
 </details>

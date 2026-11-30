@@ -2,17 +2,64 @@
 
 > อ่านจบแล้วจะ: เข้าใจการโจมตีในชั้น Layer 2 ทั้งหมด (MAC flooding, ARP spoofing, DHCP starvation/rogue, VLAN hopping, STP manipulation, rogue RA) · ตั้งค่า DHCP Snooping, Dynamic ARP Inspection, IP Source Guard, RA Guard ได้ถูกลำดับ · ทำ access switch security baseline ที่ครบถ้วน
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **DHCP snooping** | — | ป้องกัน DHCP server ปลอมบน switch |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **DTP** | Dynamic Trunking Protocol | protocol ของ Cisco ตกลงเปิด trunk อัตโนมัติ (ควรปิด) |
+| **CDP** | Cisco Discovery Protocol | protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Access port** | — | พอร์ต switch ที่อยู่ใน VLAN เดียว (ต่อเครื่องผู้ใช้) |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **Port security** | — | จำกัด MAC ที่อนุญาตให้ต่อพอร์ต |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **MITM** | Man-in-the-Middle | การโจมตีโดยแทรกตัวกลางดักข้อมูล |
+| **DAI** | Dynamic ARP Inspection | ป้องกันการปลอม ARP บน switch |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **Native VLAN** | — | VLAN ที่วิ่งบน trunk แบบไม่มี tag |
+| **BPDU** | Bridge Protocol Data Unit | ข้อความที่ switch แลกกันใน STP |
+| **Root bridge** | — | switch ศูนย์กลางที่ STP เลือก |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **BPDU Guard** | — | ปิดพอร์ตทันทีถ้าเจอ switch แปลกปลอม |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **DHCPv6** | — | DHCP สำหรับ IPv6 |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **NDP** | Neighbor Discovery Protocol | ทำหน้าที่แทน ARP และหา router ใน IPv6 |
+
+<!-- glossary:end -->
+
 > ⚠️ การทดลองโจมตีในบทนี้ทำได้เฉพาะใน lab ที่แยกจากเครือข่ายจริงและเป็นของตัวเองเท่านั้น
 
 ---
 
 ## 1. ทำไม Layer 2 สำคัญ
 
-- Firewall ส่วนใหญ่ **อยู่ที่ขอบหรือระหว่าง zone** — **ไม่เห็น traffic ภายใน VLAN เดียวกัน**
-- โปรโตคอล L2 ส่วนใหญ่ (ARP, DHCP, STP, DTP, CDP) **ออกแบบมาโดยเชื่อใจกัน ไม่มีการยืนยันตัวตน**
-- ผู้โจมตีที่ **เสียบสายได้หนึ่งพอร์ต** (หรือเครื่องที่ติดมัลแวร์) สามารถดักข้อมูล ปลอมเป็น gateway หรือล่มทั้ง VLAN ได้
+- Firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ส่วนใหญ่ **อยู่ที่ขอบหรือระหว่าง zone** — **ไม่เห็น traffic ภายใน VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* เดียวกัน**
+- โปรโตคอล L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* ส่วนใหญ่ (ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)*, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*, STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)*, DTP *(Dynamic Trunking Protocol: protocol ของ Cisco ตกลงเปิด trunk อัตโนมัติ (ควรปิด))*, CDP *(Cisco Discovery Protocol: protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง)*) **ออกแบบมาโดยเชื่อใจกัน ไม่มีการยืนยันตัวตน**
+- ผู้โจมตีที่ **เสียบสายได้หนึ่งพอร์ต** (หรือเครื่องที่ติดมัลแวร์) สามารถดักข้อมูล ปลอมเป็น gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* หรือล่มทั้ง VLAN ได้
 
-> 🔑 "ความปลอดภัยของเครือข่ายเริ่มที่ access port"
+> 🔑 "ความปลอดภัยของเครือข่ายเริ่มที่ access port *(พอร์ต switch ที่อยู่ใน VLAN เดียว (ต่อเครื่องผู้ใช้))*"
 
 ---
 
@@ -38,10 +85,10 @@
 ## 3. DHCP Snooping — รากฐานของการป้องกัน
 
 ### หลักการ
-- แบ่งพอร์ตเป็น **Trusted** (ทางไปหา DHCP server/relay จริง — uplink) และ **Untrusted** (พอร์ตผู้ใช้ทุกพอร์ต)
+- แบ่งพอร์ตเป็น **Trusted** (ทางไปหา DHCP *(แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* server/relay จริง — uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)*) และ **Untrusted** (พอร์ตผู้ใช้ทุกพอร์ต)
 - บนพอร์ต **untrusted**: **ห้ามรับข้อความฝั่ง server** (DHCP OFFER/ACK/NAK) → rogue DHCP ใช้ไม่ได้
 - จำกัดอัตรา DHCP request ต่อพอร์ต → ป้องกัน starvation
-- สร้าง **DHCP Snooping Binding Table**: **MAC ↔ IP ↔ VLAN ↔ พอร์ต ↔ lease** — ฐานข้อมูลนี้ถูกใช้ต่อโดย DAI และ IP Source Guard
+- สร้าง **DHCP Snooping Binding Table**: **MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ↔ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ↔ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ↔ พอร์ต ↔ lease** — ฐานข้อมูลนี้ถูกใช้ต่อโดย DAI *(Dynamic ARP Inspection: ป้องกันการปลอม ARP บน switch)* และ IP Source Guard
 
 ```
 ip dhcp snooping
@@ -60,14 +107,14 @@ MacAddress          IpAddress     Lease(sec)  Type           VLAN  Interface
 00:50:56:A1:11:11   10.0.10.55    85000       dhcp-snooping  10    Gi1/0/5
 ```
 > ⚠️ **ลืมตั้ง trust ที่ uplink = ทุกคนใน VLAN ไม่ได้ IP** — เพราะ OFFER จาก server จริงถูกทิ้ง
-> ⚠️ **DHCP Option 82:** switch บางรุ่นใส่ option 82 แล้ว server/relay ปฏิเสธ → ปรับตามสภาพแวดล้อม
+> ⚠️ **DHCP Option 82:** switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* บางรุ่นใส่ option 82 แล้ว server/relay ปฏิเสธ → ปรับตามสภาพแวดล้อม
 
 ---
 
 ## 4. Dynamic ARP Inspection (DAI)
 
 ### หลักการ
-ตรวจ **ARP ทุก packet บนพอร์ต untrusted** ว่า "IP ↔ MAC" ที่อ้าง **ตรงกับ DHCP snooping binding table** หรือไม่ — ไม่ตรง → ทิ้ง (และ log)
+ตรวจ **ARP ทุก packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* บนพอร์ต untrusted** ว่า "IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ↔ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)*" ที่อ้าง **ตรงกับ DHCP snooping *(ป้องกัน DHCP server ปลอมบน switch)* binding table** หรือไม่ — ไม่ตรง → ทิ้ง (และ log)
 ```
  ผู้โจมตี (10.0.10.66, MAC EE:EE) ส่ง ARP reply: "10.0.10.1 (gateway) อยู่ที่ EE:EE"
  DAI: binding table บอกว่าพอร์ตนี้คือ 10.0.10.66/EE:EE — ไม่ใช่ 10.0.10.1 → DROP ✅
@@ -91,20 +138,20 @@ show ip arp inspection
 show ip arp inspection statistics
 ```
 > ⚠️ **ลำดับสำคัญ: เปิด DHCP snooping ก่อน รอให้ binding table สมบูรณ์ (ผู้ใช้ renew IP) แล้วจึงเปิด DAI** — ไม่เช่นนั้นเครื่องที่ได้ IP ก่อนเปิด snooping จะถูกบล็อก ARP ทั้งหมด
-> ⚠️ อุปกรณ์ **static IP** (printer, server, กล้อง) ต้องใส่ใน ARP ACL หรือใช้ DHCP reservation
+> ⚠️ อุปกรณ์ **static IP** (printer, server, กล้อง) ต้องใส่ใน ARP ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* หรือใช้ DHCP *(แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* reservation
 
 ---
 
 ## 5. IP Source Guard (IPSG)
 
-ตรวจ **IP ต้นทาง (และ MAC ถ้าต้องการ)** ของทุก packet บนพอร์ตว่าตรงกับ binding table — ป้องกันเครื่องใช้ IP ของคนอื่น/ตั้ง IP เอง
+ตรวจ **IP ต้นทาง (และ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ถ้าต้องการ)** ของทุก packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* บนพอร์ตว่าตรงกับ binding table — ป้องกันเครื่องใช้ IP ของคนอื่น/ตั้ง IP เอง
 ```
 interface range Gi1/0/1 - 46
  ip verify source                      ! ตรวจ IP
  ip verify source port-security        ! ตรวจทั้ง IP และ MAC (ต้องเปิด port security)
 show ip verify source
 ```
-ข้อควรระวังเดียวกับ DAI: เครื่อง static IP ต้องเพิ่ม `ip source binding` ด้วยมือ
+ข้อควรระวังเดียวกับ DAI *(ป้องกันการปลอม ARP บน switch)*: เครื่อง static IP ต้องเพิ่ม `ip source binding` ด้วยมือ
 
 ---
 
@@ -215,29 +262,29 @@ show ip dhcp snooping binding · show ip arp inspection statistics · show ip ve
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. ทำไม firewall ที่ขอบเครือข่ายป้องกัน ARP spoofing ใน VLAN เดียวกันไม่ได้
-2. MAC flooding ทำให้เกิดอะไร ป้องกันด้วยอะไร
-3. DHCP snooping แบ่งพอร์ตเป็นกี่ประเภท พอร์ตใดต้องเป็น trusted
+1. ทำไม firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ที่ขอบเครือข่ายป้องกัน ARP *(หา MAC address จาก IP ในวงเดียวกัน)* spoofing ใน VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* เดียวกันไม่ได้
+2. MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* flooding ทำให้เกิดอะไร ป้องกันด้วยอะไร
+3. DHCP snooping *(ป้องกัน DHCP server ปลอมบน switch)* แบ่งพอร์ตเป็นกี่ประเภท พอร์ตใดต้องเป็น trusted
 4. ถ้าเปิด DHCP snooping แต่ลืมตั้ง trusted จะเกิดอะไร
 5. DHCP snooping binding table เก็บข้อมูลอะไร และฟีเจอร์ใดใช้ต่อ
-6. DAI ทำงานอย่างไร
-7. ทำไมต้องเปิด DHCP snooping ก่อน DAI และจัดการ printer ที่ตั้ง static IP อย่างไร
+6. DAI *(ป้องกันการปลอม ARP บน switch)* ทำงานอย่างไร
+7. ทำไมต้องเปิด DHCP snooping ก่อน DAI และจัดการ printer ที่ตั้ง static IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* อย่างไร
 8. IP Source Guard ป้องกันอะไร
-9. RA Guard ป้องกันอะไร ทำไมควรเปิดแม้ไม่ได้ใช้ IPv6
+9. RA Guard ป้องกันอะไร ทำไมควรเปิดแม้ไม่ได้ใช้ IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*
 10. ป้องกัน VLAN hopping ทั้งสองแบบอย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. Traffic ภายใน VLAN เดียวกันวิ่งผ่าน switch โดยไม่ผ่าน firewall
-2. ตาราง MAC เต็ม switch flood ทุก frame ผู้โจมตีดักข้อมูลได้ — ป้องกันด้วย port security
-3. 2 ประเภท: trusted และ untrusted — พอร์ต uplink ที่ไปหา DHCP server/relay ต้องเป็น trusted
+1. Traffic ภายใน VLAN เดียวกันวิ่งผ่าน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* โดยไม่ผ่าน firewall
+2. ตาราง MAC เต็ม switch flood ทุก frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ผู้โจมตีดักข้อมูลได้ — ป้องกันด้วย port security *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)*
+3. 2 ประเภท: trusted และ untrusted — พอร์ต uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* ที่ไปหา DHCP *(แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* server/relay ต้องเป็น trusted
 4. OFFER/ACK จาก server จริงถูกทิ้ง ผู้ใช้ทั้ง VLAN ไม่ได้ IP
 5. MAC, IP, VLAN, พอร์ต, lease — DAI และ IP Source Guard ใช้ต่อ
 6. ตรวจ ARP บนพอร์ต untrusted ว่าคู่ IP–MAC ตรงกับ binding table หรือไม่ ถ้าไม่ตรงทิ้ง
 7. DAI อ้างอิง binding table ที่สร้างจาก DHCP snooping — ถ้าไม่มี binding ARP ของเครื่องนั้นจะถูกทิ้ง; printer static IP ต้องเพิ่ม ARP ACL (หรือใช้ DHCP reservation)
 8. เครื่องใช้ IP (และ MAC) ที่ไม่ได้รับจาก DHCP/ไม่ใช่ของตัวเอง
-9. Rogue IPv6 Router Advertisement — อุปกรณ์ส่วนใหญ่เปิด IPv6 และจะรับ RA ปลอม ทำให้เกิด MITM ได้
-10. Switch spoofing: ปิด DTP (`switchport mode access`, `nonegotiate`); Double tagging: native VLAN เป็น VLAN ที่ไม่ใช้งาน ไม่ใช้ VLAN 1 สำหรับผู้ใช้ และ tag native VLAN
+9. Rogue IPv6 Router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* Advertisement — อุปกรณ์ส่วนใหญ่เปิด IPv6 และจะรับ RA ปลอม ทำให้เกิด MITM *(Man-in-the-Middle: การโจมตีโดยแทรกตัวกลางดักข้อมูล)* ได้
+10. Switch spoofing: ปิด DTP (`switchport mode access`, `nonegotiate`); Double tagging: native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)* เป็น VLAN ที่ไม่ใช้งาน ไม่ใช้ VLAN 1 สำหรับผู้ใช้ และ tag native VLAN
 </details>
 
 ---

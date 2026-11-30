@@ -2,6 +2,56 @@
 
 > อ่านจบแล้วจะ: วางแผน capacity (baseline → trend → forecast → upgrade trigger) · คำนวณ lead time · ประเมิน TCO (CAPEX/OPEX) · จัดการ lifecycle (EoS/EoL, refresh) · ทำ RFI/RFP/RFQ, POC, evaluation matrix · เจรจาและจัดการ SLA กับ ISP/vendor · เขียน business case ให้ผู้บริหารเข้าใจ
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **TCO** | Total Cost of Ownership | ต้นทุนรวมตลอดอายุการใช้งาน |
+| **POC** | Proof of Concept | การทดลองใช้งานจริงเพื่อพิสูจน์ก่อนซื้อ |
+| **SLA** | Service Level Agreement | ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Throughput** | — | ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **PoE** | Power over Ethernet | จ่ายไฟผ่านสาย LAN ให้ AP/กล้อง/โทรศัพท์ |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **TGW** | Transit Gateway | router กลางเชื่อมหลาย VPC และ on-premises บน AWS |
+| **Python** | — | ภาษาโปรแกรมที่นิยมใช้ทำ network automation |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **CAPEX** | Capital Expenditure | เงินลงทุนซื้อสินทรัพย์ |
+| **OPEX** | Operating Expenditure | ค่าใช้จ่ายดำเนินงานต่อเนื่อง |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **SASE** | Secure Access Service Edge | รวมเครือข่ายและความปลอดภัยเป็นบริการบน cloud |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **PDPA** | — | พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย |
+| **EoL** | End of Life | ผู้ผลิตหยุดสนับสนุนอุปกรณ์รุ่นนั้น |
+| **MTTR** | Mean Time To Repair/Recover | เวลาเฉลี่ยในการกู้ระบบ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **RFP** | Request for Proposal | เอกสารขอข้อเสนอจากผู้ขาย |
+| **IPS** | Intrusion Prevention System | ระบบป้องกันการบุกรุก (ตรวจและบล็อก) |
+| **SSL** | Secure Sockets Layer | ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว) |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **EVPN** | Ethernet VPN | ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **ITIL** | — | กรอบแนวปฏิบัติการบริหารบริการ IT |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไม Network Engineer ต้องรู้เรื่องเงินและ capacity
@@ -62,7 +112,7 @@
 | Active-active pair | รวม > 50% (Level 93) |
 
 ### ⑤ ทางเลือกนอกจาก "ซื้อเพิ่ม"
-- **Optimize:** QoS, ย้าย backup/update ไปนอกเวลา, ใช้ CDN/cache, WAN optimization, local internet breakout (SD-WAN)
+- **Optimize:** QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)*, ย้าย backup/update ไปนอกเวลา, ใช้ CDN/cache, WAN *(Wide Area Network: เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ)* optimization, local internet breakout (SD-WAN)
 - **ตรวจว่า traffic จำเป็นไหม** (flow analysis — Level 87): บางครั้งเป็นการ backup ผิดเวลา หรือ streaming ที่ไม่เกี่ยวกับงาน
 - **เปลี่ยนสถาปัตยกรรม:** SaaS ตรงจากสาขาแทน backhaul ไป HQ
 
@@ -105,7 +155,7 @@
 | **รวม** | **7,600,000** | **6,100,000** |
 | ไม่ใช่ตัวเงิน | ควบคุมเอง, ข้อมูลอยู่ในองค์กร | remote user ได้ policy เดียวกัน, scale ง่าย, พึ่งผู้ให้บริการ |
 
-→ ตัดสินใจด้วยทั้งตัวเลขและ **ความเสี่ยง/ความสามารถ/requirement** (PDPA, data residency, ทักษะทีม)
+→ ตัดสินใจด้วยทั้งตัวเลขและ **ความเสี่ยง/ความสามารถ/requirement** (PDPA *(พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย)*, data residency, ทักษะทีม)
 
 ### Cost Optimization ที่ทำได้
 - รวม support contract ให้หมดอายุพร้อมกัน (co-terming) → ต่อรองได้ดีขึ้น
@@ -126,11 +176,11 @@
 
 **ทำไมต้องติดตาม:**
 - ไม่มี security patch → **ช่องโหว่ที่ไม่มีทางแก้** (ผู้โจมตีชอบอุปกรณ์ EoL — Level 61), **ไม่ผ่าน audit/compliance**
-- อุปกรณ์เสียแล้วไม่มีอะไหล่ → MTTR ยาวมาก (Level 93)
-- ฟีเจอร์ใหม่ (Wi-Fi 7, 25G, TLS 1.3 inspection) ไม่รองรับ
+- อุปกรณ์เสียแล้วไม่มีอะไหล่ → MTTR *(Mean Time To Repair/Recover: เวลาเฉลี่ยในการกู้ระบบ)* ยาวมาก (Level 93)
+- ฟีเจอร์ใหม่ (Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* 7, 25G, TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* 1.3 inspection) ไม่รองรับ
 
 ### Refresh Cycle
-- ทั่วไป: **switch/router 5–7 ปี**, firewall 4–5 ปี (ประสิทธิภาพต้องตามภัยคุกคาม/การเข้ารหัสที่เพิ่ม), AP 4–5 ปี (มาตรฐาน Wi-Fi ใหม่)
+- ทั่วไป: **switch/router 5–7 ปี**, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* 4–5 ปี (ประสิทธิภาพต้องตามภัยคุกคาม/การเข้ารหัสที่เพิ่ม), AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)* 4–5 ปี (มาตรฐาน Wi-Fi ใหม่)
 - วางแผน **refresh แบบกระจาย** (ไม่ให้ทุกอย่างครบกำหนดพร้อมกัน → งบก้อนใหญ่ปีเดียว)
 ### EoL Report (ทำอัตโนมัติได้)
 ```
@@ -170,7 +220,7 @@
 - **กำหนดเกณฑ์และน้ำหนักก่อนเห็นข้อเสนอ** (กันอคติ) · ให้คะแนนหลายคนแล้วเฉลี่ย · บันทึกเหตุผล
 
 ### POC (Proof of Concept)
-- **Success criteria ที่วัดได้** ตกลงล่วงหน้า (เช่น "throughput ≥ 2 Gbps เมื่อเปิด IPS + SSL inspection ด้วย traffic mix ของเรา", "failover HA < 3 วินาที", "integrate กับ AD/SIEM ได้")
+- **Success criteria ที่วัดได้** ตกลงล่วงหน้า (เช่น "throughput *(ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที)* ≥ 2 Gbps เมื่อเปิด IPS *(Intrusion Prevention System: ระบบป้องกันการบุกรุก (ตรวจและบล็อก))* + SSL *(Secure Sockets Layer: ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection ด้วย traffic mix ของเรา", "failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* HA *(High Availability: การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย)* < 3 วินาที", "integrate กับ AD/SIEM ได้")
 - test cases + ระยะเวลา (2–4 สัปดาห์) + ผู้รับผิดชอบ + **ใช้ traffic/use case จริงขององค์กร**
 - ระวัง POC ที่ผู้ขายตั้งค่าให้ทั้งหมด → ทีมเราต้องลงมือเองด้วยเพื่อประเมินความง่ายในการใช้งาน
 
@@ -196,7 +246,7 @@
 - ติดตาม **ticket ที่ค้าง** และ escalation path (account manager, duty manager)
 - เก็บข้อมูลเชิงตัวเลข (จำนวนเหตุขัดข้อง, เวลาซ่อม) ไว้ใช้ต่อรองตอนต่อสัญญา
 - **Vendor risk:** ผู้ผลิตถูกซื้อกิจการ/เลิกสายผลิตภัณฑ์, ช่องโหว่ร้ายแรงซ้ำ ๆ, supply chain — มีแผนสำรอง
-- **Lock-in:** ใช้มาตรฐานเปิด (BGP, EVPN, OpenConfig, SAML) ลดการผูกขาด
+- **Lock-in:** ใช้มาตรฐานเปิด (BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)*, EVPN *(Ethernet VPN: ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)*, OpenConfig, SAML) ลดการผูกขาด
 
 ---
 
@@ -247,21 +297,21 @@ Business case: ปัญหา → ผลกระทบธุรกิจ → �
 
 1. ขั้นตอนของ capacity planning มีอะไรบ้าง
 2. ลิงก์ 200 Mbps ตอนนี้ 95th percentile = 150 Mbps โต 5%/เดือน lead time 4 เดือน ควรเริ่มดำเนินการหรือยัง
-3. นอกจากซื้อ bandwidth เพิ่ม มีทางเลือกอะไรอีก (3 ข้อ)
-4. CAPEX กับ OPEX ต่างกันอย่างไร ยกตัวอย่าง
-5. TCO มีองค์ประกอบอะไรที่มักถูกลืม
+3. นอกจากซื้อ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* เพิ่ม มีทางเลือกอะไรอีก (3 ข้อ)
+4. CAPEX *(Capital Expenditure: เงินลงทุนซื้อสินทรัพย์)* กับ OPEX *(Operating Expenditure: ค่าใช้จ่ายดำเนินงานต่อเนื่อง)* ต่างกันอย่างไร ยกตัวอย่าง
+5. TCO *(Total Cost of Ownership: ต้นทุนรวมตลอดอายุการใช้งาน)* มีองค์ประกอบอะไรที่มักถูกลืม
 6. ทำไมต้องติดตาม End of Security Support
-7. RFI, RFP, RFQ ใช้ต่างกันอย่างไร
+7. RFI, RFP *(Request for Proposal: เอกสารขอข้อเสนอจากผู้ขาย)*, RFQ ใช้ต่างกันอย่างไร
 8. Evaluation matrix ทำอย่างไรให้ยุติธรรม
-9. POC ที่ดีต้องมีอะไร
+9. POC *(Proof of Concept: การทดลองใช้งานจริงเพื่อพิสูจน์ก่อนซื้อ)* ที่ดีต้องมีอะไร
 10. เขียน business case ให้ผู้บริหารควรมีโครงสร้างอย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Baseline → trend → forecast (รวมข้อมูลธุรกิจ) → upgrade trigger (คำนึง lead time) → action (upgrade/optimize/เปลี่ยนสถาปัตยกรรม)
 2. ควรเริ่มทันที — 150 = 75% แล้ว และภายใน 4 เดือนจะเป็น ~150×1.05⁴ ≈ 182 Mbps (91%) ก่อนวงจรใหม่มาถึง
-3. QoS, ย้าย backup/update ไปนอกเวลา, CDN/cache, local internet breakout (SD-WAN), ตรวจ flow ตัด traffic ที่ไม่จำเป็น
-4. CAPEX = ลงทุนซื้อสินทรัพย์ (switch, firewall, สาย); OPEX = ค่าใช้จ่ายต่อเนื่อง (วงจร ISP, subscription, support, cloud, เงินเดือน)
+3. QoS *(การจัดลำดับความสำคัญของ traffic)*, ย้าย backup/update ไปนอกเวลา, CDN/cache, local internet breakout (SD-WAN), ตรวจ flow ตัด traffic ที่ไม่จำเป็น
+4. CAPEX = ลงทุนซื้อสินทรัพย์ (switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*, สาย); OPEX = ค่าใช้จ่ายต่อเนื่อง (วงจร ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)*, subscription, support, cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)*, เงินเดือน)
 5. ค่าแรงดูแล (FTE), license/subscription รายปีในปีที่ 4–5, training, power/cooling/พื้นที่, migration
 6. หลังวันนั้นไม่มี patch ช่องโหว่ — เสี่ยงถูกโจมตีโดยแก้ไม่ได้ และไม่ผ่าน audit/compliance
 7. RFI ขอข้อมูลสำรวจตลาด; RFP ขอข้อเสนอ solution ตาม requirement; RFQ ขอราคาเมื่อรู้ spec/จำนวนแน่นอน

@@ -8,6 +8,8 @@
   and page numbers in the footer are added.
 - Quiz answers (<details> blocks) are moved to an answer key at the end of the book,
   so the quiz can be done on paper without seeing the answers.
+- Technical terms: the gray "(...)" glosses and the per-lesson term list come from
+  scripts/glossary.py; an A–Z glossary of the terms in the book is added at the end.
 - Navigation lines/links that make no sense on paper are removed.
 - Layout never cuts a code/diagram box, note box, table, list item or heading across
   pages (headings stay with the content after them); after building, the PDF itself is
@@ -38,6 +40,8 @@ LESSONS = ROOT / "lessons"
 THAI_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม",
                "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
 
+GLOSS_BLOCK_RE = re.compile(r"<!-- glossary:start -->(.*?)<!-- glossary:end -->", re.S)
+GLOSS_ROW_RE = re.compile(r"^\|\s*\*\*(.+?)\*\*\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*$", re.M)
 DETAILS_RE = re.compile(r"<details>\s*<summary>.*?</summary>(.*?)</details>", re.S)
 LINK_RE = re.compile(r"\[([^\]]+)\]\((?!https?://)[^)]*\)")
 
@@ -112,6 +116,19 @@ h1, h2, h3, h4 { break-after: avoid; break-inside: avoid; }
 .tablewrap { margin: 6pt 0 10pt; }
 .tablewrap table { margin: 0; }
 .keep > :last-child { margin-bottom: 6pt; }
+/* ---- glossary: in-text glosses, per-lesson term list, A–Z appendix ---- */
+em.gl { font-style: normal; color: #5f5f5f; font-size: 0.84em; }
+.lgloss { margin: 8pt 0 10pt; border-top: 1.2pt solid #333; border-bottom: 0.6pt solid #999; padding: 4pt 0 3pt; }
+.lgloss-h, .gl-letter { font-weight: 700; font-size: 10.5pt; margin: 0 0 3pt; break-after: avoid; }
+.lgloss-h span { font-weight: 400; color: var(--muted); font-size: 8.6pt; }
+.lgloss-list, .gl-cols { column-count: 2; column-gap: 14pt; font-size: 8.6pt; line-height: 1.42; }
+.gi { break-inside: avoid; margin: 0 0 2.6pt; }
+.gi i { font-style: normal; color: var(--muted); }
+.gi .where { color: var(--muted); font-size: 7.8pt; }
+.glossary { break-before: page; padding-top: 8pt; }
+.glossary .gl-intro { font-size: 9.6pt; margin: 0 0 8pt; }
+.gl-cols { font-size: 8.8pt; }
+.gl-letter { font-size: 12pt; border-bottom: 0.8pt solid #333; margin: 6pt 0 3pt; padding-bottom: 1pt; }
 .marker { font-size: 6pt; color: #fff; font-weight: 400; margin-left: 4pt; font-family: "DejaVu Sans Mono", monospace; }
 """
 
@@ -127,8 +144,35 @@ def lesson_files(first: int, last: int) -> list[tuple[int, Path]]:
     return sorted(files)
 
 
+def glossary_rows(text: str) -> list[tuple[str, str, str]]:
+    """(term, full name, explanation) rows of a lesson's 'คำศัพท์ในบทนี้' table (made by scripts/glossary.py)."""
+    m = GLOSS_BLOCK_RE.search(text)
+    if not m:
+        return []
+    rows = []
+    for term, full, th in GLOSS_ROW_RE.findall(m.group(1)):
+        unesc = lambda x: x.replace("\\|", "|")
+        rows.append((unesc(term), "" if full.strip() == "—" else unesc(full), unesc(th)))
+    return rows
+
+
+def gloss_item(term: str, full: str, th: str, where: str = "") -> str:
+    e = html.escape
+    return (f"<div class='gi'><b>{e(term)}</b>" + (f" <i>{e(full)}</i>" if full else "") + f" — {e(th)}"
+            + (f" <span class='where'>({e(where)})</span>" if where else "") + "</div>")
+
+
+def lesson_glossary_html(rows: list[tuple[str, str, str]]) -> str:
+    items = "".join(gloss_item(*r) for r in rows)
+    return ("<div class='lgloss'><div class='lgloss-h'>📘 คำศัพท์ในบทนี้ <span>(" + str(len(rows))
+            + " คำ · ในเนื้อหามีคำอธิบายสั้น ๆ <em class='gl'>(สีเทา)</em> ทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ"
+            " · อภิธานศัพท์ A–Z อยู่ท้ายเล่ม)</span></div><div class='lgloss-list'>" + items + "</div></div>")
+
+
 def prepare(text: str) -> tuple[str, str, list[str]]:
     """Return (title, body markdown without title, list of answer-key markdown blocks)."""
+    rows = glossary_rows(text)
+    text = GLOSS_BLOCK_RE.sub(lambda m: "\n\n" + lesson_glossary_html(rows) + "\n\n" if rows else "", text)
     lines = text.splitlines()
     title = lines[0].lstrip("# ").strip()
     body = "\n".join(lines[1:])
@@ -164,6 +208,10 @@ def keep_together(fragment: str) -> str:
     soup = BeautifulSoup(fragment, "html.parser")
     for hr in soup.find_all("hr", recursive=False):     # section separators: headings already stand out,
         hr.decompose()                                  # and a lone rule at a page edge looks like a defect
+    for em in soup.find_all("em"):                      # glosses added by scripts/glossary.py: *(...)*
+        t = em.get_text()
+        if t.startswith("(") and t.endswith(")"):
+            em["class"] = "gl"
     for table in soup.find_all("table"):
         table.wrap(soup.new_tag("div", attrs={"class": "tablewrap"}))
 
@@ -232,6 +280,7 @@ def build_html(lessons: list[tuple[int, Path]], pages: dict[str, int] | None, fi
     short_titles = []
     toc_rows = []
     answer_sections = []
+    glossary: dict[str, list] = {}          # term -> [full, th, [lesson numbers]]
     multi_tier = not tier_title(first, last)
     tier_list = tiers()
     big = len(lessons) > 20
@@ -243,7 +292,10 @@ def build_html(lessons: list[tuple[int, Path]], pages: dict[str, int] | None, fi
                 current_tier = t
                 toc_rows.append(f"<div class='tierrow'>{html.escape(t[2])} <span>(Level {t[0]}–{t[1]})</span></div>")
                 answer_sections.append(f"<div class='tier-h'>{html.escape(t[2])}</div>")
-        title, body, answers = prepare(path.read_text(encoding="utf-8"))
+        raw_md = path.read_text(encoding="utf-8")
+        for term, full, th in glossary_rows(raw_md):
+            glossary.setdefault(term, [full, th, []])[2].append(num)
+        title, body, answers = prepare(raw_md)
         key = f"L{num:02d}"
         short = re.sub(r"^บทเรียน\s*", "", title).replace(" (ฉบับละเอียด)", "")
         short_titles.append(short)
@@ -262,6 +314,9 @@ def build_html(lessons: list[tuple[int, Path]], pages: dict[str, int] | None, fi
     answer_page = (pages or {}).get("ANS", "")
     toc_rows.append(f"<div class='row'><span class='t'>เฉลยแบบทดสอบทุกบท</span><span class='dots'></span>"
                     f"<span class='p'>{answer_page}</span></div>")
+    if glossary:
+        toc_rows.append(f"<div class='row'><span class='t'>อภิธานศัพท์ A–Z ({len(glossary)} คำ)</span>"
+                        f"<span class='dots'></span><span class='p'>{(pages or {}).get('GLS', '')}</span></div>")
 
     toc_class = "toc big" if big else "toc"
     tier = tier_title(first, last)
@@ -283,7 +338,7 @@ def build_html(lessons: list[tuple[int, Path]], pages: dict[str, int] | None, fi
     {contents}
   </div>
   {name_line}
-  <div class='meta'>พิมพ์เมื่อ {today_th} · ทุกบทมีแบบทดสอบ 10 ข้อ (เฉลยอยู่ท้ายเล่ม)<br>
+  <div class='meta'>พิมพ์เมื่อ {today_th} · ทุกบทมีแบบทดสอบ 10 ข้อ (เฉลยอยู่ท้ายเล่ม) และคำอธิบายศัพท์เฉพาะ<br>
   ฉบับออนไลน์และโปรเจคประจำแต่ละ Level อยู่ในโฟลเดอร์ Network-Roadmap</div>
 </div>"""
     toc = f"""
@@ -295,14 +350,29 @@ def build_html(lessons: list[tuple[int, Path]], pages: dict[str, int] | None, fi
     <ul>
       <li>อ่านทีละบท ขีดเส้นใต้/จดโน้ตข้างกระดาษได้เลย</li>
       <li>ทำ <b>แบบทดสอบ 10 ข้อ</b> ท้ายบทด้วยตัวเองก่อน แล้วค่อยเปิดดูเฉลยท้ายเล่ม</li>
+      <li>ศัพท์เฉพาะมีคำอธิบายสั้น ๆ <em class='gl'>(สีเทาในวงเล็บ)</em> ต่อท้าย และรวมไว้ที่ <b>อภิธานศัพท์ A–Z</b> ท้ายเล่ม</li>
       <li>หลังจบแต่ละบท ทำ <b>5 โปรเจค</b> ของ Level นั้นในไฟล์ Tier (เช่น 01-foundations.md)</li>
     </ul>
   </div>
 </div>"""
+    glossary_html = ""
+    if glossary:
+        parts, letter = [], None
+        for term in sorted(glossary, key=str.lower):
+            full, th, nums = glossary[term]
+            c = term[0].upper() if term[0].isalpha() else "0–9"
+            if c != letter:
+                letter = c
+                parts.append(f"<div class='gl-letter'>{c}</div>")
+            where = "บท " + ", ".join(str(n) for n in nums[:8]) + (" …" if len(nums) > 8 else "")
+            parts.append(gloss_item(term, full, th, where))
+        glossary_html = (f"<div class='glossary'><h1>อภิธานศัพท์ A–Z<span class='marker'>@@GLS@@</span></h1>"
+                         f"<p class='gl-intro'>ศัพท์เฉพาะ {len(glossary)} คำที่ใช้ในเล่มนี้ เรียงตามตัวอักษร พร้อมชื่อเต็ม"
+                         f" ความหมายสั้น ๆ และบทที่พบ (ตัวเลขคือ Level)</p><div class='gl-cols'>{''.join(parts)}</div></div>")
     answers_html = (f"<div class='answers'><h1>เฉลยแบบทดสอบ<span class='marker'>@@ANS@@</span></h1>"
                     f"{''.join(answer_sections)}</div>")
     return (f"<!doctype html><html lang='th'><head><meta charset='utf-8'><title>บทเรียน Level {first}-{last}</title>"
-            f"<style>{CSS}</style></head><body>{cover}{toc}{''.join(items)}{answers_html}</body></html>")
+            f"<style>{CSS}</style></head><body>{cover}{toc}{''.join(items)}{answers_html}{glossary_html}</body></html>")
 
 
 NODE_RENDER = r"""

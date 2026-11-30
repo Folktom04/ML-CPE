@@ -2,16 +2,62 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าทำไม default gateway ต้องมีสำรอง · การทำงานของ Virtual IP/Virtual MAC · ตั้ง HSRP และ VRRP พร้อม priority, preempt, tracking · GLBP · จับคู่กับ STP root · ทดสอบและแก้ปัญหา failover ได้
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **HSRP** | Hot Standby Router Protocol | gateway สำรองแบบ active/standby ของ Cisco |
+| **VRRP** | Virtual Router Redundancy Protocol | gateway สำรองแบบมาตรฐาน |
+| **GLBP** | Gateway Load Balancing Protocol | gateway สำรองที่กระจายโหลดด้วย (Cisco) |
+| **Default gateway** | — | ประตูออกนอกวง (มักเป็น IP ของ router) |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **FHRP** | First Hop Redundancy Protocol | กลุ่ม protocol ทำ gateway สำรอง |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **VIP** | Virtual IP | IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer) |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **SLA** | Service Level Agreement | ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **Anycast** | — | IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ปัญหา: Default Gateway เป็น Single Point of Failure
 
-เครื่องผู้ใช้ตั้ง gateway ได้ **IP เดียว** (เช่น 10.0.10.1) ถ้ามี router/L3 switch 2 ตัว แต่ผู้ใช้ชี้ไปที่ตัวหนึ่ง เมื่อตัวนั้นล่ม **ผู้ใช้ทั้ง VLAN ออกนอกวงไม่ได้** แม้อีกตัวยังทำงานอยู่ (เปลี่ยน gateway ทุกเครื่องด้วยมือไม่ได้ และ DHCP ก็ไม่ได้อัปเดตทันที)
+เครื่องผู้ใช้ตั้ง gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* ได้ **IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เดียว** (เช่น 10.0.10.1) ถ้ามี router/L3 switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* 2 ตัว แต่ผู้ใช้ชี้ไปที่ตัวหนึ่ง เมื่อตัวนั้นล่ม **ผู้ใช้ทั้ง VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ออกนอกวงไม่ได้** แม้อีกตัวยังทำงานอยู่ (เปลี่ยน gateway ทุกเครื่องด้วยมือไม่ได้ และ DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* ก็ไม่ได้อัปเดตทันที)
 
-**FHRP (First Hop Redundancy Protocol)** แก้ด้วยการสร้าง **"gateway เสมือน"**:
+**FHRP (First Hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* Redundancy *(การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย)* Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** แก้ด้วยการสร้าง **"gateway เสมือน"**:
 - **Virtual IP (VIP)** — IP ที่ผู้ใช้ตั้งเป็น gateway
-- **Virtual MAC** — MAC ที่ตอบ ARP ของ VIP
-- router 2 ตัวขึ้นไปตกลงกันว่า **ใครเป็นตัวหลัก** ถือ VIP/vMAC อยู่ เมื่อตัวหลักล่ม **อีกตัวรับ VIP/vMAC ต่อทันที** — เครื่องผู้ใช้ไม่ต้องเปลี่ยนอะไร (ARP cache ยังใช้ MAC เดิมได้)
+- **Virtual MAC** *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* — MAC ที่ตอบ ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* ของ VIP
+- router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* 2 ตัวขึ้นไปตกลงกันว่า **ใครเป็นตัวหลัก** ถือ VIP/vMAC อยู่ เมื่อตัวหลักล่ม **อีกตัวรับ VIP/vMAC ต่อทันที** — เครื่องผู้ใช้ไม่ต้องเปลี่ยนอะไร (ARP cache ยังใช้ MAC เดิมได้)
 
 ```
             ผู้ใช้ VLAN 10 · gateway = 10.0.10.1 (VIP)
@@ -69,7 +115,7 @@ interface Vlan10
 
 ### การเลือก Active
 1. **Priority สูงสุด** (0–255, ค่าเริ่มต้น 100)
-2. ถ้าเท่ากัน → **IP จริงสูงสุด** ของ interface
+2. ถ้าเท่ากัน → **IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* จริงสูงสุด** ของ interface
 
 ### Preempt — สำคัญมาก
 - **ไม่มี preempt:** DIST-1 ล่ม → DIST-2 เป็น Active · DIST-1 กลับมา **DIST-2 ยังเป็น Active ต่อ** (ไม่ยึดคืน)
@@ -94,7 +140,7 @@ interface Vlan10
   preempt delay minimum 60            ! preempt เปิดเป็นค่าเริ่มต้น
   track 1 decrement 20
 ```
-**Linux:** ใช้ **keepalived** (ใช้มากกับ load balancer/HAProxy, firewall ที่เป็น Linux)
+**Linux:** ใช้ **keepalived** (ใช้มากกับ load balancer/HAProxy, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ที่เป็น Linux)
 ```
 vrrp_instance VI_10 {
   state BACKUP
@@ -110,9 +156,9 @@ vrrp_instance VI_10 {
 
 ## 5. Object Tracking — สำรองให้ฉลาด
 
-**ปัญหา:** DIST-1 เป็น Active แต่ **uplink ไป core ขาด** — DIST-1 ยังทำงานอยู่ (LAN ฝั่งผู้ใช้ยัง up) จึงยังถือ VIP → ผู้ใช้ส่ง traffic มาที่ DIST-1 ซึ่งไม่มีทางออก (หรือต้องอ้อมผ่านลิงก์ระหว่าง DIST)
+**ปัญหา:** DIST-1 เป็น Active แต่ **uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* ไป core ขาด** — DIST-1 ยังทำงานอยู่ (LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)* ฝั่งผู้ใช้ยัง up) จึงยังถือ VIP *(Virtual IP: IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer))* → ผู้ใช้ส่ง traffic มาที่ DIST-1 ซึ่งไม่มีทางออก (หรือต้องอ้อมผ่านลิงก์ระหว่าง DIST)
 
-**ทางแก้:** **track** สถานะ uplink (หรือ route/IP SLA) → ถ้าเสีย **ลด priority** ลงจนต่ำกว่า standby → standby (ที่ตั้ง preempt) ขึ้นเป็น Active
+**ทางแก้:** **track** สถานะ uplink (หรือ route/IP SLA *(Service Level Agreement: ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน)*) → ถ้าเสีย **ลด priority** ลงจนต่ำกว่า standby → standby (ที่ตั้ง preempt) ขึ้นเป็น Active
 ```
 track 1 interface TenGigabitEthernet1/1/1 line-protocol
 track 2 ip route 0.0.0.0 0.0.0.0 reachability          ! หรือ track ว่ายังมี default route
@@ -125,7 +171,7 @@ interface Vlan10
 
 ## 6. Load Sharing — ใช้ทั้งสองตัว
 
-HSRP/VRRP หนึ่ง group มี Active ตัวเดียว แต่ทำ **คนละ group ต่อ VLAN** ได้:
+HSRP/VRRP หนึ่ง group มี Active ตัวเดียว แต่ทำ **คนละ group ต่อ VLAN** *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ได้:
 ```
  VLAN 10, 30, 50 (กลุ่ม A): DIST-1 = Active (priority 110), DIST-2 = Standby
  VLAN 20, 40, 60 (กลุ่ม B): DIST-2 = Active, DIST-1 = Standby
@@ -137,15 +183,15 @@ HSRP/VRRP หนึ่ง group มี Active ตัวเดียว แต่
  VLAN 10: HSRP Active = DIST-1  → STP root VLAN 10 = DIST-1 ด้วย
  VLAN 20: HSRP Active = DIST-2  → STP root VLAN 20 = DIST-2 ด้วย
 ```
-**ถ้าไม่ตรงกัน:** frame จากผู้ใช้วิ่งตาม STP ไปทาง DIST-2 ก่อน แล้วต้องข้าม inter-switch link ไป DIST-1 (Active) → เส้นทางอ้อม เพิ่ม latency และใช้ลิงก์ระหว่าง DIST โดยไม่จำเป็น
+**ถ้าไม่ตรงกัน:** frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* จากผู้ใช้วิ่งตาม STP ไปทาง DIST-2 ก่อน แล้วต้องข้าม inter-switch link ไป DIST-1 (Active) → เส้นทางอ้อม เพิ่ม latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* และใช้ลิงก์ระหว่าง DIST โดยไม่จำเป็น
 
 ---
 
 ## 7. GLBP — Load Balance ใน VLAN เดียว (Cisco)
 
-- **AVG (Active Virtual Gateway)** — เลือก 1 ตัว ทำหน้าที่ **ตอบ ARP** ของ VIP
-- **AVF (Active Virtual Forwarder)** — สูงสุด 4 ตัว แต่ละตัวมี **virtual MAC ของตัวเอง**
-- AVG ตอบ ARP ด้วย vMAC ที่ **ต่างกันในแต่ละเครื่อง** (round-robin/weighted/host-dependent) → ผู้ใช้แต่ละคนใช้ router ต่างกัน ทั้งที่ gateway IP เดียวกัน
+- **AVG (Active Virtual Gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*)** — เลือก 1 ตัว ทำหน้าที่ **ตอบ ARP** *(หา MAC address จาก IP ในวงเดียวกัน)* ของ VIP *(IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer))*
+- **AVF (Active Virtual Forwarder)** — สูงสุด 4 ตัว แต่ละตัวมี **virtual MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ของตัวเอง**
+- AVG ตอบ ARP ด้วย vMAC ที่ **ต่างกันในแต่ละเครื่อง** (round-robin/weighted/host-dependent) → ผู้ใช้แต่ละคนใช้ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ต่างกัน ทั้งที่ gateway IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เดียวกัน
 ```
 interface Vlan10
  glbp 10 ip 10.0.10.1
@@ -158,7 +204,7 @@ interface Vlan10
 
 ## 8. Anycast Gateway (Data Center สมัยใหม่)
 
-ใน DC แบบ spine-leaf/EVPN-VXLAN ทุก leaf มี **gateway IP + MAC เดียวกัน** พร้อมกัน (active-active ทั้งหมด) — VM ย้ายไป leaf ไหนก็ใช้ gateway ที่ leaf นั้นได้ทันทีโดยไม่ต้องใช้ FHRP (Level 74) · MLAG/vPC ก็มีกลไกให้ gateway ทั้งสองตัวรับ traffic ได้ (เช่น peer-gateway, VARP ของ Arista)
+ใน DC แบบ spine-leaf/EVPN-VXLAN ทุก leaf มี **gateway IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* + MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* เดียวกัน** พร้อมกัน (active-active ทั้งหมด) — VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)* ย้ายไป leaf ไหนก็ใช้ gateway ที่ leaf นั้นได้ทันทีโดยไม่ต้องใช้ FHRP (Level 74) · MLAG/vPC ก็มีกลไกให้ gateway ทั้งสองตัวรับ traffic ได้ (เช่น peer-gateway, VARP ของ Arista)
 
 ---
 
@@ -228,29 +274,29 @@ show standby brief / vrrp brief / glbp brief / track · ทดสอบ failover
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. FHRP แก้ปัญหาอะไร
-2. HSRP กับ VRRP ต่างกันอย่างไร (4 ข้อ)
+1. FHRP *(First Hop Redundancy Protocol: กลุ่ม protocol ทำ gateway สำรอง)* แก้ปัญหาอะไร
+2. HSRP *(Hot Standby Router Protocol: gateway สำรองแบบ active/standby ของ Cisco)* กับ VRRP *(Virtual Router Redundancy Protocol: gateway สำรองแบบมาตรฐาน)* ต่างกันอย่างไร (4 ข้อ)
 3. HSRP เลือก Active อย่างไร
-4. ถ้าไม่ตั้ง preempt เมื่อ router หลักกลับมาจะเกิดอะไร
+4. ถ้าไม่ตั้ง preempt เมื่อ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* หลักกลับมาจะเกิดอะไร
 5. ทำไมต้องตั้ง preempt delay
 6. Interface tracking ช่วยในสถานการณ์ใด และต้องตั้งอะไรคู่กันที่ standby
 7. ทำ load sharing ด้วย HSRP อย่างไร
-8. ทำไม HSRP Active ควรเป็น STP root ของ VLAN เดียวกัน
-9. GLBP กระจาย traffic ใน VLAN เดียวได้อย่างไร
+8. ทำไม HSRP Active ควรเป็น STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* root ของ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* เดียวกัน
+9. GLBP *(Gateway Load Balancing Protocol: gateway สำรองที่กระจายโหลดด้วย (Cisco))* กระจาย traffic ใน VLAN เดียวได้อย่างไร
 10. show standby แสดงทั้งสองตัวเป็น Active สาเหตุที่เป็นไปได้คืออะไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. Default gateway เป็น single point of failure — สร้าง VIP/vMAC ที่ย้ายไป router สำรองได้อัตโนมัติ
-2. HSRP เป็นของ Cisco / VRRP เป็นมาตรฐาน; HSRP Active/Standby / VRRP Master/Backup; HSRP preempt ปิด / VRRP เปิด; VRRP ใช้ IP จริงของ router เป็น VIP ได้; vMAC และ multicast ต่างกัน
+1. Default gateway *(ประตูออกนอกวง (มักเป็น IP ของ router))* เป็น single point of failure — สร้าง VIP/vMAC ที่ย้ายไป router สำรองได้อัตโนมัติ
+2. HSRP เป็นของ Cisco / VRRP เป็นมาตรฐาน; HSRP Active/Standby / VRRP Master/Backup; HSRP preempt ปิด / VRRP เปิด; VRRP ใช้ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* จริงของ router เป็น VIP *(IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer))* ได้; vMAC และ multicast *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)* ต่างกัน
 3. Priority สูงสุด ถ้าเท่ากัน IP จริงสูงสุด
 4. Router หลักไม่ยึด Active คืน ตัวสำรองยังเป็น Active ต่อ
 5. ให้ routing protocol/STP ของ router ที่เพิ่งกลับมาพร้อมก่อนยึด Active ป้องกัน blackhole ชั่วคราว
-6. Uplink ของ Active ขาดแต่ LAN ยัง up — track แล้วลด priority ให้ต่ำกว่า standby; standby ต้องตั้ง preempt
+6. Uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* ของ Active ขาดแต่ LAN *(เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)* ยัง up — track แล้วลด priority ให้ต่ำกว่า standby; standby ต้องตั้ง preempt
 7. ใช้คนละ HSRP group ต่อ VLAN ให้ Active ของแต่ละ VLAN อยู่คนละ router
-8. ให้เส้นทาง L2 (ตาม STP) และ L3 (gateway) ไปทางเดียวกัน ไม่อ้อมผ่านลิงก์ระหว่าง switch
-9. AVG ตอบ ARP ของ VIP ด้วย virtual MAC ของ AVF ที่ต่างกันในแต่ละเครื่อง ผู้ใช้จึงส่ง traffic ไป router ต่างกัน
-10. ไม่เห็น hello กัน — VLAN ไม่ได้อยู่บน trunk ระหว่างสอง router, ACL บล็อก, group/version/authentication ไม่ตรงกัน
+8. ให้เส้นทาง L2 (ตาม STP) และ L3 (gateway) ไปทางเดียวกัน ไม่อ้อมผ่านลิงก์ระหว่าง switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*
+9. AVG ตอบ ARP *(หา MAC address จาก IP ในวงเดียวกัน)* ของ VIP ด้วย virtual MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ของ AVF ที่ต่างกันในแต่ละเครื่อง ผู้ใช้จึงส่ง traffic ไป router ต่างกัน
+10. ไม่เห็น hello กัน — VLAN ไม่ได้อยู่บน trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* ระหว่างสอง router, ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* บล็อก, group/version/authentication ไม่ตรงกัน
 </details>
 
 ---

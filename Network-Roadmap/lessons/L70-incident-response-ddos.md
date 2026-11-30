@@ -2,11 +2,68 @@
 
 > อ่านจบแล้วจะ: เข้าใจกระบวนการ Incident Response ตาม NIST · บทบาทของ network ในการตรวจจับ/จำกัดวง/กู้คืน · เก็บหลักฐานอย่างถูกต้อง · รับมือ ransomware ในมุมเครือข่าย · เข้าใจ DDoS ทุกประเภทและวิธีป้องกัน (scrubbing, CDN, RTBH, rate limit, SYN cookies) · เขียน playbook และทำ tabletop exercise
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **DDoS** | Distributed Denial of Service | การโจมตีด้วย traffic มหาศาลจนบริการล่ม |
+| **Ransomware** | — | มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่ |
+| **Scrubbing** | — | บริการกรอง traffic โจมตีออกก่อนถึงองค์กร |
+| **CDN** | Content Delivery Network | เครือข่าย server กระจายทั่วโลก cache เนื้อหาใกล้ผู้ใช้ |
+| **RTBH** | Remotely Triggered Black Hole | สั่งให้ทิ้ง traffic ที่ไปยัง IP เป้าหมายการโจมตี |
+| **SYN** | — | แฟล็ก TCP ขอเปิดการเชื่อมต่อ |
+| **Playbook** | — | ไฟล์ขั้นตอนการทำงานของ Ansible |
+| **IR** | Incident Response | กระบวนการรับมือเหตุการณ์ด้านความปลอดภัย |
+| **Phishing** | — | การหลอกให้กรอกข้อมูล/คลิกลิงก์อันตราย |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **EDR** | Endpoint Detection and Response | ระบบตรวจจับภัยบนเครื่องผู้ใช้/server |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **C2** | Command and Control | เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Segmentation** | — | การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **NetFlow** | — | ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร) |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **Botnet** | — | เครือข่ายเครื่องที่ถูกยึดและสั่งการโดยผู้โจมตี |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **ACK** | — | แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว |
+| **L7** | Layer 7 (Application) | ชั้นแอปพลิเคชัน เช่น HTTP, DNS |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **Reverse proxy** | — | ตัวกลางหน้า server รับ request จากภายนอกแทน server |
+| **WAF** | Web Application Firewall | firewall สำหรับป้องกันการโจมตีเว็บ (L7) |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **Anycast** | — | IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **MTTD** | Mean Time To Detect | เวลาเฉลี่ยกว่าจะตรวจพบปัญหา |
+| **MTTR** | Mean Time To Repair/Recover | เวลาเฉลี่ยในการกู้ระบบ |
+| **PDPA** | — | พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย |
+| **Management plane** | — | ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP) |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Incident Response คืออะไร
 
-**Security Incident** = เหตุการณ์ที่กระทบหรือคุกคาม Confidentiality/Integrity/Availability ของระบบหรือข้อมูล (เช่น ransomware, บัญชีถูกยึด, ข้อมูลรั่ว, DDoS, มัลแวร์)
+**Security Incident** = เหตุการณ์ที่กระทบหรือคุกคาม Confidentiality/Integrity/Availability ของระบบหรือข้อมูล (เช่น ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)*, บัญชีถูกยึด, ข้อมูลรั่ว, DDoS *(Distributed Denial of Service: การโจมตีด้วย traffic มหาศาลจนบริการล่ม)*, มัลแวร์)
 **Incident Response (IR)** = กระบวนการที่วางแผนไว้ล่วงหน้าเพื่อ **ตรวจพบ จำกัดความเสียหาย กำจัด กู้คืน และเรียนรู้**
 
 > 🔑 **ช่วงเกิดเหตุไม่ใช่เวลาคิดแผน** — องค์กรที่ฟื้นตัวเร็วคือองค์กรที่ **เตรียมการและฝึกซ้อมไว้ก่อน**
@@ -22,10 +79,10 @@
 (NIST SP 800-61 Rev.3 ปี 2025 ปรับให้สอดคล้องกับ NIST CSF 2.0 แต่วงจรหลักยังใช้ได้เป็นกรอบ)
 
 ### ① Preparation (เตรียมการ)
-- **IR plan + playbook** ต่อประเภทเหตุ (ransomware, DDoS, phishing, บัญชีถูกยึด, ข้อมูลรั่ว)
-- **ทีมและบทบาท:** incident commander, ทีมเทคนิค (network, server, security), สื่อสาร, กฎหมาย/DPO, ผู้บริหาร, ผู้ให้บริการภายนอก (IR retainer, ISP, vendor)
+- **IR plan + playbook** *(ไฟล์ขั้นตอนการทำงานของ Ansible)* ต่อประเภทเหตุ (ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)*, DDoS *(การโจมตีด้วย traffic มหาศาลจนบริการล่ม)*, phishing *(การหลอกให้กรอกข้อมูล/คลิกลิงก์อันตราย)*, บัญชีถูกยึด, ข้อมูลรั่ว)
+- **ทีมและบทบาท:** incident commander, ทีมเทคนิค (network, server, security), สื่อสาร, กฎหมาย/DPO, ผู้บริหาร, ผู้ให้บริการภายนอก (IR retainer, ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)*, vendor)
 - **Contact list** (รวมเบอร์โทรนอกระบบ — อีเมล/แชทอาจใช้ไม่ได้ระหว่างเหตุ)
-- **เครื่องมือพร้อม:** SIEM, EDR, packet capture, jump host สำรอง, บัญชี break-glass
+- **เครื่องมือพร้อม:** SIEM *(Security Information and Event Management: ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)*, EDR *(Endpoint Detection and Response: ระบบตรวจจับภัยบนเครื่องผู้ใช้/server)*, packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* capture, jump host สำรอง, บัญชี break-glass
 - **Log พร้อม** (เวลาตรง, เก็บนานพอ), **network diagram และ asset inventory ที่เป็นปัจจุบัน**
 - **Backup ที่ทดสอบแล้ว + immutable/offline copy**
 - **Tabletop exercise** อย่างน้อยปีละครั้ง
@@ -74,9 +131,9 @@
 ## 4. การเก็บหลักฐาน (Evidence)
 
 - **ลำดับความผันผวน (order of volatility):** memory → network connections/state → disk → log ระยะไกล → backup
-- เก็บ: **packet capture**, firewall/proxy/DNS/VPN/AD log ช่วงเวลาที่เกี่ยวข้อง, **config ของอุปกรณ์เครือข่าย ณ ขณะนั้น** (`show running-config`, `show tech`, ARP/MAC/routing table, session table), NetFlow
+- เก็บ: **packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* capture**, firewall/proxy/DNS/VPN/AD log ช่วงเวลาที่เกี่ยวข้อง, **config ของอุปกรณ์เครือข่าย ณ ขณะนั้น** (`show running-config`, `show tech`, ARP/MAC/routing table, session table), NetFlow *(ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร))*
 - **Chain of custody:** บันทึกว่าใครเก็บอะไร เมื่อไร อย่างไร เก็บที่ไหน ส่งต่อให้ใคร — จำเป็นหากต้องใช้ทางกฎหมาย
-- คำนวณ **hash** ของไฟล์หลักฐานทันทีที่เก็บ
+- คำนวณ **hash** *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ของไฟล์หลักฐานทันทีที่เก็บ
 - ตรวจว่าเวลาของแหล่งต่าง ๆ ตรงกัน (NTP) เพื่อสร้าง timeline
 
 ---
@@ -103,7 +160,7 @@
 
 ## 6. DDoS (Distributed Denial of Service)
 
-**DDoS** = ใช้เครื่องจำนวนมาก (botnet, ทรัพยากรที่ถูกยึด, IoT) ส่ง traffic ท่วมเป้าหมายจนให้บริการไม่ได้ (โจมตี **Availability**)
+**DDoS** = ใช้เครื่องจำนวนมาก (botnet *(เครือข่ายเครื่องที่ถูกยึดและสั่งการโดยผู้โจมตี)*, ทรัพยากรที่ถูกยึด, IoT) ส่ง traffic ท่วมเป้าหมายจนให้บริการไม่ได้ (โจมตี **Availability**)
 
 ### ประเภทของ DDoS
 
@@ -136,7 +193,7 @@
 
 ### ไม่เป็นต้นทางของการโจมตี (ความรับผิดชอบต่อส่วนรวม)
 - **ไม่เปิด DNS resolver/NTP/memcached/SSDP สู่สาธารณะ** (เป็นตัวขยายให้ amplification attack)
-- **BCP 38 / uRPF** — กรอง packet ที่ source IP ปลอม (ไม่ใช่ของเครือข่ายเรา) ไม่ให้ออก
+- **BCP 38 / uRPF** — กรอง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ที่ source IP ปลอม (ไม่ใช่ของเครือข่ายเรา) ไม่ให้ออก
 - อุปกรณ์ IoT เปลี่ยนรหัสเริ่มต้น ไม่ให้กลายเป็นส่วนหนึ่งของ botnet
 
 ### DDoS Response Playbook (ย่อ)
@@ -166,7 +223,7 @@
 
 ## 8. Metrics
 
-**MTTD** (Mean Time To Detect) · **MTTC** (to Contain) · **MTTR** (to Recover/Respond) · dwell time (ผู้โจมตีอยู่ในระบบนานเท่าไรก่อนถูกพบ) — ใช้วัดการพัฒนาความสามารถ IR
+**MTTD** (Mean Time To Detect) · **MTTC** (to Contain) · **MTTR** (to Recover/Respond) · dwell time (ผู้โจมตีอยู่ในระบบนานเท่าไรก่อนถูกพบ) — ใช้วัดการพัฒนาความสามารถ IR *(Incident Response: กระบวนการรับมือเหตุการณ์ด้านความปลอดภัย)*
 
 ---
 
@@ -213,29 +270,29 @@ MTTD / MTTC / MTTR · PDPA แจ้ง สคส. 72 ชม. · CII แจ้�
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. เรียงขั้นตอน IR ตาม NIST SP 800-61
+1. เรียงขั้นตอน IR *(กระบวนการรับมือเหตุการณ์ด้านความปลอดภัย)* ตาม NIST SP 800-61
 2. สิ่งที่ต้องเตรียมในขั้น Preparation (5 อย่าง)
 3. ทีม network มีบทบาทอะไรในการ containment (3 วิธี)
 4. ทำไมไม่ควรปิดเครื่องที่สงสัยว่าติดมัลแวร์ทันที
 5. Chain of custody คืออะไร
-6. ในเหตุ ransomware ทำไมต้องรีบปกป้อง backup และ management plane
-7. DDoS มีกี่ประเภทหลัก วัดด้วยหน่วยใด
+6. ในเหตุ ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)* ทำไมต้องรีบปกป้อง backup และ management plane *(ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP))*
+7. DDoS *(การโจมตีด้วย traffic มหาศาลจนบริการล่ม)* มีกี่ประเภทหลัก วัดด้วยหน่วยใด
 8. Amplification attack ทำงานอย่างไร และองค์กรช่วยป้องกันไม่ให้เป็นต้นทางได้อย่างไร
-9. ทำไม firewall ขององค์กรป้องกัน DDoS ขนาดใหญ่ไม่ได้ และควรใช้อะไรแทน
-10. RTBH คืออะไร ข้อดีข้อเสีย
+9. ทำไม firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ขององค์กรป้องกัน DDoS ขนาดใหญ่ไม่ได้ และควรใช้อะไรแทน
+10. RTBH *(Remotely Triggered Black Hole: สั่งให้ทิ้ง traffic ที่ไปยัง IP เป้าหมายการโจมตี)* คืออะไร ข้อดีข้อเสีย
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Preparation → Detection & Analysis → Containment, Eradication & Recovery → Post-Incident Activity
 2. IR plan/playbook, ทีมและบทบาท, contact list (ช่องทางสำรอง), เครื่องมือ (SIEM/EDR/capture), log และ diagram/asset ที่เป็นปัจจุบัน, backup ที่ทดสอบแล้ว (immutable), tabletop exercise
-3. แยกเครื่อง (quarantine VLAN/shutdown port/NAC CoA), บล็อก IP/domain ที่ firewall/DNS sinkhole, ตัดการเชื่อมต่อระหว่าง segment/สาขา, ปิด VPN ของบัญชีที่ถูกยึด
+3. แยกเครื่อง (quarantine VLAN/shutdown port/NAC CoA), บล็อก IP/domain ที่ firewall/DNS sinkhole, ตัดการเชื่อมต่อระหว่าง segment/สาขา, ปิด VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* ของบัญชีที่ถูกยึด
 4. หลักฐานใน memory (process, การเชื่อมต่อ) จะหาย — ควรแยกจากเครือข่ายแทน
 5. การบันทึกการเก็บและส่งต่อหลักฐานทุกขั้น (ใคร อะไร เมื่อไร ที่ไหน) เพื่อให้หลักฐานน่าเชื่อถือและใช้ทางกฎหมายได้
 6. ผู้โจมตีมักทำลาย backup และใช้ management plane (vCenter/hypervisor) เข้ารหัสทั้งระบบ — ถ้าสูญเสียสองสิ่งนี้จะกู้คืนไม่ได้
 7. Volumetric (bps), Protocol/state exhaustion (pps), Application layer (rps)
-8. ส่ง request เล็กโดยปลอม source เป็นเหยื่อไปยัง server สาธารณะที่ตอบกลับขนาดใหญ่ — ป้องกันโดยไม่เปิด DNS resolver/NTP/memcached/SSDP สู่สาธารณะ และทำ BCP 38/uRPF
-9. Traffic ทำให้ลิงก์อินเทอร์เน็ตเต็มตั้งแต่ฝั่ง ISP ก่อนถึง firewall — ใช้ DDoS protection ของ ISP/cloud scrubbing/CDN
-10. Remotely Triggered Black Hole — ส่ง BGP community ให้ ISP ทิ้ง traffic ไปยัง IP เป้าหมาย; ข้อดี: ปกป้องส่วนอื่นของเครือข่ายได้เร็ว ข้อเสีย: IP เป้าหมายใช้งานไม่ได้เลย (ผู้โจมตีบรรลุเป้าหมายกับ IP นั้น)
+8. ส่ง request เล็กโดยปลอม source เป็นเหยื่อไปยัง server สาธารณะที่ตอบกลับขนาดใหญ่ — ป้องกันโดยไม่เปิด DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* resolver/NTP/memcached/SSDP สู่สาธารณะ และทำ BCP 38/uRPF
+9. Traffic ทำให้ลิงก์อินเทอร์เน็ตเต็มตั้งแต่ฝั่ง ISP *(ผู้ให้บริการอินเทอร์เน็ต)* ก่อนถึง firewall — ใช้ DDoS protection ของ ISP/cloud scrubbing/CDN
+10. Remotely Triggered Black Hole — ส่ง BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* community ให้ ISP ทิ้ง traffic ไปยัง IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เป้าหมาย; ข้อดี: ปกป้องส่วนอื่นของเครือข่ายได้เร็ว ข้อเสีย: IP เป้าหมายใช้งานไม่ได้เลย (ผู้โจมตีบรรลุเป้าหมายกับ IP นั้น)
 </details>
 
 ---

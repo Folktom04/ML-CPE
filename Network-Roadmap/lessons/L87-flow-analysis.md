@@ -2,6 +2,56 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่า flow คืออะไรต่างจาก SNMP และ packet capture · NetFlow v5/v9, IPFIX, sFlow, J-Flow · สถาปัตยกรรม exporter–collector–analyzer · ตั้ง Flexible NetFlow บน Cisco และ sFlow บน switch · sampling และผลต่อความแม่นยำ · active/inactive timeout · ใช้ flow หา top talkers, capacity, DDoS, forensics · ใช้ nfdump/ntopng/Akvorado · ข้อควรระวังด้านความเป็นส่วนตัว
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **NetFlow** | — | ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร) |
+| **sFlow** | — | การสุ่มเก็บตัวอย่าง packet จาก switch เพื่อวิเคราะห์ traffic |
+| **IPFIX** | — | มาตรฐานส่งข้อมูล flow (รุ่นมาตรฐานของ NetFlow) |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **DDoS** | Distributed Denial of Service | การโจมตีด้วย traffic มหาศาลจนบริการล่ม |
+| **Payload** | — | ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header) |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **IETF** | — | องค์กรกำหนดมาตรฐาน protocol อินเทอร์เน็ต |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **VPC** | Virtual Private Cloud | เครือข่ายส่วนตัวเสมือนบน cloud |
+| **ASIC** | Application-Specific Integrated Circuit | ชิปเฉพาะที่ประมวลผล packet ได้เร็วมาก |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **CLI** | Command Line Interface | การสั่งงานด้วยการพิมพ์คำสั่ง |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **SYN** | — | แฟล็ก TCP ขอเปิดการเชื่อมต่อ |
+| **ACK** | — | แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว |
+| **C2** | Command and Control | เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ |
+| **NDR** | Network Detection and Response | ระบบตรวจจับภัยจาก traffic เครือข่าย |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **SNI** | Server Name Indication | ชื่อเว็บที่ client บอกตอนเริ่ม TLS |
+| **PDPA** | — | พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย |
+| **tcpdump** | — | โปรแกรมจับ packet แบบ command line |
+| **SDN** | Software-Defined Networking | การควบคุมเครือข่ายจากซอฟต์แวร์/controller ศูนย์กลาง |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. สามมุมมองของ Traffic
@@ -24,7 +74,7 @@
 
 ## 2. Flow คืออะไร
 
-**Flow** = กลุ่ม packet ที่มีคุณสมบัติ (key) เหมือนกันในช่วงเวลาหนึ่ง — ปกติใช้ **5-tuple** (+ อื่น ๆ)
+**Flow** = กลุ่ม packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ที่มีคุณสมบัติ (key) เหมือนกันในช่วงเวลาหนึ่ง — ปกติใช้ **5-tuple** (+ อื่น ๆ)
 ```
  Key fields:       src IP, dst IP, src port, dst port, protocol (+ ingress interface, ToS/DSCP)
  Non-key fields:   bytes, packets, start/end time, TCP flags, next-hop, src/dst AS, egress interface
@@ -32,7 +82,7 @@
    10.1.5.23:51544 → 52.108.10.5:443 TCP  in=Gi0/1 out=Gi0/0  pkts=18,400  bytes=24.3MB  10:00:05–10:01:05  flags=.AP.S.
 ```
 - Flow **ทิศทางเดียว** (unidirectional) — conversation หนึ่งมี 2 flow (ไปและกลับ) ใน NetFlow/IPFIX ส่วนใหญ่
-- **ไม่มี payload** → ไม่เห็นเนื้อหา (แต่ยังเป็นข้อมูลอ่อนไหว — ใครคุยกับใคร)
+- **ไม่มี payload** *(ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header))* → ไม่เห็นเนื้อหา (แต่ยังเป็นข้อมูลอ่อนไหว — ใครคุยกับใคร)
 
 ---
 
@@ -69,8 +119,8 @@
                                                                      [Analyzer/UI]
                                                                      dashboard, query, alert
 ```
-- **Exporter:** อุปกรณ์ที่สร้างและส่ง flow — เลือกจุดที่เห็น traffic สำคัญ (WAN edge, internet edge, DC border, core)
-- **Collector:** รับและเก็บ — ต้องรองรับ **flow/วินาที** ที่เข้ามา (ระวัง UDP drop)
+- **Exporter:** อุปกรณ์ที่สร้างและส่ง flow — เลือกจุดที่เห็น traffic สำคัญ (WAN *(Wide Area Network: เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ)* edge, internet edge, DC border, core)
+- **Collector:** รับและเก็บ — ต้องรองรับ **flow/วินาที** ที่เข้ามา (ระวัง UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* drop)
 - **Analyzer:** ตีความ เพิ่มบริบท (enrichment): ชื่อ host (DNS), ชื่อ site/interface (จาก SNMP/NetBox), **ASN/ประเทศ** (GeoIP), ชื่อแอป
 
 ### เครื่องมือ
@@ -132,7 +182,7 @@ show flow monitor FM-IPV4 statistics
 ```
 ### Active/Inactive timeout
 - **Active timeout** (เช่น 60 วินาที): flow ที่ยังทำงานยาว (ดาวน์โหลดใหญ่) จะถูกส่งออกเป็นระยะ → ไม่อย่างนั้นกราฟจะเห็นข้อมูลก้อนใหญ่ตอนจบเท่านั้น (spike ปลอม)
-- **Inactive timeout** (เช่น 15 วินาที): flow ที่ไม่มี packet ถือว่าจบ
+- **Inactive timeout** (เช่น 15 วินาที): flow ที่ไม่มี packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ถือว่าจบ
 - ค่าเริ่มต้นบางรุ่น active = 30 นาที → **ปรับเป็น 60 วินาที** สำหรับกราฟที่แม่นยำ
 
 ### sFlow บน switch (ตัวอย่างแนวคิด — syntax ต่างตามยี่ห้อ)
@@ -174,7 +224,7 @@ nfdump -R ... 'src ip 10.1.5.23 and dst port 443' -o long                    # �
 ```
 ### ② Capacity Planning
 - แยก traffic ตาม **แอป/ปลายทาง/ASN** → รู้ว่าโตเพราะอะไร (Microsoft 365? backup? video?)
-- ตัดสินใจ: เพิ่ม bandwidth vs ใช้ local breakout (SD-WAN — Level 60) vs QoS vs ย้าย backup ไปกลางคืน
+- ตัดสินใจ: เพิ่ม bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* vs ใช้ local breakout (SD-WAN *(Software-Defined WAN: การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง)* — Level 60) vs QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)* vs ย้าย backup ไปกลางคืน
 - ร่วมกับ 95th percentile ของ SNMP (Level 86) และ forecast (Level 94)
 
 ### ③ ตรวจจับ DDoS / Anomaly
@@ -194,7 +244,7 @@ nfdump -R ... 'src ip 10.1.5.23 and dst port 443' -o long                    # �
 "เครื่องที่ติด malware คุยกับ IP ใดบ้างใน 30 วันที่ผ่านมา" → flow ตอบได้แม้ไม่มี pcap (ต้องเก็บ unsampled/ย้อนหลังนานพอ) → ส่ง flow เข้า SIEM (Level 68)
 
 ### ⑤ Billing / Chargeback, Peering Analysis
-แยกค่าใช้จ่ายตามแผนก/ลูกค้า · ISP ดูว่า traffic ไป AS ไหนมาก → ตัดสินใจ peering (Level 49)
+แยกค่าใช้จ่ายตามแผนก/ลูกค้า · ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* ดูว่า traffic ไป AS ไหนมาก → ตัดสินใจ peering (Level 49)
 
 ---
 
@@ -207,13 +257,13 @@ nfdump -R ... 'src ip 10.1.5.23 and dst port 443' -o long                    # �
 | 10.1.5.23 | **PC-ACC-023, ฝ่ายบัญชี, site BKK** (จาก DNS/DHCP/NetBox/NAC) |
 | port 443 | แอป (ต้องมี NBAR/AVC/DPI หรือ SNI เพื่อแยก Teams/YouTube) |
 
-- **NBAR2/AVC (Cisco), App-ID (Palo Alto)** ส่ง field ชื่อแอปใน IPFIX ได้
+- **NBAR2/AVC (Cisco), App-ID (Palo Alto)** ส่ง field ชื่อแอปใน IPFIX *(มาตรฐานส่งข้อมูล flow (รุ่นมาตรฐานของ NetFlow))* ได้
 
 ---
 
 ## 9. ความเป็นส่วนตัวและธรรมาภิบาล
 
-flow บอก "ใครเข้าเว็บ/บริการใด เมื่อไร" = **ข้อมูลส่วนบุคคล** ในบริบท PDPA
+flow บอก "ใครเข้าเว็บ/บริการใด เมื่อไร" = **ข้อมูลส่วนบุคคล** ในบริบท PDPA *(พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย)*
 - กำหนดวัตถุประสงค์ (security/capacity), จำกัดผู้เข้าถึง, ระยะเวลาเก็บ (retention), แจ้งพนักงานตามนโยบาย
 - ส่ง flow บนเครือข่าย management ที่แยก/เข้ารหัสเมื่อจำเป็น
 
@@ -262,23 +312,23 @@ PDPA: จำกัดสิทธิ์/retention
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. Flow, SNMP และ packet capture ตอบคำถามต่างกันอย่างไร
+1. Flow, SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)* และ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* capture ตอบคำถามต่างกันอย่างไร
 2. Flow record ประกอบด้วย key fields อะไรบ้าง
-3. NetFlow v5 มีข้อจำกัดอะไรเมื่อเทียบกับ v9/IPFIX
-4. NetFlow กับ sFlow ทำงานต่างกันอย่างไร
+3. NetFlow *(ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร))* v5 มีข้อจำกัดอะไรเมื่อเทียบกับ v9/IPFIX
+4. NetFlow กับ sFlow *(การสุ่มเก็บตัวอย่าง packet จาก switch เพื่อวิเคราะห์ traffic)* ทำงานต่างกันอย่างไร
 5. Active timeout ทำไมควรตั้งประมาณ 60 วินาที
 6. Sampling 1:1000 มีผลดีและผลเสียอย่างไร
-7. ใช้ flow ตรวจจับ DDoS แบบ amplification ได้อย่างไร
+7. ใช้ flow ตรวจจับ DDoS *(Distributed Denial of Service: การโจมตีด้วย traffic มหาศาลจนบริการล่ม)* แบบ amplification ได้อย่างไร
 8. Collector ได้รับ packet แต่แสดงข้อมูลไม่ได้ สาเหตุที่เป็นไปได้คืออะไร
 9. Enrichment คืออะไร ยกตัวอย่าง 2 อย่าง
-10. ทำไมข้อมูล flow ต้องจัดการตาม PDPA
+10. ทำไมข้อมูล flow ต้องจัดการตาม PDPA *(พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย)*
 
 <details><summary><b>เฉลย</b></summary>
 
-1. SNMP บอกปริมาณรวมต่อ interface; flow บอกใครคุยกับใครด้วยอะไรเท่าไร (metadata); packet capture เห็นรายละเอียดทุก byte รวม payload
-2. Src/dst IP, src/dst port, protocol (และมักรวม ingress interface, ToS)
-3. v5 มี field คงที่ รองรับ IPv4 เท่านั้น ไม่มี template; v9/IPFIX ใช้ template กำหนด field ได้ รองรับ IPv6/MPLS/field ของผู้ผลิต
-4. NetFlow สร้าง flow cache รวม packet เป็น flow แล้ว export; sFlow สุ่ม packet header และ counter ส่งทันที (stateless) collector คำนวณเอง
+1. SNMP บอกปริมาณรวมต่อ interface; flow บอกใครคุยกับใครด้วยอะไรเท่าไร (metadata); packet capture เห็นรายละเอียดทุก byte รวม payload *(ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header))*
+2. Src/dst IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*, src/dst port, protocol (และมักรวม ingress interface, ToS)
+3. v5 มี field คงที่ รองรับ IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)* เท่านั้น ไม่มี template; v9/IPFIX ใช้ template กำหนด field ได้ รองรับ IPv6/MPLS/field ของผู้ผลิต
+4. NetFlow สร้าง flow cache รวม packet เป็น flow แล้ว export; sFlow สุ่ม packet header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* และ counter ส่งทันที (stateless) collector คำนวณเอง
 5. ให้ flow ที่ยาวถูกส่งออกเป็นระยะ กราฟแม่นยำ ไม่เกิด spike ตอน flow จบ
 6. ลดโหลดอุปกรณ์/ปริมาณข้อมูลและแม่นยำสำหรับ traffic ปริมาณมาก แต่ flow เล็ก/สั้นอาจไม่ถูกเห็น และต้องตั้ง rate ให้ collector ถูกต้อง
 7. ดูปริมาณ bps/pps ที่พุ่งไปยัง IP ปลายทางเดียวจาก src จำนวนมาก โดย src port เป็น 53/123/11211/1900 ฯลฯ

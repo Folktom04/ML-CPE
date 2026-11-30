@@ -2,6 +2,71 @@
 
 > อ่านจบแล้วจะ: รู้ว่าเมื่อไรควรใช้ dynamic routing · แยก IGP/EGP · Distance Vector / Link State / Path Vector · metric ของแต่ละโปรโตคอล · convergence และกลไกป้องกัน loop · passive interface, authentication, filtering · Control/Data/Management plane, RIB/FIB/CEF
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **Convergence** | — | เวลาที่ทุก router รู้เส้นทางใหม่ตรงกันหลังมีการเปลี่ยนแปลง |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **IGP** | Interior Gateway Protocol | routing protocol ภายในองค์กร เช่น OSPF |
+| **EGP** | Exterior Gateway Protocol | routing protocol ระหว่างองค์กร (BGP) |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **EIGRP** | Enhanced Interior Gateway Routing Protocol | routing protocol ของ Cisco |
+| **IS-IS** | — | routing protocol แบบ link-state นิยมในผู้ให้บริการ |
+| **RIP** | Routing Information Protocol | routing protocol รุ่นเก่า นับจำนวน hop |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **ASN** | Autonomous System Number | หมายเลของค์กรในระบบ BGP |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **LSA** | Link-State Advertisement | ข้อความที่ OSPF แลกกันบอกสภาพลิงก์ |
+| **LSDB** | Link-State Database | ฐานข้อมูลแผนที่เครือข่ายของ OSPF |
+| **SPF** | Shortest Path First | อัลกอริทึมคำนวณเส้นทางสั้นสุดของ OSPF |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **FIB** | Forwarding Information Base | ตารางที่ใช้ส่ง packet จริงใน hardware |
+| **BFD** | Bidirectional Forwarding Detection | ตรวจลิงก์เสียในระดับมิลลิวินาที |
+| **Fiber** | — | สายใยแก้วนำแสง ส่งได้ไกลและเร็ว |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **EtherChannel** | — | การรวมหลายลิงก์เป็นลิงก์เดียว |
+| **Spine-Leaf** | — | โครงสร้าง data center ที่ leaf ทุกตัวต่อ spine ทุกตัว |
+| **Prefix-list** | — | รายการกรองช่วง IP สำหรับ routing |
+| **Summarization** | — | การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว |
+| **Loopback** | — | interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์ |
+| **Management plane** | — | ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP) |
+| **Control plane** | — | ส่วนที่คิดและตัดสินใจ (routing protocol) |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **RIB** | Routing Information Base | ตาราง route ที่ control plane คำนวณ |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **ASIC** | Application-Specific Integrated Circuit | ชิปเฉพาะที่ประมวลผล packet ได้เร็วมาก |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **NETCONF** | — | protocol จัดการ config อุปกรณ์ผ่าน XML/SSH |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **Policing** | — | การจำกัดความเร็วโดยทิ้งส่วนที่เกิน |
+| **SDN** | Software-Defined Networking | การควบคุมเครือข่ายจากซอฟต์แวร์/controller ศูนย์กลาง |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **Data plane** | — | ส่วนที่ส่ง packet จริง |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องใช้ Dynamic Routing
@@ -13,7 +78,7 @@
 | ลิงก์ขาด | ❌ ไม่ปรับเอง (เว้นแต่ track) | ✅ หาเส้นทางใหม่เอง (convergence) |
 | เพิ่ม subnet ใหม่ | ❌ เพิ่ม route ทุก router | ✅ ประกาศครั้งเดียว ทุกตัวรู้ |
 
-**Dynamic routing protocol** = router **แลกข้อมูลเส้นทางกันเอง** เพื่อสร้าง routing table และ **ปรับอัตโนมัติ** เมื่อเครือข่ายเปลี่ยน
+**Dynamic routing protocol** *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* = router **แลกข้อมูลเส้นทางกันเอง** เพื่อสร้าง routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* และ **ปรับอัตโนมัติ** เมื่อเครือข่ายเปลี่ยน
 
 ---
 
@@ -25,34 +90,34 @@
 | เป้าหมาย | หาเส้นทางที่ **เร็ว/ดีที่สุด** converge เร็ว | ควบคุมด้วย **นโยบาย (policy)** scale ระดับอินเทอร์เน็ต |
 | ตัวอย่าง | **OSPF**, **EIGRP**, IS-IS, RIP | **BGP** (ตัวเดียวที่ใช้จริงในปัจจุบัน) |
 
-**Autonomous System (AS)** = กลุ่มเครือข่ายภายใต้การบริหารและนโยบาย routing เดียวกัน มีหมายเลข **ASN** (เช่น ISP ไทย, มหาวิทยาลัย, cloud provider)
+**Autonomous System (AS)** = กลุ่มเครือข่ายภายใต้การบริหารและนโยบาย routing เดียวกัน มีหมายเลข **ASN** (เช่น ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* ไทย, มหาวิทยาลัย, cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* provider)
 
 ---
 
 ## 3. ประเภทของ Routing Protocol
 
 ### 3.1 Distance Vector — "บอกต่อจากเพื่อนบ้าน"
-- รู้แค่ **ระยะทาง (distance/metric)** และ **ทิศทาง (vector = next hop)** ไปยังแต่ละวง
+- รู้แค่ **ระยะทาง (distance/metric)** และ **ทิศทาง (vector = next hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)*)** ไปยังแต่ละวง
 - ได้ข้อมูลจาก **เพื่อนบ้านโดยตรง** ไม่เห็นแผนที่ทั้งเครือข่าย (routing by rumor)
-- รุ่นเก่าส่ง **ทั้ง routing table เป็นระยะ** (RIP ทุก 30 วินาที)
+- รุ่นเก่าส่ง **ทั้ง routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* เป็นระยะ** (RIP *(Routing Information Protocol: routing protocol รุ่นเก่า นับจำนวน hop)* ทุก 30 วินาที)
 - อัลกอริทึม: **Bellman-Ford**
-- ตัวอย่าง: **RIP**, (EIGRP = advanced distance vector)
+- ตัวอย่าง: **RIP**, (EIGRP *(Enhanced Interior Gateway Routing Protocol: routing protocol ของ Cisco)* = advanced distance vector)
 
 > 💡 เหมือนถามทางกับคนที่ทางแยก "ไปเชียงใหม่ทางนี้ 700 กม." — เชื่อตามที่บอก ไม่ได้เห็นแผนที่เอง
 
 ### 3.2 Link State — "ทุกคนมีแผนที่เดียวกัน"
-- ทุก router แลก **สถานะลิงก์ (LSA)** ของตัวเองไปทั่วทั้ง area → ทุกตัวมี **ฐานข้อมูลเดียวกัน (LSDB)** = แผนที่ทั้งเครือข่าย
+- ทุก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* แลก **สถานะลิงก์ (LSA)** ของตัวเองไปทั่วทั้ง area → ทุกตัวมี **ฐานข้อมูลเดียวกัน (LSDB)** = แผนที่ทั้งเครือข่าย
 - แต่ละ router คำนวณเส้นทางสั้นที่สุดเองด้วย **Dijkstra (SPF)**
 - ส่ง update **เฉพาะเมื่อมีการเปลี่ยนแปลง** (+ refresh นาน ๆ ครั้ง)
 - converge เร็ว, ไม่ค่อยเกิด loop, แต่ใช้ CPU/memory มากกว่า
-- ตัวอย่าง: **OSPF**, **IS-IS**
+- ตัวอย่าง: **OSPF** *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)*, **IS-IS** *(routing protocol แบบ link-state นิยมในผู้ให้บริการ)*
 
 > 💡 เหมือนทุกคนมี Google Maps เวอร์ชันเดียวกัน แล้วคำนวณเส้นทางเอง
 
 ### 3.3 Path Vector — "บอกเส้นทางผ่าน AS ใดบ้าง"
 - ประกาศ route พร้อม **รายการ AS ที่ผ่าน (AS-PATH)** → ป้องกัน loop (ถ้าเห็น AS ตัวเองใน path ก็ทิ้ง)
 - เลือกเส้นทางตาม **นโยบาย/attribute** ไม่ใช่แค่ระยะทาง
-- ตัวอย่าง: **BGP**
+- ตัวอย่าง: **BGP** *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)*
 
 ### เปรียบเทียบ
 
@@ -78,26 +143,26 @@
         \                /           แม้ทาง R3 จะเป็น 10 Mbps!
          ──10M──R3──10M──           OSPF: cost 1G ต่ำกว่า 10M มาก → เลือกทาง R2 ✅
 ```
-→ เหตุผลที่ไม่ใช้ RIP ในงานจริง: hop count ไม่สนใจความเร็วลิงก์
+→ เหตุผลที่ไม่ใช้ RIP *(routing protocol รุ่นเก่า นับจำนวน hop)* ในงานจริง: hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* count ไม่สนใจความเร็วลิงก์
 
 ---
 
 ## 5. Convergence
 
-**Convergence** = สถานะที่ **ทุก router มีข้อมูลเส้นทางถูกต้องและตรงกัน** หลังมีการเปลี่ยนแปลง
+**Convergence** = สถานะที่ **ทุก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* มีข้อมูลเส้นทางถูกต้องและตรงกัน** หลังมีการเปลี่ยนแปลง
 **Convergence time** = เวลาตั้งแต่เกิดการเปลี่ยนแปลง (เช่น ลิงก์ขาด) จนเครือข่ายกลับมาส่งข้อมูลได้ถูกต้อง
 
 ขั้นตอน: **ตรวจพบ (detect)** → **แจ้ง (propagate)** → **คำนวณใหม่ (compute)** → **ติดตั้งลง FIB (install)**
 
 **เร่ง convergence**
-- ตรวจพบเร็ว: **BFD** (ตรวจลิงก์เสียระดับมิลลิวินาที), ลด hello/dead timer, link down detection ทันที (ลิงก์ fiber ตรง)
-- โปรโตคอลที่มีทางสำรองเตรียมไว้: EIGRP feasible successor, OSPF/IS-IS LFA
+- ตรวจพบเร็ว: **BFD** (ตรวจลิงก์เสียระดับมิลลิวินาที), ลด hello/dead timer, link down detection ทันที (ลิงก์ fiber *(สายใยแก้วนำแสง ส่งได้ไกลและเร็ว)* ตรง)
+- โปรโตคอลที่มีทางสำรองเตรียมไว้: EIGRP *(routing protocol ของ Cisco)* feasible successor, OSPF/IS-IS LFA
 
 ---
 
 ## 6. กลไกป้องกัน Routing Loop (Distance Vector)
 
-ปัญหา **Count to infinity:** ลิงก์ขาด แต่ router บอกต่อข้อมูลเก่ากันไปมา metric เพิ่มเรื่อย ๆ
+ปัญหา **Count to infinity:** ลิงก์ขาด แต่ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* บอกต่อข้อมูลเก่ากันไปมา metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* เพิ่มเรื่อย ๆ
 
 | กลไก | หลักการ |
 |---|---|
@@ -108,14 +173,14 @@
 | **Hold-down timer** | ไม่รับข้อมูลที่แย่กว่าของ route ที่เพิ่งล่มช่วงหนึ่ง (กันข่าวเก่า) |
 | **Triggered update** | ส่ง update ทันทีเมื่อมีการเปลี่ยนแปลง ไม่รอรอบ |
 
-Link state ป้องกัน loop ด้วยการที่ทุกตัวมีแผนที่เดียวกันและคำนวณ SPF · BGP ป้องกันด้วย AS-PATH
+Link state ป้องกัน loop ด้วยการที่ทุกตัวมีแผนที่เดียวกันและคำนวณ SPF *(Shortest Path First: อัลกอริทึมคำนวณเส้นทางสั้นสุดของ OSPF)* · BGP *(routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* ป้องกันด้วย AS-PATH
 
 ---
 
 ## 7. ECMP — Equal-Cost Multi-Path
 
-ถ้ามีหลายเส้นทางที่ **metric เท่ากัน** router จะใส่ทุกเส้นใน table และ **กระจาย traffic** (ต่อ flow ด้วย hash เหมือน EtherChannel)
-- ✅ ใช้ bandwidth ได้หลายเส้น + สำรองทันทีเมื่อเส้นหนึ่งขาด
+ถ้ามีหลายเส้นทางที่ **metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* เท่ากัน** router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* จะใส่ทุกเส้นใน table และ **กระจาย traffic** (ต่อ flow ด้วย hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* เหมือน EtherChannel *(การรวมหลายลิงก์เป็นลิงก์เดียว)*)
+- ✅ ใช้ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* ได้หลายเส้น + สำรองทันทีเมื่อเส้นหนึ่งขาด
 - ใช้มากใน data center (spine-leaf) และ routed access
 - `maximum-paths 4` (ปรับจำนวนเส้นสูงสุด)
 
@@ -152,7 +217,7 @@ router ospf 1
 
 - **RIB (Routing Information Base)** = routing table (`show ip route`) สร้างโดย control plane
 - **FIB (Forwarding Information Base)** = ตารางที่ปรับให้ส่งเร็วที่สุด สร้างจาก RIB + ข้อมูล L2 (adjacency) — ใน Cisco คือ **CEF (Cisco Express Forwarding)** (`show ip cef`)
-- **CoPP (Control Plane Policing)** = จำกัด traffic ที่วิ่งขึ้นไปหา CPU เพื่อป้องกัน control plane ถูกโจมตี/ล่ม (เช่น ping flood, ARP storm)
+- **CoPP (Control Plane Policing *(การจำกัดความเร็วโดยทิ้งส่วนที่เกิน)*)** = จำกัด traffic ที่วิ่งขึ้นไปหา CPU เพื่อป้องกัน control plane ถูกโจมตี/ล่ม (เช่น ping flood, ARP storm)
 - แนวคิดนี้เป็นพื้นฐานของ **SDN** (แยก control plane ไปไว้ที่ controller — Level 88)
 
 ---
@@ -186,27 +251,27 @@ Control (RIB) / Data (FIB/CEF) / Management · CoPP ป้องกัน CPU
 ## 12. แบบทดสอบ 10 ข้อ
 
 1. เมื่อไรควรใช้ static routing และเมื่อไรควรใช้ dynamic
-2. IGP กับ EGP ต่างกันอย่างไร ยกตัวอย่าง
+2. IGP *(Interior Gateway Protocol: routing protocol ภายในองค์กร เช่น OSPF)* กับ EGP *(Exterior Gateway Protocol: routing protocol ระหว่างองค์กร (BGP))* ต่างกันอย่างไร ยกตัวอย่าง
 3. Distance vector ต่างจาก link state อย่างไร
-4. OSPF ใช้อัลกอริทึมใดคำนวณเส้นทาง
-5. ทำไม RIP อาจเลือกเส้นทางที่ช้ากว่า
+4. OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* ใช้อัลกอริทึมใดคำนวณเส้นทาง
+5. ทำไม RIP *(routing protocol รุ่นเก่า นับจำนวน hop)* อาจเลือกเส้นทางที่ช้ากว่า
 6. Split horizon คืออะไร
-7. Convergence คืออะไร และ BFD ช่วยอย่างไร
+7. Convergence *(เวลาที่ทุก router รู้เส้นทางใหม่ตรงกันหลังมีการเปลี่ยนแปลง)* คืออะไร และ BFD *(Bidirectional Forwarding Detection: ตรวจลิงก์เสียในระดับมิลลิวินาที)* ช่วยอย่างไร
 8. Passive interface ทำอะไร และยังประกาศวงนั้นหรือไม่
-9. RIB กับ FIB ต่างกันอย่างไร
+9. RIB *(Routing Information Base: ตาราง route ที่ control plane คำนวณ)* กับ FIB *(Forwarding Information Base: ตารางที่ใช้ส่ง packet จริงใน hardware)* ต่างกันอย่างไร
 10. CoPP ใช้ทำอะไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. Static: เครือข่ายเล็ก, stub, default route ไป ISP, route สำรอง; Dynamic: เครือข่ายใหญ่/หลายเส้นทาง ต้องปรับอัตโนมัติเมื่อมีการเปลี่ยนแปลง
-2. IGP ใช้ภายใน AS เดียว (OSPF, EIGRP, IS-IS); EGP ใช้ระหว่าง AS (BGP)
-3. Distance vector รู้แค่ระยะทางและทิศจากเพื่อนบ้าน; link state ทุก router มีแผนที่ทั้ง area และคำนวณเอง
+1. Static: เครือข่ายเล็ก, stub, default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)* ไป ISP *(ผู้ให้บริการอินเทอร์เน็ต)*, route สำรอง; Dynamic: เครือข่ายใหญ่/หลายเส้นทาง ต้องปรับอัตโนมัติเมื่อมีการเปลี่ยนแปลง
+2. IGP ใช้ภายใน AS เดียว (OSPF, EIGRP *(routing protocol ของ Cisco)*, IS-IS *(routing protocol แบบ link-state นิยมในผู้ให้บริการ)*); EGP ใช้ระหว่าง AS (BGP)
+3. Distance vector รู้แค่ระยะทางและทิศจากเพื่อนบ้าน; link state ทุก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* มีแผนที่ทั้ง area และคำนวณเอง
 4. Dijkstra (SPF)
-5. ใช้ hop count เป็น metric ไม่สนใจ bandwidth ของลิงก์
+5. ใช้ hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* count เป็น metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* ไม่สนใจ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* ของลิงก์
 6. ไม่ประกาศ route กลับออกไปทาง interface ที่เรียนรู้ route นั้นมา (ป้องกัน loop)
 7. สถานะที่ทุก router มีเส้นทางถูกต้องตรงกันหลังมีการเปลี่ยนแปลง — BFD ตรวจลิงก์/เพื่อนบ้านเสียได้ในระดับมิลลิวินาที ทำให้เริ่มคำนวณใหม่เร็วขึ้น
 8. ไม่ส่ง hello/ไม่สร้าง neighbor บน interface นั้น แต่ยังประกาศวงของ interface นั้นอยู่
-9. RIB = routing table ที่ control plane สร้าง; FIB = ตารางส่งต่อที่ data plane ใช้ส่ง packet ด้วยความเร็วสูง (CEF)
+9. RIB = routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* ที่ control plane *(ส่วนที่คิดและตัดสินใจ (routing protocol))* สร้าง; FIB = ตารางส่งต่อที่ data plane *(ส่วนที่ส่ง packet จริง)* ใช้ส่ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ด้วยความเร็วสูง (CEF)
 10. จำกัด traffic ที่ส่งขึ้น CPU ของอุปกรณ์ เพื่อป้องกัน control plane ถูกโจมตีหรือใช้งานจนล่ม
 </details>
 

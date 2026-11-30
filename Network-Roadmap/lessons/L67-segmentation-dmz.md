@@ -2,11 +2,59 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าทำไมต้องแบ่งส่วนเครือข่าย · ออกแบบ zone model และ policy matrix · ออกแบบ DMZ (single/dual firewall) · ทำ management network/OOB, jump host, PAM · micro-segmentation · แยก OT/ICS ตาม Purdue model/IEC 62443 · ใช้ VRF แยก routing domain
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Segmentation** | — | การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Micro-segmentation** | — | การแบ่งโซนละเอียดถึงระดับแต่ละเครื่อง/แอป |
+| **VRF** | Virtual Routing and Forwarding | routing table แยกหลายชุดบนอุปกรณ์เดียว |
+| **Ransomware** | — | มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่ |
+| **OT** | Operational Technology | ระบบควบคุมเครื่องจักร/โรงงาน |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Security Group** | — | firewall ระดับเครื่องบน cloud |
+| **Reverse proxy** | — | ตัวกลางหน้า server รับ request จากภายนอกแทน server |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **PKI** | Public Key Infrastructure | ระบบออกและจัดการใบรับรองดิจิทัล |
+| **Hypervisor** | — | ซอฟต์แวร์ที่รันเครื่องเสมือนหลายเครื่องบนเครื่องจริง |
+| **RDP** | Remote Desktop Protocol | การควบคุมหน้าจอ Windows ระยะไกล |
+| **SMB** | Server Message Block | protocol แชร์ไฟล์/เครื่องพิมพ์ของ Windows |
+| **Management plane** | — | ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP) |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **OOB** | Out-of-Band | เครือข่ายจัดการแยกต่างหาก ใช้ได้แม้เครือข่ายหลักล่ม |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **Container** | — | การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม) |
+| **Kubernetes** | — | ระบบจัดการ container จำนวนมากอัตโนมัติ |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **L3VPN** | — | VPN ระดับ L3 บน MPLS ของผู้ให้บริการ |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **SVI** | Switch Virtual Interface | interface L3 ของ VLAN บน switch (เช่น Vlan10) |
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้อง Segmentation
 
-**Flat network** (ทุกเครื่องคุยกันได้หมด) → เครื่องเดียวที่ติดมัลแวร์ **ลามไปทั้งองค์กร** (lateral movement) ซึ่งเป็นรูปแบบของ ransomware เกือบทุกเหตุการณ์
+**Flat network** (ทุกเครื่องคุยกันได้หมด) → เครื่องเดียวที่ติดมัลแวร์ **ลามไปทั้งองค์กร** (lateral movement) ซึ่งเป็นรูปแบบของ ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)* เกือบทุกเหตุการณ์
 
 **Segmentation** = แบ่งเครือข่ายเป็นส่วน (zone/segment) แล้ว **ควบคุมการสื่อสารระหว่างส่วน** ด้วย policy
 
@@ -100,12 +148,12 @@
 
 ## 5. Management Network และการเข้าถึงสิทธิ์สูง
 
-**Management plane** (SSH/HTTPS ของอุปกรณ์, vCenter, iDRAC/iLO, storage, hypervisor) = **กุญแจของทั้งระบบ** ผู้โจมตีที่ได้สิทธิ์นี้ควบคุมได้ทุกอย่าง (เช่น เข้ารหัส VM ทั้ง cluster)
+**Management plane** (SSH/HTTPS ของอุปกรณ์, vCenter, iDRAC/iLO, storage, hypervisor *(ซอฟต์แวร์ที่รันเครื่องเสมือนหลายเครื่องบนเครื่องจริง)*) = **กุญแจของทั้งระบบ** ผู้โจมตีที่ได้สิทธิ์นี้ควบคุมได้ทุกอย่าง (เช่น เข้ารหัส VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)* ทั้ง cluster)
 
 ### แยก Management
 - **Management VLAN/VRF แยก** ไม่ให้ user/server zone เข้าถึง interface จัดการ
-- **OOB (Out-of-Band) network** — เครือข่ายจัดการแยกทางกายภาพ (switch แยก, console server) ยังเข้าถึงได้แม้ production ล่ม
-- อุปกรณ์จัดการผ่าน **ACL ที่ VTY/management interface** อนุญาตเฉพาะ jump host/NMS
+- **OOB (Out-of-Band) network** — เครือข่ายจัดการแยกทางกายภาพ (switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* แยก, console server) ยังเข้าถึงได้แม้ production ล่ม
+- อุปกรณ์จัดการผ่าน **ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* ที่ VTY/management interface** อนุญาตเฉพาะ jump host/NMS
 
 ### Jump Host / Bastion
 ```
@@ -139,7 +187,7 @@ Tier 0 (DC/AD/PKI) · Tier 1 (server) · Tier 2 (workstation) — **บัญช
 
 ## 7. VRF — แยก Routing Domain
 
-**VRF (Virtual Routing and Forwarding)** = **routing table หลายชุดในอุปกรณ์เดียว** — เหมือนแบ่ง router เป็นหลายตัว
+**VRF (Virtual Routing and Forwarding)** = **routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* หลายชุดในอุปกรณ์เดียว** — เหมือนแบ่ง router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* เป็นหลายตัว
 ```
  Core switch:
    VRF CORP  : 10.1.0.0/16 (users, servers)  ── route ผ่าน firewall เท่านั้นเมื่อข้าม VRF
@@ -148,8 +196,8 @@ Tier 0 (DC/AD/PKI) · Tier 1 (server) · Tier 2 (workstation) — **บัญช
    VRF OT    : 10.200.0.0/16
 ```
 - VRF ต่างกัน **คุยกันไม่ได้ (ไม่มี route ถึงกัน)** จนกว่าจะส่งผ่านจุดที่ควบคุม (firewall) หรือทำ route leaking อย่างตั้งใจ
-- IP ซ้ำกันใน VRF ต่างกันได้
-- ใช้กับ: Guest/IoT/OT แยกบน core เดียวกัน, **management VRF** บนอุปกรณ์เครือข่าย, MPLS L3VPN (Level 97), multi-tenant DC
+- IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ซ้ำกันใน VRF ต่างกันได้
+- ใช้กับ: Guest/IoT/OT แยกบน core เดียวกัน, **management VRF** บนอุปกรณ์เครือข่าย, MPLS *(Multiprotocol Label Switching: เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ)* L3VPN (Level 97), multi-tenant DC
 
 ```
 vrf definition GUEST
@@ -177,7 +225,7 @@ show ip route vrf GUEST
  Level 1  Basic control (PLC, RTU)
  Level 0  Physical process (sensor, actuator)
 ```
-**แนวปฏิบัติ:** ห้าม IT เชื่อมต่อตรงไป OT, ใช้ **IT/OT DMZ**, firewall ที่รู้จักโปรโตคอลอุตสาหกรรม, remote access ของ vendor ผ่าน jump host ที่ควบคุมเวลาและบันทึก, monitoring แบบ **passive** (Nozomi, Claroty, Dragos), มาตรฐาน **IEC 62443** (zones & conduits)
+**แนวปฏิบัติ:** ห้าม IT เชื่อมต่อตรงไป OT *(Operational Technology: ระบบควบคุมเครื่องจักร/โรงงาน)*, ใช้ **IT/OT DMZ** *(Demilitarized Zone: โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง)*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ที่รู้จักโปรโตคอลอุตสาหกรรม, remote access ของ vendor ผ่าน jump host ที่ควบคุมเวลาและบันทึก, monitoring แบบ **passive** (Nozomi, Claroty, Dragos), มาตรฐาน **IEC 62443** (zones & conduits)
 
 ---
 
@@ -225,14 +273,14 @@ OT: Purdue model · IT/OT DMZ (L3.5) · IEC 62443 · passive monitoring
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. ทำไม flat network จึงเสี่ยงต่อ ransomware
-2. Macro-segmentation กับ micro-segmentation ต่างกันอย่างไร
+1. ทำไม flat network จึงเสี่ยงต่อ ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)*
+2. Macro-segmentation กับ micro-segmentation *(การแบ่งโซนละเอียดถึงระดับแต่ละเครื่อง/แอป)* ต่างกันอย่างไร
 3. ยกตัวอย่าง zone ในองค์กรอย่างน้อย 6 zone
-4. Quick win ด้าน segmentation ที่ลด ransomware ได้มาก
-5. Single firewall DMZ กับ dual firewall DMZ ต่างกันอย่างไร
+4. Quick win ด้าน segmentation *(การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง)* ที่ลด ransomware ได้มาก
+5. Single firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* DMZ *(โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง)* กับ dual firewall DMZ ต่างกันอย่างไร
 6. แนวปฏิบัติสำหรับ server ใน DMZ (4 ข้อ)
 7. Jump host และ PAM ช่วยอะไร
-8. VRF คืออะไร ใช้แยก Guest บน core switch เดียวกันได้อย่างไร
+8. VRF *(Virtual Routing and Forwarding: routing table แยกหลายชุดบนอุปกรณ์เดียว)* คืออะไร ใช้แยก Guest บน core switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* เดียวกันได้อย่างไร
 9. Purdue model คืออะไร และ IT/OT DMZ อยู่ระดับใด
 10. ขั้นตอนแรกของการทำ micro-segmentation คืออะไร เพราะอะไร
 
@@ -240,12 +288,12 @@ OT: Purdue model · IT/OT DMZ (L3.5) · IEC 62443 · passive monitoring
 
 1. ทุกเครื่องคุยกันได้หมด มัลแวร์จากเครื่องเดียวลาม (lateral movement) ไปทั้งองค์กรได้
 2. Macro แบ่งระดับ zone (VLAN/VRF/firewall ระหว่าง zone); micro ควบคุมระดับ workload/แอปแม้อยู่ในวงเดียวกัน
-3. Internet, DMZ, Guest, IoT/CCTV, Users, Servers, Database, Identity, Management, Backup, OT
+3. Internet, DMZ, Guest, IoT/CCTV, Users, Servers, Database, Identity, Management, Backup, OT *(ระบบควบคุมเครื่องจักร/โรงงาน)*
 4. บล็อก SMB/RDP/WinRM/RPC ระหว่างเครื่องผู้ใช้ด้วยกัน และอนุญาต RDP/SSH ไป server เฉพาะจาก jump host
 5. Single ใช้ firewall ตัวเดียว 3 zone (ง่าย ประหยัด); dual วาง DMZ ระหว่าง firewall 2 ตัว (มักต่างยี่ห้อ ปลอดภัยกว่าแต่แพง)
-6. ห้ามเริ่มเชื่อมต่อเข้าภายในโดยไม่จำเป็น, ไม่เก็บข้อมูลอ่อนไหว (ใช้ 3-tier), ใช้ WAF/reverse proxy, ไม่ join domain ภายใน, hardening/patch/monitor, แยก server ใน DMZ จากกัน
+6. ห้ามเริ่มเชื่อมต่อเข้าภายในโดยไม่จำเป็น, ไม่เก็บข้อมูลอ่อนไหว (ใช้ 3-tier), ใช้ WAF/reverse proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)*, ไม่ join domain ภายใน, hardening/patch/monitor, แยก server ใน DMZ จากกัน
 7. เป็นจุดเข้าจัดการระบบจุดเดียวที่ควบคุม/บันทึกได้; PAM เก็บรหัส admin ใน vault หมุนรหัส ให้สิทธิ์ชั่วคราว และบันทึก session
-8. Routing table หลายชุดในอุปกรณ์เดียว — ใส่ SVI ของ Guest ใน VRF GUEST ที่มีแค่ default route ไป firewall จึงไม่มีทางไปเครือข่ายภายใน
+8. Routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* หลายชุดในอุปกรณ์เดียว — ใส่ SVI *(Switch Virtual Interface: interface L3 ของ VLAN บน switch (เช่น Vlan10))* ของ Guest ใน VRF GUEST ที่มีแค่ default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)* ไป firewall จึงไม่มีทางไปเครือข่ายภายใน
 9. โครงสร้างอ้างอิงแบ่งระบบ IT/OT เป็นระดับ 0–5 — IT/OT DMZ อยู่ระดับ 3.5
 10. ทำ visibility/application dependency mapping — ต้องรู้ว่าแอปคุยกับอะไรก่อนเขียน policy ไม่เช่นนั้นจะบล็อก traffic ที่จำเป็นจนแอปพัง
 </details>

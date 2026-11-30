@@ -2,26 +2,60 @@
 
 > อ่านจบแล้วจะ: จำกัดอุปกรณ์ที่เสียบพอร์ตได้ด้วย Port Security · เลือก violation mode · ใช้ sticky MAC · กู้ err-disabled อัตโนมัติ · รู้จัก Private VLAN, Protected Port และ Storm Control · สร้าง access-port template มาตรฐาน
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Port security** | — | จำกัด MAC ที่อนุญาตให้ต่อพอร์ต |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Access port** | — | พอร์ต switch ที่อยู่ใน VLAN เดียว (ต่อเครื่องผู้ใช้) |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **DHCP snooping** | — | ป้องกัน DHCP server ปลอมบน switch |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **Unicast** | — | การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **CDP** | Cisco Discovery Protocol | protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง |
+| **LLDP** | Link Layer Discovery Protocol | protocol มาตรฐานบอกข้อมูลอุปกรณ์ข้างเคียง |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องควบคุมพอร์ต
 
-พอร์ต LAN ที่ผนังห้องประชุม/โถงต้อนรับ = **ประตูเข้าเครือข่ายภายใน** ถ้าไม่ควบคุม
-- คนนอกเสียบโน้ตบุ๊กแล้วได้ IP เข้าระบบภายในทันที
-- พนักงานเสียบ **switch/router บ้าน** → loop, rogue DHCP
-- ผู้โจมตีทำ **MAC flooding** (CAM overflow) ให้ switch ทำงานเหมือน hub แล้วดักข้อมูล
+พอร์ต LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)* ที่ผนังห้องประชุม/โถงต้อนรับ = **ประตูเข้าเครือข่ายภายใน** ถ้าไม่ควบคุม
+- คนนอกเสียบโน้ตบุ๊กแล้วได้ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เข้าระบบภายในทันที
+- พนักงานเสียบ **switch/router บ้าน** → loop, rogue DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*
+- ผู้โจมตีทำ **MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* flooding** (CAM overflow) ให้ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ทำงานเหมือน hub *(อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต)* แล้วดักข้อมูล
 
 **ระดับการควบคุม (จากพื้นฐานถึงสูง)**
 1. ปิดพอร์ตที่ไม่ใช้ + parking VLAN (Level 32)
-2. **Port Security** — จำกัดจำนวน/รายการ MAC
-3. DHCP snooping, Dynamic ARP Inspection (Level 63)
-4. **802.1X / NAC** — ยืนยันตัวตนผู้ใช้/อุปกรณ์ก่อนเข้าเครือข่าย (Level 66, ดีที่สุด)
+2. **Port Security** *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)* — จำกัดจำนวน/รายการ MAC
+3. DHCP snooping *(ป้องกัน DHCP server ปลอมบน switch)*, Dynamic ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* Inspection (Level 63)
+4. **802.1X *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))* / NAC** *(Network Access Control: ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้)* — ยืนยันตัวตนผู้ใช้/อุปกรณ์ก่อนเข้าเครือข่าย (Level 66, ดีที่สุด)
 
 ---
 
 ## 2. Port Security
 
-กำหนดว่าพอร์ตหนึ่ง **ยอมรับได้กี่ MAC และ MAC ใดบ้าง**
+กำหนดว่าพอร์ตหนึ่ง **ยอมรับได้กี่ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* และ MAC ใดบ้าง**
 
 ```
 interface GigabitEthernet1/0/5
@@ -109,7 +143,7 @@ show errdisable recovery
 
 ## 5. Private VLAN (PVLAN)
 
-แยกเครื่อง **ภายใน VLAN/subnet เดียวกัน** ไม่ให้คุยกันเอง แต่ยังออก gateway ได้
+แยกเครื่อง **ภายใน VLAN/subnet เดียวกัน** ไม่ให้คุยกันเอง แต่ยังออก gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* ได้
 
 | ประเภทพอร์ต | คุยกับใครได้ |
 |---|---|
@@ -125,15 +159,15 @@ show errdisable recovery
  isolated  isolated    community "WEB"
  (A กับ B คุยกันไม่ได้)  (Web1 กับ Web2 คุยกันได้)
 ```
-**ใช้ที่:** Wi-Fi/LAN แขกในโรงแรม หอพัก, DMZ ที่ server ไม่ควรคุยกันเอง, ผู้ให้บริการ hosting — ประหยัด subnet (ไม่ต้องแบ่ง VLAN ให้ทุกลูกค้า)
+**ใช้ที่:** Wi-Fi/LAN แขกในโรงแรม หอพัก, DMZ *(Demilitarized Zone: โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง)* ที่ server ไม่ควรคุยกันเอง, ผู้ให้บริการ hosting — ประหยัด subnet (ไม่ต้องแบ่ง VLAN ให้ทุกลูกค้า)
 
-**ทางเลือกที่ง่ายกว่า:** `switchport protected` (Protected Port) — พอร์ตที่เป็น protected คุยกันเองไม่ได้ภายใน switch เดียวกัน ส่วน Wi-Fi ใช้ **client isolation** บน AP
+**ทางเลือกที่ง่ายกว่า:** `switchport protected` (Protected Port) — พอร์ตที่เป็น protected คุยกันเองไม่ได้ภายใน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* เดียวกัน ส่วน Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* ใช้ **client isolation** บน AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)*
 
 ---
 
 ## 6. Storm Control
 
-จำกัดปริมาณ broadcast/multicast/unknown unicast ที่เข้าพอร์ต — ลดความเสียหายจาก loop หรือเครื่องที่ติดมัลแวร์ส่ง broadcast รัว ๆ
+จำกัดปริมาณ broadcast/multicast/unknown unicast *(การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง)* ที่เข้าพอร์ต — ลดความเสียหายจาก loop หรือเครื่องที่ติดมัลแวร์ส่ง broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)* รัว ๆ
 ```
 interface range Gi1/0/1-46
  storm-control broadcast level 1.00            ! ไม่เกิน 1% ของ bandwidth
@@ -174,7 +208,7 @@ errdisable recovery cause psecure-violation
 errdisable recovery cause bpduguard
 errdisable recovery interval 300
 ```
-> 🏢 ใช้ template นี้เป็น "มาตรฐาน" ของทุก switch และตรวจ compliance ด้วยสคริปต์/automation (Tier 9)
+> 🏢 ใช้ template นี้เป็น "มาตรฐาน" ของทุก switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* และตรวจ compliance ด้วยสคริปต์/automation (Tier 9)
 
 ---
 
@@ -216,12 +250,12 @@ Port security = ชั้นพื้นฐาน · องค์กรใหญ
 
 ## 11. แบบทดสอบ 10 ข้อ
 
-1. Port security ป้องกันปัญหาใดได้บ้าง (3 ข้อ)
+1. Port security *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)* ป้องกันปัญหาใดได้บ้าง (3 ข้อ)
 2. คำสั่งที่จำเป็นต้องมีเพื่อเปิด port security
 3. violation mode ใดทิ้ง traffic ส่ง log แต่ไม่ปิดพอร์ต
 4. ค่าเริ่มต้นของ violation mode คืออะไร
-5. sticky MAC ต่างจาก dynamic อย่างไร
-6. พอร์ตที่มี IP phone + PC ควรตั้ง maximum เท่าไร
+5. sticky MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ต่างจาก dynamic อย่างไร
+6. พอร์ตที่มี IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* phone + PC ควรตั้ง maximum เท่าไร
 7. คำสั่งกู้พอร์ต err-disabled ด้วยมือ และตั้งกู้อัตโนมัติสำหรับ port security
 8. ข้อจำกัดหลักของ port security
 9. Isolated port ใน PVLAN คุยกับใครได้บ้าง

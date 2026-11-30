@@ -2,13 +2,49 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่า trunk พาหลาย VLAN ข้าม switch ได้อย่างไร · อ่าน 802.1Q tag · ตั้ง trunk, allowed VLAN, native VLAN · รู้ความเสี่ยงของ DTP/VTP และ VLAN hopping · แก้ปัญหา trunk ได้
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **802.1Q** | — | มาตรฐานการติด tag VLAN บน trunk |
+| **DTP** | Dynamic Trunking Protocol | protocol ของ Cisco ตกลงเปิด trunk อัตโนมัติ (ควรปิด) |
+| **VTP** | VLAN Trunking Protocol | protocol ของ Cisco กระจายรายชื่อ VLAN |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Native VLAN** | — | VLAN ที่วิ่งบน trunk แบบไม่มี tag |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Router-on-a-stick** | — | router ขาเดียวทำ inter-VLAN routing ผ่าน trunk |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **SSID** | Service Set Identifier | ชื่อเครือข่าย Wi-Fi |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **IEEE** | — | องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **CoS** | Class of Service | ค่าความสำคัญใน VLAN tag (L2) |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **Metro Ethernet** | — | วงจร Ethernet ระดับเมืองจากผู้ให้บริการ |
+| **CDP** | Cisco Discovery Protocol | protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Ansible** | — | เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML |
+| **Hypervisor** | — | ซอฟต์แวร์ที่รันเครื่องเสมือนหลายเครื่องบนเครื่องจริง |
+| **Inter-VLAN routing** | — | การ route ข้าม VLAN |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ปัญหาที่ Trunk แก้
 
-มี switch 2 ตัว (ชั้น 1 และชั้น 2) และทั้งสองชั้นมีผู้ใช้ VLAN 10, 20, 30
+มี switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* 2 ตัว (ชั้น 1 และชั้น 2) และทั้งสองชั้นมีผู้ใช้ VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* 10, 20, 30
 - **ไม่มี trunk:** ต้องลากสาย 3 เส้น (เส้นละ VLAN) — เปลืองพอร์ตและสาย ขยายไม่ได้
-- **มี trunk:** สายเส้นเดียวพาได้ **หลาย VLAN** โดยแปะ **tag** บอกว่า frame นี้เป็นของ VLAN ไหน
+- **มี trunk:** สายเส้นเดียวพาได้ **หลาย VLAN** โดยแปะ **tag** บอกว่า frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* นี้เป็นของ VLAN ไหน
 
 ```
  ชั้น 1                                    ชั้น 2
@@ -17,13 +53,13 @@
        VLAN30 PCs ─┘  (802.1Q tag)  └─ VLAN30 PCs
 ```
 
-**Trunk ใช้ที่ไหน:** switch ↔ switch, switch ↔ router (router-on-a-stick), switch ↔ AP (หลาย SSID หลาย VLAN), switch ↔ server/hypervisor (VM หลาย VLAN), switch ↔ firewall
+**Trunk ใช้ที่ไหน:** switch ↔ switch, switch ↔ router (router-on-a-stick), switch ↔ AP (หลาย SSID *(Service Set Identifier: ชื่อเครือข่าย Wi-Fi)* หลาย VLAN), switch ↔ server/hypervisor (VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)* หลาย VLAN), switch ↔ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*
 
 ---
 
 ## 2. 802.1Q Tag
 
-มาตรฐาน **IEEE 802.1Q** แทรก tag **4 ไบต์** ระหว่าง Source MAC กับ EtherType
+มาตรฐาน **IEEE *(องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi)* 802.1Q** แทรก tag **4 ไบต์** ระหว่าง Source MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* กับ EtherType
 
 ```
  ปกติ:   | Dst MAC | Src MAC |            | EtherType | Payload | FCS |
@@ -42,19 +78,19 @@
 | **VLAN ID** | **12 บิต** | 0–4095 (ใช้ได้ 1–4094) |
 
 - Frame ใหญ่ขึ้น 4 ไบต์ (สูงสุด 1522) — อุปกรณ์รุ่นใหม่รองรับอยู่แล้ว
-- **Q-in-Q (802.1ad):** ซ้อน tag 2 ชั้น ใช้โดยผู้ให้บริการ Metro Ethernet
+- **Q-in-Q (802.1ad):** ซ้อน tag 2 ชั้น ใช้โดยผู้ให้บริการ Metro Ethernet *(วงจร Ethernet ระดับเมืองจากผู้ให้บริการ)*
 - ISL เป็นวิธีของ Cisco รุ่นเก่า **เลิกใช้แล้ว**
 
 ---
 
 ## 3. Native VLAN
 
-- บน trunk มี **VLAN เดียวที่ส่งแบบไม่มี tag** เรียกว่า **native VLAN** (ค่าเริ่มต้น = **VLAN 1**)
-- frame ที่ไม่มี tag เข้ามาทาง trunk จะถูกถือว่าเป็นของ native VLAN
+- บน trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* มี **VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* เดียวที่ส่งแบบไม่มี tag** เรียกว่า **native VLAN** (ค่าเริ่มต้น = **VLAN 1**)
+- frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ที่ไม่มี tag เข้ามาทาง trunk จะถูกถือว่าเป็นของ native VLAN
 - **native VLAN ต้องตรงกันทั้งสองฝั่ง** ไม่เช่นนั้น
   - traffic รั่วข้าม VLAN (untagged ของ VLAN หนึ่งไปโผล่อีก VLAN)
-  - CDP แจ้งเตือน `%CDP-4-NATIVE_VLAN_MISMATCH`
-  - STP อาจ block พอร์ต (PVID inconsistent)
+  - CDP *(Cisco Discovery Protocol: protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง)* แจ้งเตือน `%CDP-4-NATIVE_VLAN_MISMATCH`
+  - STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* อาจ block พอร์ต (PVID inconsistent)
 - **Best practice:** ตั้ง native VLAN เป็น **VLAN ที่ไม่ได้ใช้งาน** (เช่น 999) หรือสั่ง tag native VLAN ด้วย (`vlan dot1q tag native`) เพื่อป้องกัน VLAN hopping
 
 ---
@@ -95,13 +131,13 @@ Gi1/0/48    10,20,30,99,110                    ← VLAN ต้องถูกส
 Port        Vlans in spanning tree forwarding state and not pruned
 Gi1/0/48    10,20,30,99,110                    ← ส่งได้จริง (ไม่ถูก STP block)
 ```
-**VLAN จะวิ่งผ่าน trunk ได้ต้องครบ 3 อย่าง:** อยู่ใน allowed list · **ถูกสร้าง (active) บน switch ทั้งสองฝั่ง** · ไม่ถูก STP block
+**VLAN จะวิ่งผ่าน trunk ได้ต้องครบ 3 อย่าง:** อยู่ใน allowed list · **ถูกสร้าง (active) บน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ทั้งสองฝั่ง** · ไม่ถูก STP *(protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* block
 
 ---
 
 ## 5. DTP — Dynamic Trunking Protocol (Cisco)
 
-DTP ให้ switch **เจรจากันเองว่าจะเป็น trunk หรือ access**
+DTP ให้ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* **เจรจากันเองว่าจะเป็น trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* หรือ access**
 
 | ฝั่ง A \ ฝั่ง B | access | dynamic auto | dynamic desirable | trunk |
 |---|---|---|---|---|
@@ -121,7 +157,7 @@ DTP ให้ switch **เจรจากันเองว่าจะเป็
 
 ## 6. VTP — VLAN Trunking Protocol (Cisco)
 
-VTP ส่งรายการ VLAN จาก switch ตัวหนึ่งไปให้ตัวอื่นอัตโนมัติ
+VTP ส่งรายการ VLAN จาก switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ตัวหนึ่งไปให้ตัวอื่นอัตโนมัติ
 
 | Mode | พฤติกรรม |
 |---|---|
@@ -138,7 +174,7 @@ VTP ส่งรายการ VLAN จาก switch ตัวหนึ่ง�
 ## 7. VLAN Hopping — การโจมตีและการป้องกัน
 
 ### Switch Spoofing
-ผู้โจมตีเจรจา DTP ให้พอร์ตตัวเองเป็น trunk → **ป้องกัน:** ปิด DTP, `switchport mode access` ที่พอร์ตผู้ใช้
+ผู้โจมตีเจรจา DTP *(Dynamic Trunking Protocol: protocol ของ Cisco ตกลงเปิด trunk อัตโนมัติ (ควรปิด))* ให้พอร์ตตัวเองเป็น trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* → **ป้องกัน:** ปิด DTP, `switchport mode access` ที่พอร์ตผู้ใช้
 
 ### Double Tagging
 ```
@@ -146,16 +182,16 @@ VTP ส่งรายการ VLAN จาก switch ตัวหนึ่ง�
  SW1 ถอด tag นอก (VLAN 1 = native → ส่งแบบไม่มี tag) → ส่งผ่าน trunk เหลือ tag [VLAN 20]
  SW2 เห็น tag VLAN 20 → ส่งเข้า VLAN 20 ✅ ผู้โจมตีส่งข้อมูลข้าม VLAN ได้ (ทางเดียว)
 ```
-**ป้องกัน:** native VLAN เป็น VLAN ที่ไม่มีผู้ใช้ (เช่น 999), ไม่ให้ผู้ใช้อยู่ VLAN 1, หรือ `vlan dot1q tag native`
+**ป้องกัน:** native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)* เป็น VLAN ที่ไม่มีผู้ใช้ (เช่น 999), ไม่ให้ผู้ใช้อยู่ VLAN 1, หรือ `vlan dot1q tag native`
 
 ---
 
 ## 8. Trunk ไปยัง AP / Server / Firewall
 
-- **AP หลาย SSID:** แต่ละ SSID map กับ VLAN → พอร์ต switch เป็น trunk, native VLAN มักเป็น VLAN จัดการ AP (ตามคู่มือ vendor)
-- **Hypervisor (ESXi/Hyper-V/Proxmox):** พอร์ต trunk ไปยัง host, VM แต่ละตัวอยู่ใน port group/VLAN ของตัวเอง
+- **AP หลาย SSID *(ชื่อเครือข่าย Wi-Fi)*:** แต่ละ SSID map กับ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* → พอร์ต switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* เป็น trunk, native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)* มักเป็น VLAN จัดการ AP (ตามคู่มือ vendor)
+- **Hypervisor (ESXi/Hyper-V/Proxmox):** พอร์ต trunk ไปยัง host, VM *(เครื่องเสมือนที่รันบน hypervisor)* แต่ละตัวอยู่ใน port group/VLAN ของตัวเอง
 - **Linux server:** สร้าง VLAN subinterface (`eth0.20`) — Level 26
-- **Router-on-a-stick:** trunk ไป router ที่มี subinterface ต่อ VLAN — Level 34
+- **Router-on-a-stick *(router ขาเดียวทำ inter-VLAN routing ผ่าน trunk)*:** trunk ไป router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ที่มี subinterface ต่อ VLAN — Level 34
 
 ---
 
@@ -199,29 +235,29 @@ VLAN hopping: switch spoofing (ปิด DTP) · double tagging (native VLAN ไ
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. Trunk คืออะไร ใช้เชื่อมอุปกรณ์อะไรบ้าง
-2. 802.1Q tag มีขนาดเท่าไร field ใดเก็บ VLAN ID และกี่บิต
-3. Native VLAN คืออะไร ค่าเริ่มต้นคือ VLAN ใด
+1. Trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* คืออะไร ใช้เชื่อมอุปกรณ์อะไรบ้าง
+2. 802.1Q *(มาตรฐานการติด tag VLAN บน trunk)* tag มีขนาดเท่าไร field ใดเก็บ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ID และกี่บิต
+3. Native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)* คืออะไร ค่าเริ่มต้นคือ VLAN ใด
 4. ผลของ native VLAN mismatch
 5. ต้องการเพิ่ม VLAN 50 เข้า trunk ที่มี VLAN 10,20,30 อยู่ ใช้คำสั่งอะไร ถ้าพิมพ์ผิดจะเกิดอะไร
-6. VLAN 40 อยู่ใน allowed list แต่ยังใช้ข้าม switch ไม่ได้ สาเหตุที่เป็นไปได้ 2 ข้อ
+6. VLAN 40 อยู่ใน allowed list แต่ยังใช้ข้าม switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ไม่ได้ สาเหตุที่เป็นไปได้ 2 ข้อ
 7. dynamic auto ทั้งสองฝั่งจะเกิด trunk หรือไม่
-8. ทำไมควรปิด DTP
-9. ความเสี่ยงของ VTP คืออะไร
+8. ทำไมควรปิด DTP *(protocol ของ Cisco ตกลงเปิด trunk อัตโนมัติ (ควรปิด))*
+9. ความเสี่ยงของ VTP *(VLAN Trunking Protocol: protocol ของ Cisco กระจายรายชื่อ VLAN)* คืออะไร
 10. การโจมตี double tagging ทำงานอย่างไร ป้องกันอย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. ลิงก์ที่พาหลาย VLAN ในสายเดียวด้วย tag — switch↔switch, switch↔router, switch↔AP, switch↔server/hypervisor/firewall
+1. ลิงก์ที่พาหลาย VLAN ในสายเดียวด้วย tag — switch↔switch, switch↔router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*, switch↔AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)*, switch↔server/hypervisor/firewall
 2. 4 ไบต์; VLAN ID 12 บิต
 3. VLAN ที่ส่งบน trunk แบบไม่มี tag — ค่าเริ่มต้น VLAN 1
-4. Traffic untagged รั่วไปอีก VLAN, CDP เตือน, STP อาจ block พอร์ต
+4. Traffic untagged รั่วไปอีก VLAN, CDP *(protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง)* เตือน, STP *(protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* อาจ block พอร์ต
 5. `switchport trunk allowed vlan add 50` — ถ้าลืม `add` จะเหลือแค่ VLAN 50 และ VLAN อื่นหลุดทั้งหมด
 6. VLAN 40 ยังไม่ถูกสร้างบน switch ฝั่งใดฝั่งหนึ่ง หรือถูก STP block
 7. ไม่ — เป็น access
 8. ป้องกันผู้โจมตีเจรจาให้พอร์ตเป็น trunk (switch spoofing) และทำให้สถานะพอร์ตคาดเดาได้
 9. Switch ที่มี revision สูงกว่าเขียนทับ/ลบ VLAN database ของทั้งโดเมน
-10. ผู้โจมตีใน native VLAN ส่ง frame 2 tag switch แรกถอด tag นอก (native) แล้วส่ง tag ในข้าม trunk ไปเข้า VLAN เป้าหมาย — ป้องกันด้วย native VLAN ที่ไม่มีผู้ใช้, ไม่ใช้ VLAN 1, tag native VLAN
+10. ผู้โจมตีใน native VLAN ส่ง frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* 2 tag switch แรกถอด tag นอก (native) แล้วส่ง tag ในข้าม trunk ไปเข้า VLAN เป้าหมาย — ป้องกันด้วย native VLAN ที่ไม่มีผู้ใช้, ไม่ใช้ VLAN 1, tag native VLAN
 </details>
 
 ---

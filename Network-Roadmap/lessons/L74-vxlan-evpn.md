@@ -2,18 +2,82 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าทำไมต้องมี overlay · โครงสร้าง VXLAN header และ MTU · VTEP/VNI · ปัญหา flood-and-learn · EVPN คือ control plane บน BGP · route type 2/3/5 · L2VNI vs L3VNI (symmetric IRB) · distributed anycast gateway · ARP suppression · EVPN multihoming · config ตัวอย่างบน NX-OS · การ troubleshoot
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **VXLAN** | Virtual Extensible LAN | การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3 |
+| **EVPN** | Ethernet VPN | ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN |
+| **Overlay** | — | เครือข่ายเสมือนที่วางบนเครือข่ายจริง |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **Control plane** | — | ส่วนที่คิดและตัดสินใจ (routing protocol) |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Anycast** | — | IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **Underlay** | — | เครือข่ายจริงที่รองรับ overlay |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **VNI** | VXLAN Network Identifier | หมายเลขเครือข่ายใน VXLAN (คล้าย VLAN ID) |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **VTEP** | VXLAN Tunnel Endpoint | อุปกรณ์ห่อ/แกะ VXLAN |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Hypervisor** | — | ซอฟต์แวร์ที่รันเครื่องเสมือนหลายเครื่องบนเครื่องจริง |
+| **Loopback** | — | interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์ |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Data plane** | — | ส่วนที่ส่ง packet จริง |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Unicast** | — | การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Convergence** | — | เวลาที่ทุก router รู้เส้นทางใหม่ตรงกันหลังมีการเปลี่ยนแปลง |
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **L3VPN** | — | VPN ระดับ L3 บน MPLS ของผู้ให้บริการ |
+| **VRF** | Virtual Routing and Forwarding | routing table แยกหลายชุดบนอุปกรณ์เดียว |
+| **Default gateway** | — | ประตูออกนอกวง (มักเป็น IP ของ router) |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **MLAG** | Multi-chassis Link Aggregation | รวมลิงก์จากสอง switch ให้เครื่องเห็นเป็นลิงก์เดียว |
+| **LACP** | Link Aggregation Control Protocol | protocol มาตรฐานรวมลิงก์อัตโนมัติ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **eBGP** | — | BGP ระหว่างต่าง AS |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **SVI** | Switch Virtual Interface | interface L3 ของ VLAN บน switch (เช่น Vlan10) |
+| **Encapsulation** | — | การห่อข้อมูลด้วย header ของแต่ละ layer ก่อนส่ง |
+| **HSRP** | Hot Standby Router Protocol | gateway สำรองแบบ active/standby ของ Cisco |
+| **FHRP** | First Hop Redundancy Protocol | กลุ่ม protocol ทำ gateway สำรอง |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องมี Overlay
 
-จากบทที่ 73: fabric ใช้ **L3 underlay** (ไม่มี STP ใช้ ECMP ได้ทุกเส้น) — แต่หลายงานยังต้องการ **L2 ข้าม rack**
-- VM live migration (vMotion) ต้องใช้ IP เดิมหลังย้ายไป rack อื่น
-- cluster/แอปเก่าที่ต้องการอยู่ subnet เดียวกัน
+จากบทที่ 73: fabric ใช้ **L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* underlay** (ไม่มี STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* ใช้ ECMP *(Equal-Cost Multi-Path: ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน)* ได้ทุกเส้น) — แต่หลายงานยังต้องการ **L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* ข้าม rack**
+- VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)* live migration (vMotion) ต้องใช้ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เดิมหลังย้ายไป rack อื่น
+- cluster/แอปเก่าที่ต้องการอยู่ subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* เดียวกัน
 - multi-tenant: ลูกค้า/แผนกหลายรายใช้ IP ซ้อนกันได้
 
-ข้อจำกัดของ VLAN: มีแค่ **4,094 ID** และต้องขยาย L2 (STP) ไปทั่ว DC
+ข้อจำกัดของ VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*: มีแค่ **4,094 ID** และต้องขยาย L2 (STP) ไปทั่ว DC
 
-**Overlay** = สร้างเครือข่ายเสมือนวางทับบน underlay โดย **ห่อ (encapsulate)** frame L2 ไว้ใน packet UDP/IP
+**Overlay** = สร้างเครือข่ายเสมือนวางทับบน underlay โดย **ห่อ (encapsulate)** frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* L2 ไว้ใน packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* UDP/IP
 ```
    Overlay:   VM-A (10.1.1.10) ◄──── L2 segment เดียวกัน ────► VM-B (10.1.1.20)
                     │                                              │
@@ -44,7 +108,7 @@
 
 ### VTEP (VXLAN Tunnel Endpoint)
 อุปกรณ์ที่ห่อ/แกะ VXLAN — ปกติคือ **leaf switch** (hardware VTEP) หรือ hypervisor (software VTEP เช่น NSX, OVS)
-- ใช้ **loopback** เป็น source IP (`interface nve1 source-interface loopback1`)
+- ใช้ **loopback** *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* เป็น source IP (`interface nve1 source-interface loopback1`)
 
 ### MTU — จุดที่ทำให้ระบบล่มบ่อยที่สุด
 ```
@@ -57,18 +121,18 @@
 
 ## 3. ปัญหาของ VXLAN แบบ Flood-and-Learn
 
-VXLAN ดั้งเดิม (ไม่มี control plane):
-- VTEP ต้องรู้ว่า MAC ปลายทางอยู่หลัง VTEP ไหน → **เรียนรู้จาก data plane** เหมือน switch
-- BUM traffic (Broadcast, Unknown unicast, Multicast เช่น ARP) ต้อง **flood** ไปทุก VTEP ผ่าน **multicast ใน underlay** หรือ **ingress replication** (static list ของ VTEP)
-- ❌ flood มาก, scale ไม่ดี, ต้องตั้ง multicast ใน underlay, ตั้ง peer ด้วยมือ, ไม่มี routing ระหว่าง VNI ที่ดี
+VXLAN ดั้งเดิม (ไม่มี control plane *(ส่วนที่คิดและตัดสินใจ (routing protocol))*):
+- VTEP *(VXLAN Tunnel Endpoint: อุปกรณ์ห่อ/แกะ VXLAN)* ต้องรู้ว่า MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ปลายทางอยู่หลัง VTEP ไหน → **เรียนรู้จาก data plane** *(ส่วนที่ส่ง packet จริง)* เหมือน switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*
+- BUM traffic (Broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)*, Unknown unicast *(การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง)*, Multicast *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)* เช่น ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)*) ต้อง **flood** ไปทุก VTEP ผ่าน **multicast ใน underlay** *(เครือข่ายจริงที่รองรับ overlay)* หรือ **ingress replication** (static list ของ VTEP)
+- ❌ flood มาก, scale ไม่ดี, ต้องตั้ง multicast ใน underlay, ตั้ง peer ด้วยมือ, ไม่มี routing ระหว่าง VNI *(VXLAN Network Identifier: หมายเลขเครือข่ายใน VXLAN (คล้าย VLAN ID))* ที่ดี
 
-→ จึงต้องมี **control plane = EVPN**
+→ จึงต้องมี **control plane = EVPN** *(Ethernet VPN: ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)*
 
 ---
 
 ## 4. EVPN (Ethernet VPN — RFC 7432, 8365)
 
-**EVPN = ใช้ BGP (address family `l2vpn evpn`) แจ้งข้อมูล MAC/IP ระหว่าง VTEP** แทนการ flood เพื่อเรียนรู้
+**EVPN = ใช้ BGP (address family `l2vpn evpn`) แจ้งข้อมูล MAC/IP ระหว่าง VTEP** *(อุปกรณ์ห่อ/แกะ VXLAN)* แทนการ flood เพื่อเรียนรู้
 ```
  Leaf1 เรียนรู้ VM-A (MAC aa:aa, IP 10.1.1.10) จาก port ของตัวเอง
    → ประกาศผ่าน BGP EVPN: "MAC aa:aa / IP 10.1.1.10 อยู่ที่ VTEP 10.0.0.11, VNI 10010"
@@ -86,7 +150,7 @@ VXLAN ดั้งเดิม (ไม่มี control plane):
 | **5** ⭐ | **IP Prefix** | ประกาศ subnet/route (เช่น default route จาก border leaf, route ภายนอก) |
 
 ### การแยก tenant: RD และ RT (เหมือน MPLS L3VPN — Level 97)
-- **RD (Route Distinguisher)** ทำให้ route ซ้ำกันของ VRF ต่างกันแยกกันได้
+- **RD (Route Distinguisher)** ทำให้ route ซ้ำกันของ VRF *(Virtual Routing and Forwarding: routing table แยกหลายชุดบนอุปกรณ์เดียว)* ต่างกันแยกกันได้
 - **RT (Route Target)** import/export ควบคุมว่า route ไปเข้า VNI/VRF ไหน (มักตั้ง `auto`)
 
 ### Underlay + Overlay ของ BGP
@@ -120,20 +184,20 @@ VXLAN ดั้งเดิม (ไม่มี control plane):
 
 ## 6. Distributed Anycast Gateway
 
-**ทุก leaf เป็น default gateway ของทุก subnet ด้วย IP และ MAC เดียวกัน**
+**ทุก leaf เป็น default gateway *(ประตูออกนอกวง (มักเป็น IP ของ router))* ของทุก subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* ด้วย IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* และ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* เดียวกัน**
 ```
  VLAN 10 gateway = 10.1.1.1, MAC 0000.2222.3333 บน Leaf1, Leaf2, ... Leaf N
  VM ย้ายจาก Leaf1 ไป Leaf5 → gateway ยังเป็น IP/MAC เดิม (อยู่บน leaf ใหม่ทันที)
 ```
-- ✅ routing เกิดที่ leaf แรก (first hop) → ไม่ต้องอ้อมไปหา gateway ตัวเดียว (ไม่มี hair-pinning)
+- ✅ routing เกิดที่ leaf แรก (first hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)*) → ไม่ต้องอ้อมไปหา gateway ตัวเดียว (ไม่มี hair-pinning)
 - ✅ ไม่ต้องใช้ HSRP/VRRP
-- ✅ VM mobility ไม่สะดุด
+- ✅ VM *(เครื่องเสมือนที่รันบน hypervisor)* mobility ไม่สะดุด
 
 ---
 
 ## 7. ARP Suppression
 
-leaf รู้ MAC/IP ของ host ทั้งหมดจาก EVPN Type-2 → **ตอบ ARP แทน** ได้เลยโดยไม่ต้อง flood ARP ไปทั่ว fabric → ลด BUM traffic มาก
+leaf รู้ MAC/IP ของ host ทั้งหมดจาก EVPN *(ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)* Type-2 → **ตอบ ARP แทน** ได้เลยโดยไม่ต้อง flood ARP ไปทั่ว fabric → ลด BUM traffic มาก
 
 ---
 
@@ -147,7 +211,7 @@ server ต่อกับ 2 leaf:
 | มาตรฐาน | proprietary ต่อผู้ผลิต | มาตรฐานเปิด |
 | ขยาย | 2 ตัว | 2 ตัวขึ้นไป (ส่วนใหญ่ใช้ 2) |
 
-- server เห็นเป็น LACP bond ปกติทั้งสองแบบ
+- server เห็นเป็น LACP *(Link Aggregation Control Protocol: protocol มาตรฐานรวมลิงก์อัตโนมัติ)* bond ปกติทั้งสองแบบ
 - ESI (Ethernet Segment Identifier) 10 bytes ระบุลิงก์กลุ่มเดียวกัน
 
 ---
@@ -211,9 +275,9 @@ evpn
 
 ## 10. Border Leaf และการออกนอก Fabric
 
-- border leaf รับ route ภายนอก (จาก firewall/WAN router ผ่าน eBGP ใน VRF) แล้วประกาศเข้า fabric เป็น **Type-5** (เช่น default route)
-- traffic ระหว่าง VRF (PROD ↔ DMZ) มักบังคับ **ผ่าน firewall** ที่ border/service leaf (inter-VRF ผ่าน firewall)
-- **DCI (Data Center Interconnect):** EVPN multi-site (border gateway) ต่อ 2 DC — ระวัง: การขยาย L2 ข้าม DC เพิ่มความเสี่ยงให้ failure ลามข้าม site
+- border leaf รับ route ภายนอก (จาก firewall/WAN router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ผ่าน eBGP *(BGP ระหว่างต่าง AS)* ใน VRF *(routing table แยกหลายชุดบนอุปกรณ์เดียว)*) แล้วประกาศเข้า fabric เป็น **Type-5** (เช่น default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)*)
+- traffic ระหว่าง VRF (PROD ↔ DMZ *(Demilitarized Zone: โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง)*) มักบังคับ **ผ่าน firewall** *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ที่ border/service leaf (inter-VRF ผ่าน firewall)
+- **DCI (Data Center Interconnect):** EVPN *(ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)* multi-site (border gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*) ต่อ 2 DC — ระวัง: การขยาย L2 *(ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* ข้าม DC เพิ่มความเสี่ยงให้ failure ลามข้าม site
 
 ---
 
@@ -268,29 +332,29 @@ show nve peers / nve vni / bgp l2vpn evpn / l2route evpn mac
 
 ## 14. แบบทดสอบ 10 ข้อ
 
-1. ทำไม DC ที่ใช้ L3 underlay ยังต้องการ overlay
-2. VNI มีกี่บิต รองรับกี่ segment เทียบกับ VLAN
-3. ทำไม VXLAN ใช้ UDP source port เป็น hash ของ inner flow
-4. ถ้า underlay MTU = 1500 จะเกิดอาการอะไร
+1. ทำไม DC ที่ใช้ L3 *(ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* underlay *(เครือข่ายจริงที่รองรับ overlay)* ยังต้องการ overlay *(เครือข่ายเสมือนที่วางบนเครือข่ายจริง)*
+2. VNI *(หมายเลขเครือข่ายใน VXLAN (คล้าย VLAN ID))* มีกี่บิต รองรับกี่ segment เทียบกับ VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*
+3. ทำไม VXLAN *(Virtual Extensible LAN: การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3)* ใช้ UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* source port เป็น hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ของ inner flow
+4. ถ้า underlay MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* = 1500 จะเกิดอาการอะไร
 5. VXLAN แบบ flood-and-learn มีปัญหาอะไร
-6. EVPN route type 2, 3, 5 ใช้ทำอะไร
+6. EVPN *(ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)* route type 2, 3, 5 ใช้ทำอะไร
 7. L2VNI กับ L3VNI ต่างกันอย่างไร
-8. Distributed anycast gateway คืออะไร มีข้อดีอะไร
-9. ARP suppression ทำงานอย่างไร
+8. Distributed anycast *(IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด)* gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* คืออะไร มีข้อดีอะไร
+9. ARP *(หา MAC address จาก IP ในวงเดียวกัน)* suppression ทำงานอย่างไร
 10. `show nve peers` ไม่เห็น peer ควรตรวจอะไรบ้าง
 
 <details><summary><b>เฉลย</b></summary>
 
-1. งานบางอย่างต้องการ L2 ข้าม rack (VM mobility ใช้ IP เดิม, cluster) และต้องการ multi-tenant โดยไม่ขยาย STP
+1. งานบางอย่างต้องการ L2 *(ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* ข้าม rack (VM *(เครื่องเสมือนที่รันบน hypervisor)* mobility ใช้ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เดิม, cluster) และต้องการ multi-tenant โดยไม่ขยาย STP *(protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)*
 2. 24 บิต ~16 ล้าน segment เทียบกับ VLAN 4,094
-3. เพื่อให้ ECMP ของ underlay ที่ hash จาก outer header กระจาย flow ต่าง ๆ ไปหลายเส้นทาง
-4. Packet ขนาดเต็มที่ห่อแล้วเกิน MTU ถูกทิ้ง — ping เล็กผ่าน แต่แอป/โอนไฟล์ค้าง
-5. ต้อง flood BUM ไปทุก VTEP (multicast/ingress replication ตั้งด้วยมือ) เรียนรู้ MAC จาก data plane, scale ไม่ดี
-6. Type 2 ประกาศ MAC/IP ของ host; Type 3 ประกาศ VTEP ที่สนใจ VNI (flood list); Type 5 ประกาศ IP prefix (เช่น default route)
-7. L2VNI แทน VLAN/subnet สำหรับ bridging; L3VNI แทน VRF สำหรับ routing ระหว่าง subnet (symmetric IRB)
-8. ทุก leaf เป็น gateway ด้วย IP/MAC เดียวกัน — route ที่ first hop ไม่ต้อง hair-pin, ไม่ต้องใช้ FHRP, VM ย้ายได้ไม่สะดุด
+3. เพื่อให้ ECMP *(ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน)* ของ underlay ที่ hash จาก outer header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* กระจาย flow ต่าง ๆ ไปหลายเส้นทาง
+4. Packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ขนาดเต็มที่ห่อแล้วเกิน MTU ถูกทิ้ง — ping เล็กผ่าน แต่แอป/โอนไฟล์ค้าง
+5. ต้อง flood BUM ไปทุก VTEP (multicast/ingress replication ตั้งด้วยมือ) เรียนรู้ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* จาก data plane *(ส่วนที่ส่ง packet จริง)*, scale ไม่ดี
+6. Type 2 ประกาศ MAC/IP ของ host; Type 3 ประกาศ VTEP ที่สนใจ VNI (flood list); Type 5 ประกาศ IP prefix (เช่น default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)*)
+7. L2VNI แทน VLAN/subnet สำหรับ bridging; L3VNI แทน VRF *(routing table แยกหลายชุดบนอุปกรณ์เดียว)* สำหรับ routing ระหว่าง subnet (symmetric IRB)
+8. ทุก leaf เป็น gateway ด้วย IP/MAC เดียวกัน — route ที่ first hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* ไม่ต้อง hair-pin, ไม่ต้องใช้ FHRP *(First Hop Redundancy Protocol: กลุ่ม protocol ทำ gateway สำรอง)*, VM ย้ายได้ไม่สะดุด
 9. Leaf รู้ MAC/IP ของ host จาก EVPN Type-2 จึงตอบ ARP แทนโดยไม่ flood
-10. Underlay เห็น loopback ของ VTEP อื่นหรือไม่ (ping จาก loopback), BGP EVPN session, send-community extended, source-interface ของ NVE, host-reachability bgp
+10. Underlay เห็น loopback *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* ของ VTEP อื่นหรือไม่ (ping จาก loopback), BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* EVPN session, send-community extended, source-interface ของ NVE, host-reachability bgp
 </details>
 
 ---

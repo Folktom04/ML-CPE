@@ -2,6 +2,46 @@
 
 > อ่านจบแล้วจะ: รู้ว่าต้องเก็บ log อะไรบ้างและเก็บนานเท่าไร · เข้าใจสถาปัตยกรรม SIEM (collect → parse → normalize → enrich → correlate → alert) · เขียน use case และ correlation rule · ตรวจจับ brute force, impossible travel, DNS tunneling, beaconing · คำนวณ EPS/storage · ใช้ threat intelligence
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **TACACS+** | — | protocol ยืนยันตัวตนผู้ดูแลอุปกรณ์และบันทึกคำสั่ง |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **EDR** | Endpoint Detection and Response | ระบบตรวจจับภัยบนเครื่องผู้ใช้/server |
+| **C2** | Command and Control | เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ |
+| **Phishing** | — | การหลอกให้กรอกข้อมูล/คลิกลิงก์อันตราย |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **URL** | Uniform Resource Locator | ที่อยู่ของหน้าเว็บ/ทรัพยากร |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **NDR** | Network Detection and Response | ระบบตรวจจับภัยจาก traffic เครือข่าย |
+| **Payload** | — | ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header) |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **Jitter** | — | ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก |
+| **XML** | Extensible Markup Language | รูปแบบข้อมูลแบบมีแท็ก |
+| **Playbook** | — | ไฟล์ขั้นตอนการทำงานของ Ansible |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **PDPA** | — | พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย |
+| **SOC** | Security Operations Center | ทีม/ศูนย์เฝ้าระวังความปลอดภัย |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องรวบรวม Log
@@ -84,7 +124,7 @@
 | **Break-glass account used** | มีการ login ด้วยบัญชีฉุกเฉิน | network devices |
 | **Log source หยุดส่ง** | แหล่ง log สำคัญเงียบเกิน X นาที | ทุกแหล่ง (ผู้โจมตีมักปิด log) |
 
-**ตัวอย่าง rule (แนวคิด — ภาษาแต่ละ SIEM ต่างกัน)**
+**ตัวอย่าง rule (แนวคิด — ภาษาแต่ละ SIEM *(Security Information and Event Management: ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)* ต่างกัน)**
 ```
 // KQL (Microsoft Sentinel) — VPN brute force ตามด้วยสำเร็จ
 let failures = VPNLogs | where Result == "Failure" | summarize Fail=count() by SrcIP, bin(TimeGenerated, 10m) | where Fail >= 20;
@@ -126,10 +166,10 @@ VPNLogs | where Result == "Success" | join kind=inner failures on SrcIP
 
 ## 7. Threat Intelligence
 
-- **IoC (Indicators of Compromise):** IP, domain, URL, file hash ที่ทราบว่าอันตราย
+- **IoC (Indicators of Compromise):** IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*, domain, URL *(Uniform Resource Locator: ที่อยู่ของหน้าเว็บ/ทรัพยากร)*, file hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ที่ทราบว่าอันตราย
 - แหล่ง: abuse.ch (URLhaus, ThreatFox, Feodo Tracker), AlienVault OTX, MISP communities, vendor feed (ThaiCERT/TB-CERT สำหรับไทย)
 - มาตรฐาน: **STIX** (รูปแบบข้อมูล), **TAXII** (การแลกเปลี่ยน)
-- ใช้: enrich log, ตรวจ match, block อัตโนมัติ (firewall EDL/threat feed)
+- ใช้: enrich log, ตรวจ match, block อัตโนมัติ (firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* EDL/threat feed)
 - ⚠️ IoC หมดอายุเร็ว (IP เปลี่ยนเจ้าของ) — ใช้ feed ที่มีการอัปเดตและระบุอายุ
 
 ---
@@ -137,9 +177,9 @@ VPNLogs | where Result == "Success" | join kind=inner failures on SrcIP
 ## 8. คุณภาพของ Log (มักถูกมองข้าม)
 
 - **เวลาถูกต้องทุกแหล่ง (NTP)** และ timezone ชัดเจน (Level 55)
-- **ระบุตัวตนได้:** hostname/IP ต้นทางคงที่ (loopback/management IP)
+- **ระบุตัวตนได้:** hostname/IP ต้นทางคงที่ (loopback/management IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*)
 - **ครบ:** ตรวจว่าทุก log source ส่งมาจริง (dashboard "log source health" + alert เมื่อเงียบ)
-- **ป้องกันการแก้ไข:** สิทธิ์เข้าถึง SIEM จำกัด, เก็บแบบ immutable/WORM สำหรับหลักฐาน
+- **ป้องกันการแก้ไข:** สิทธิ์เข้าถึง SIEM *(ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)* จำกัด, เก็บแบบ immutable/WORM สำหรับหลักฐาน
 - **ความเป็นส่วนตัว (PDPA):** log มีข้อมูลส่วนบุคคล — กำหนดสิทธิ์, retention, วัตถุประสงค์
 
 ---
@@ -147,7 +187,7 @@ VPNLogs | where Result == "Success" | join kind=inner failures on SrcIP
 ## 9. SOC และ SOAR (ภาพรวม)
 
 - **SOC (Security Operations Center):** ทีมเฝ้าระวัง 24x7 — Tier 1 (triage), Tier 2 (investigate), Tier 3 (hunting/IR) — องค์กรที่ไม่มีทีมเองใช้ **MDR/MSSP**
-- **SOAR (Security Orchestration, Automation and Response):** ทำงานซ้ำอัตโนมัติ เช่น alert → enrich IP → ถ้าอันตรายให้ block ที่ firewall + isolate เครื่องด้วย EDR + เปิด ticket
+- **SOAR (Security Orchestration, Automation and Response):** ทำงานซ้ำอัตโนมัติ เช่น alert → enrich IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* → ถ้าอันตรายให้ block ที่ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* + isolate เครื่องด้วย EDR *(Endpoint Detection and Response: ระบบตรวจจับภัยบนเครื่องผู้ใช้/server)* + เปิด ticket
 (รายละเอียด SI-Track L53–54)
 
 ---
@@ -184,12 +224,12 @@ SOC (Tier 1-3) / MDR · SOAR = อัตโนมัติ
 ## 12. แบบทดสอบ 10 ข้อ
 
 1. เหตุผลในการรวบรวม log 4 ข้อ
-2. log ของแหล่งใดจำเป็นเพื่อระบุว่า IP ภายในหนึ่ง ณ เวลาหนึ่งคือเครื่องของใคร
-3. เรียงขั้นตอน pipeline ของ SIEM
+2. log ของแหล่งใดจำเป็นเพื่อระบุว่า IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ภายในหนึ่ง ณ เวลาหนึ่งคือเครื่องของใคร
+3. เรียงขั้นตอน pipeline ของ SIEM *(ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)*
 4. Normalize log มีประโยชน์อย่างไร
 5. Password spraying ต่างจาก brute force อย่างไร และตรวจจับอย่างไร
 6. Impossible travel คืออะไร ต้องใช้ข้อมูลอะไรเพิ่ม
-7. ลักษณะของ beaconing และ DNS tunneling ที่ใช้ตรวจจับ
+7. ลักษณะของ beaconing และ DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* tunneling ที่ใช้ตรวจจับ
 8. ระบบมี 3,000 EPS ขนาดเฉลี่ย 400 byte ต่อ event จะได้ข้อมูลประมาณกี่ GB ต่อวัน
 9. ทำไมต้องมี alert เมื่อ log source หยุดส่ง
 10. STIX และ TAXII คืออะไร
@@ -197,7 +237,7 @@ SOC (Tier 1-3) / MDR · SOAR = อัตโนมัติ
 <details><summary><b>เฉลย</b></summary>
 
 1. ตรวจจับภัย, สืบสวนเหตุการณ์, แก้ปัญหา, compliance/กฎหมาย (และ audit)
-2. DHCP log (IP ↔ MAC ↔ hostname) ร่วมกับ AD/NAC/VPN log
+2. DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* log (IP ↔ MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* ↔ hostname) ร่วมกับ AD/NAC/VPN log
 3. Collect → Parse → Normalize → Enrich → Store → Correlate → Alert/Case/Investigate
 4. ทำให้ log จากต่างยี่ห้อใช้ชื่อ field เดียวกัน จึงค้นหาและ correlate ข้ามแหล่งได้
 5. Brute force ลองหลายรหัสกับบัญชีเดียว; password spraying ลองรหัสยอดนิยมไม่กี่ตัวกับหลายบัญชี — ตรวจจาก IP เดียวที่ล้มเหลวกับบัญชีจำนวนมาก

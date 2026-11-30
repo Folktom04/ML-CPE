@@ -2,6 +2,42 @@
 
 > อ่านจบแล้วจะ: เข้าใจพื้นฐาน Linux ที่อยู่เบื้องหลัง container (network namespace, veth, bridge, iptables) · network driver ของ Docker (bridge, host, none, macvlan/ipvlan, overlay) · port publishing · DNS ระหว่าง container · Docker Compose network · ปัญหาที่พบบ่อยในองค์กร (ชน IP subnet, firewall bypass) · troubleshooting
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Container** | — | การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม) |
+| **Docker** | — | แพลตฟอร์มสร้างและรัน container |
+| **Overlay** | — | เครือข่ายเสมือนที่วางบนเครือข่ายจริง |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Hypervisor** | — | ซอฟต์แวร์ที่รันเครื่องเสมือนหลายเครื่องบนเครื่องจริง |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **vSwitch** | — | switch เสมือนภายใน hypervisor |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **VXLAN** | Virtual Extensible LAN | การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3 |
+| **Kubernetes** | — | ระบบจัดการ container จำนวนมากอัตโนมัติ |
+| **DNAT** | Destination NAT | แปลง IP ปลายทาง (เช่น เปิดบริการให้ภายนอก) |
+| **Reverse proxy** | — | ตัวกลางหน้า server รับ request จากภายนอกแทน server |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **SSL** | Secure Sockets Layer | ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว) |
+| **CA** | Certificate Authority | หน่วยงานออกใบรับรอง (certificate) |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Container ต่างจาก VM อย่างไร (ในมุม network)
@@ -37,7 +73,7 @@ sudo ip netns exec red ip link set veth-red up
 sudo ip addr add 172.30.0.1/24 dev br0     # host เป็น gateway
 sudo ip netns exec red ping 172.30.0.1
 ```
-**นี่คือสิ่งที่ Docker ทำให้อัตโนมัติ** + iptables NAT/forwarding
+**นี่คือสิ่งที่ Docker *(แพลตฟอร์มสร้างและรัน container)* ทำให้อัตโนมัติ** + iptables NAT/forwarding
 
 ```
  ┌──────────────── Docker host ─────────────────────────────┐
@@ -81,9 +117,9 @@ docker run -d -p 8080:80 nginx              # host:8080 → container:80 บน�
 docker run -d -p 127.0.0.1:8080:80 nginx    # เฉพาะ localhost (ปลอดภัยกว่า)
 docker run -d -p 10.0.5.20:443:443 app      # เฉพาะ IP นี้
 ```
-- Docker สร้าง **DNAT rule ใน iptables** (chain `DOCKER`) ให้อัตโนมัติ
+- Docker *(แพลตฟอร์มสร้างและรัน container)* สร้าง **DNAT *(Destination NAT: แปลง IP ปลายทาง (เช่น เปิดบริการให้ภายนอก))* rule ใน iptables** (chain `DOCKER`) ให้อัตโนมัติ
 - ⚠️ **กับดักด้าน security:** rule ของ Docker ถูกประมวลผล **ก่อน** rule ของ UFW/firewalld ทั่วไป → port ที่ publish **เปิดสู่ภายนอกแม้ UFW จะ deny**
-  - แก้: bind กับ `127.0.0.1` หรือ IP ภายใน, ใส่ rule ใน chain **`DOCKER-USER`**, ใช้ reverse proxy หน้า container, firewall ภายนอก host
+  - แก้: bind กับ `127.0.0.1` หรือ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ภายใน, ใส่ rule ใน chain **`DOCKER-USER`**, ใช้ reverse proxy *(ตัวกลางหน้า server รับ request จากภายนอกแทน server)* หน้า container *(การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม))*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ภายนอก host
 ```bash
 # อนุญาตเฉพาะ LAN ภายในเข้า port ที่ publish
 sudo iptables -I DOCKER-USER -i eth0 ! -s 10.0.0.0/8 -j DROP
@@ -118,7 +154,7 @@ networks:
 volumes:
   dbdata:
 ```
-หลักการ: **แบ่ง network ตาม tier** (เหมือน DMZ/app/db ในบทที่ 67), publish เฉพาะ port ของ proxy
+หลักการ: **แบ่ง network ตาม tier** (เหมือน DMZ/app/db ในบทที่ 67), publish เฉพาะ port ของ proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)*
 
 ---
 
@@ -133,19 +169,19 @@ Docker ใช้ **172.17.0.0/16** และ 172.18–31.x สำหรับ ne
   "default-address-pools": [ { "base": "10.201.0.0/16", "size": 24 } ]
 }
 ```
-→ ตกลง **IP plan สำหรับ container** กับทีม network ก่อน (Level 9/10)
+→ ตกลง **IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* plan สำหรับ container** *(การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม))* กับทีม network ก่อน (Level 9/10)
 
 ### ② MTU
 host อยู่หลัง VPN/overlay ที่ MTU < 1500 แต่ docker0 = 1500 → pull image/HTTPS ค้าง → ตั้ง `"mtu": 1400` ใน daemon.json (หรือต่อ network)
 
 ### ③ Proxy ขององค์กร
-Docker daemon pull image ผ่าน proxy ต้องตั้งใน systemd (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) และ SSL inspection ต้องติดตั้ง CA ขององค์กร
+Docker daemon pull image ผ่าน proxy ต้องตั้งใน systemd (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) และ SSL *(Secure Sockets Layer: ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection ต้องติดตั้ง CA *(Certificate Authority: หน่วยงานออกใบรับรอง (certificate))* ขององค์กร
 
 ### ④ DNS
 container ใช้ DNS ของ host (หรือ 127.0.0.11 ใน user-defined network) → ถ้า host ใช้ `127.0.0.53` (systemd-resolved) Docker จะใช้ fallback → ตั้ง `"dns": ["10.0.0.53"]` ให้ชี้ DNS ภายในองค์กร
 
 ### ⑤ IP ของ client ที่แอปเห็น
-ผ่าน port publish (userland proxy) แอปอาจเห็น IP ของ gateway แทน → ใช้ reverse proxy + X-Forwarded-For
+ผ่าน port publish (userland proxy) แอปอาจเห็น IP ของ gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* แทน → ใช้ reverse proxy *(ตัวกลางหน้า server รับ request จากภายนอกแทน server)* + X-Forwarded-For
 
 ---
 
@@ -177,7 +213,7 @@ sudo nsenter -t $(docker inspect -f '{{.State.Pid}}' web) -n ss -tlnp   # ดู
 
 - ใช้ **user-defined network แยกตาม tier**, `internal: true` สำหรับ backend
 - **อย่า publish port ฐานข้อมูล/admin** สู่ภายนอก
-- จำกัด egress (allowlist ออกอินเทอร์เน็ตผ่าน proxy)
+- จำกัด egress (allowlist ออกอินเทอร์เน็ตผ่าน proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)*)
 - หลีกเลี่ยง `--network host` และ `--privileged` เว้นแต่จำเป็น
 - ใช้ image ที่เชื่อถือได้และสแกนช่องโหว่ (Trivy/Grype)
 
@@ -212,12 +248,12 @@ Debug: netshoot --network container:<name> · nsenter · iptables -t nat -L
 ## 11. แบบทดสอบ 10 ข้อ
 
 1. Network namespace คืออะไร
-2. veth pair ทำหน้าที่อะไรใน container networking
+2. veth pair ทำหน้าที่อะไรใน container *(การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม))* networking
 3. ทำไมควรใช้ user-defined bridge แทน default bridge
 4. `-p 127.0.0.1:8080:80` ต่างจาก `-p 8080:80` อย่างไร
-5. ทำไม port ที่ publish ด้วย Docker ยังเข้าได้แม้ UFW deny และแก้อย่างไร
+5. ทำไม port ที่ publish ด้วย Docker *(แพลตฟอร์มสร้างและรัน container)* ยังเข้าได้แม้ UFW deny และแก้อย่างไร
 6. macvlan เหมาะกับงานแบบใด มีข้อจำกัดอะไร
-7. หลังติดตั้ง Docker host เข้า VPN 172.18.0.0/16 ไม่ได้ เพราะอะไร แก้อย่างไร
+7. หลังติดตั้ง Docker host เข้า VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* 172.18.0.0/16 ไม่ได้ เพราะอะไร แก้อย่างไร
 8. ใน Compose ทำไม app เรียก database ด้วย `db` ได้
 9. `internal: true` ใน Compose network ทำอะไร
 10. Image ไม่มี ping/curl จะ debug network ของ container ได้อย่างไร
@@ -226,10 +262,10 @@ Debug: netshoot --network container:<name> · nsenter · iptables -t nat -L
 
 1. Network stack แยก (interface, route, iptables, port) สำหรับแต่ละ container
 2. เป็นสายเสมือนสองปลาย — ปลายหนึ่งอยู่ใน container อีกปลายต่อกับ bridge บน host
-3. มี DNS ตามชื่อ container และแยกกลุ่ม container ได้
-4. แบบแรก bind เฉพาะ localhost (เข้าจากภายนอกไม่ได้); แบบหลังเปิดทุก IP ของ host
-5. Docker ใส่ DNAT/forward rule ที่ประมวลผลก่อน UFW — แก้ด้วย DOCKER-USER chain, bind IP เฉพาะ, firewall ภายนอก/reverse proxy
-6. Container ต้องมี IP บน LAN จริง (legacy/IoT) — host คุยกับ container ตรงไม่ได้โดยค่าเริ่มต้น, switch ต้องรับหลาย MAC
+3. มี DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* ตามชื่อ container และแยกกลุ่ม container ได้
+4. แบบแรก bind เฉพาะ localhost (เข้าจากภายนอกไม่ได้); แบบหลังเปิดทุก IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ host
+5. Docker ใส่ DNAT/forward rule ที่ประมวลผลก่อน UFW — แก้ด้วย DOCKER-USER chain, bind IP เฉพาะ, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ภายนอก/reverse proxy *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)*
+6. Container ต้องมี IP บน LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)* จริง (legacy/IoT) — host คุยกับ container ตรงไม่ได้โดยค่าเริ่มต้น, switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ต้องรับหลาย MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)*
 7. Docker สร้าง bridge ใน 172.18.0.0/16 ทำให้ route ชน — เปลี่ยน bip/default-address-pools ใน daemon.json
 8. Compose สร้าง user-defined network และ DNS ภายในของ Docker แปลชื่อ service เป็น IP
 9. Network นั้นไม่มีทางออกภายนอก (container ในนั้นคุยกันเองได้เท่านั้น)

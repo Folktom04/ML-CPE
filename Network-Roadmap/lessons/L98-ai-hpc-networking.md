@@ -2,18 +2,63 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าทำไม AI training ต้องการเครือข่ายพิเศษ · ลักษณะ traffic (collective ops, all-reduce, elephant flows, synchronization, tail latency) · front-end vs back-end (scale-out) vs scale-up network · RDMA, InfiniBand, RoCEv2, Ultra Ethernet · lossless Ethernet (PFC, ECN, DCQCN) และความเสี่ยง · ปัญหา ECMP กับ low-entropy flows และทางแก้ · rail-optimized topology · 400G/800G optics · ทดลอง Soft-RoCE และ simulation
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **RDMA** | Remote Direct Memory Access | ส่งข้อมูลระหว่างหน่วยความจำของเครื่องโดยตรง ไม่ผ่าน CPU |
+| **PFC** | Priority Flow Control | การสั่งหยุดส่งชั่วคราวตามคลาส ทำ Ethernet ไม่ทิ้ง packet |
+| **ECN** | Explicit Congestion Notification | การแจ้งว่าเครือข่ายเริ่มแออัดโดยไม่ต้องทิ้ง packet |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **GPU** | Graphics Processing Unit | หน่วยประมวลผลกราฟิก ใช้เทรน AI |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Throughput** | — | ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที |
+| **Packet loss** | — | การที่ข้อมูลบางส่วนสูญหายระหว่างทาง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Microburst** | — | traffic พุ่งสั้น ๆ ระดับมิลลิวินาทีจน buffer ล้น |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Spine-Leaf** | — | โครงสร้าง data center ที่ leaf ทุกตัวต่อ spine ทุกตัว |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **RoCE** | — | RDMA ผ่าน Ethernet ใช้ใน cluster AI |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **DSCP** | Differentiated Services Code Point | ค่าใน IP header บอกระดับความสำคัญของ traffic |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **Payload** | — | ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header) |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **DAC** | Direct Attach Copper | สายทองแดงพร้อมหัว SFP ใช้ระยะสั้นในตู้ |
+| **Fiber** | — | สายใยแก้วนำแสง ส่งได้ไกลและเร็ว |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **gNMI** | — | protocol จัดการและดึง telemetry ผ่าน gRPC |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Python** | — | ภาษาโปรแกรมที่นิยมใช้ทำ network automation |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไม AI เปลี่ยนการออกแบบเครือข่าย DC
 
-การเทรนโมเดลขนาดใหญ่กระจายงานไปยัง **GPU หลายพัน–หลายหมื่นตัว** ที่ต้องแลกข้อมูลกันตลอดเวลา
+การเทรนโมเดลขนาดใหญ่กระจายงานไปยัง **GPU *(Graphics Processing Unit: หน่วยประมวลผลกราฟิก ใช้เทรน AI)* หลายพัน–หลายหมื่นตัว** ที่ต้องแลกข้อมูลกันตลอดเวลา
 ```
  รอบการเทรน (iteration):
    ① แต่ละ GPU คำนวณ (compute) กับข้อมูลส่วนของตัวเอง
    ② ทุก GPU แลก gradient กัน (communication: all-reduce) ← ใช้ network
    ③ ทุก GPU ต้อง "รอกัน" ให้ครบก่อนเริ่มรอบถัดไป (synchronization)
 ```
-**ผลกระทบ:** **GPU ที่ช้าที่สุด (หรือ packet ที่ช้าที่สุด) กำหนดความเร็วของทั้ง cluster** → GPU ราคาหลายแสนบาทต่อตัวนั่งรอเครือข่าย = เสียเงินมหาศาล
+**ผลกระทบ:** **GPU ที่ช้าที่สุด (หรือ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ที่ช้าที่สุด) กำหนดความเร็วของทั้ง cluster** → GPU ราคาหลายแสนบาทต่อตัวนั่งรอเครือข่าย = เสียเงินมหาศาล
 
 | เครือข่าย enterprise DC | AI/HPC back-end network |
 |---|---|
@@ -38,8 +83,8 @@ library (NVIDIA **NCCL**, AMD RCCL) ทำ **collective operations**:
 | Broadcast | ส่งจากตัวหนึ่งไปทุกตัว |
 
 **Ring/Tree all-reduce:** GPU ส่งต่อกันเป็นวง/ต้นไม้ — ทุกลิงก์ทำงานพร้อมกันเต็มความเร็ว, เป็นจังหวะ (bursty, synchronized)
-- **Incast:** หลายตัวส่งไปหาตัวเดียวพร้อมกัน → buffer ล้น (Level 90 microburst)
-- **Low entropy:** flow จำนวนน้อย (เช่น 8 flow ต่อ server) ที่ 5-tuple ใกล้เคียงกัน → ECMP hash กระจายได้ไม่ดี (ข้อ 6)
+- **Incast:** หลายตัวส่งไปหาตัวเดียวพร้อมกัน → buffer ล้น (Level 90 microburst *(traffic พุ่งสั้น ๆ ระดับมิลลิวินาทีจน buffer ล้น)*)
+- **Low entropy:** flow จำนวนน้อย (เช่น 8 flow ต่อ server) ที่ 5-tuple ใกล้เคียงกัน → ECMP *(Equal-Cost Multi-Path: ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน)* hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* กระจายได้ไม่ดี (ข้อ 6)
 
 ---
 
@@ -87,10 +132,10 @@ library (NVIDIA **NCCL**, AMD RCCL) ทำ **collective operations**:
 
 ## 5. Lossless Ethernet: PFC, ECN, DCQCN
 
-RoCE รับ packet loss ได้แย่มาก (go-back-N retransmission → throughput ตก) → ต้องป้องกันการทิ้ง packet จาก congestion
+RoCE *(RDMA ผ่าน Ethernet ใช้ใน cluster AI)* รับ packet loss *(การที่ข้อมูลบางส่วนสูญหายระหว่างทาง)* ได้แย่มาก (go-back-N retransmission → throughput *(ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที)* ตก) → ต้องป้องกันการทิ้ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* จาก congestion
 
 ### PFC — Priority Flow Control (802.1Qbb)
-switch ส่ง **pause frame เฉพาะ priority (class)** ไปยัง upstream เมื่อ buffer ของ queue นั้นใกล้เต็ม → upstream หยุดส่ง class นั้นชั่วคราว (class อื่นยังวิ่ง)
+switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ส่ง **pause frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* เฉพาะ priority (class)** ไปยัง upstream เมื่อ buffer ของ queue นั้นใกล้เต็ม → upstream หยุดส่ง class นั้นชั่วคราว (class อื่นยังวิ่ง)
 ```
  RoCE traffic → priority 3 (lossless queue) · traffic อื่น → priority 0 (lossy ปกติ)
  Buffer ของ queue 3 ถึง Xoff threshold → ส่ง PFC pause ไปยังพอร์ตต้นทาง → ถึง Xon → resume
@@ -114,10 +159,10 @@ switch ส่ง **pause frame เฉพาะ priority (class)** ไปยั�
  → ลดความเร็ว "ก่อน" buffer เต็ม จึงแทบไม่ต้องใช้ PFC
 ```
 ### การตั้งค่าที่ต้องตรงกัน end-to-end
-- **DSCP/priority mapping** ของ RoCE (เช่น DSCP 26 → priority 3) และ CNP (เช่น DSCP 48) **ตรงกันทุก switch และ NIC**
+- **DSCP/priority mapping** ของ RoCE (เช่น DSCP *(Differentiated Services Code Point: ค่าใน IP header บอกระดับความสำคัญของ traffic)* 26 → priority 3) และ CNP (เช่น DSCP 48) **ตรงกันทุก switch และ NIC** *(Network Interface Card: การ์ดเครือข่ายของเครื่อง)*
 - PFC เปิดเฉพาะ priority ของ RoCE, ECN threshold, buffer allocation (headroom ตามความยาวสาย/ความเร็ว)
-- MTU (มัก 4096+ สำหรับ RoCE payload / jumbo 9000 ที่ Ethernet)
-- ผู้ผลิตมี "AI/RoCE QoS profile" สำเร็จรูป (เช่น Arista, Cisco Nexus, NVIDIA Spectrum, Juniper) — ใช้เป็นจุดเริ่มต้นแล้วปรับตามการทดสอบ
+- MTU (มัก 4096+ สำหรับ RoCE payload *(ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header))* / jumbo 9000 ที่ Ethernet)
+- ผู้ผลิตมี "AI/RoCE QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)* profile" สำเร็จรูป (เช่น Arista, Cisco Nexus, NVIDIA Spectrum, Juniper) — ใช้เป็นจุดเริ่มต้นแล้วปรับตามการทดสอบ
 ```
 ! ตัวอย่างแนวคิด (syntax ต่างตามผู้ผลิต)
 qos map dscp 26 to traffic-class 3
@@ -132,7 +177,7 @@ random-detect ecn  (บน queue 3: minimum-threshold 150 KB, maximum-threshold 
 ## 6. Load Balancing: ปัญหา ECMP กับ AI Traffic
 
 ### ทำไม ECMP ปกติไม่เหมาะ
-- ECMP hash **ต่อ flow** (5-tuple) → flow ช้าง (หลาย GB) ไม่กี่ตัว + entropy ต่ำ → **หลาย flow ชนกันลงลิงก์เดียว** ขณะลิงก์อื่นว่าง
+- ECMP hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* **ต่อ flow** (5-tuple) → flow ช้าง (หลาย GB) ไม่กี่ตัว + entropy ต่ำ → **หลาย flow ชนกันลงลิงก์เดียว** ขณะลิงก์อื่นว่าง
 ```
  8 flow ขนาดเท่ากัน · 8 uplink · ถ้ากระจายสมบูรณ์ ลิงก์ละ 1 flow
  ความน่าจะเป็นที่ hash ไม่ชนกันเลย = 8!/8^8 ≈ 0.24%  → แทบทุกครั้งมีลิงก์ที่ได้ 2+ flow (ความเร็วลดครึ่ง)
@@ -160,9 +205,9 @@ random-detect ecn  (บน queue 3: minimum-threshold 150 KB, maximum-threshold 
  Rail 0 leaf ← NIC0 ของทุก server · Rail 1 leaf ← NIC1 ของทุก server · ... · Rail 7 leaf
                  \_____________________ spine ______________________/
 ```
-- GPU ลำดับเดียวกัน (เช่น GPU0) ของทุก server ต่อกับ **leaf เดียวกัน (rail)** → การสื่อสารระหว่าง GPU ลำดับเดียวกัน (ซึ่ง NCCL จัดให้บ่อยที่สุด) **อยู่ใน leaf เดียว 1 hop** ไม่ต้องผ่าน spine
+- GPU *(หน่วยประมวลผลกราฟิก ใช้เทรน AI)* ลำดับเดียวกัน (เช่น GPU0) ของทุก server ต่อกับ **leaf เดียวกัน (rail)** → การสื่อสารระหว่าง GPU ลำดับเดียวกัน (ซึ่ง NCCL จัดให้บ่อยที่สุด) **อยู่ใน leaf เดียว 1 hop** *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* ไม่ต้องผ่าน spine
 - traffic ข้าม rail ใช้ NVLink ภายใน server ก่อน (scale-up) แล้วค่อยออก rail
-- รวมกับ **non-blocking spine-leaf** (หรือ 3 ชั้นสำหรับหลายหมื่น GPU) — uplink = downlink (1:1)
+- รวมกับ **non-blocking spine-leaf** (หรือ 3 ชั้นสำหรับหลายหมื่น GPU) — uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* = downlink (1:1)
 
 ### ตัวอย่างการคำนวณย่อ: 256 GPU (32 server × 8 GPU), 400G ต่อ GPU
 ```
@@ -183,11 +228,11 @@ random-detect ecn  (บน queue 3: minimum-threshold 150 KB, maximum-threshold 
 
 ## 8. Operations และ Observability
 
-- **Telemetry ละเอียดสูง:** queue depth, PFC pause counters (ส่ง/รับต่อพอร์ต), ECN mark count, CNP, drops — ระดับวินาทีหรือต่ำกว่า (gNMI — Level 83)
-- **ดูที่ฝั่ง job:** JCT, bus bandwidth จาก **nccl-tests** (`all_reduce_perf`) → เทียบกับค่าที่ควรได้
+- **Telemetry *(การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง)* ละเอียดสูง:** queue depth, PFC *(Priority Flow Control: การสั่งหยุดส่งชั่วคราวตามคลาส ทำ Ethernet ไม่ทิ้ง packet)* pause counters (ส่ง/รับต่อพอร์ต), ECN *(Explicit Congestion Notification: การแจ้งว่าเครือข่ายเริ่มแออัดโดยไม่ต้องทิ้ง packet)* mark count, CNP, drops — ระดับวินาทีหรือต่ำกว่า (gNMI *(protocol จัดการและดึง telemetry ผ่าน gRPC)* — Level 83)
+- **ดูที่ฝั่ง job:** JCT, bus bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* จาก **nccl-tests** (`all_reduce_perf`) → เทียบกับค่าที่ควรได้
 - **Link flap/BER:** ลิงก์ 400/800G ที่ error เพียงเส้นเดียวทำให้ทั้ง job ช้า/ล้ม → ตรวจ FEC corrected/uncorrected counters, optic DOM
 - **Burn-in/validation** ก่อนส่งมอบ cluster: ทดสอบทุกลิงก์, all-reduce ทุก rail
-- Scheduler (Slurm/Kubernetes) ที่รู้ topology → วางงานให้ใช้ GPU ที่อยู่ใกล้กัน
+- Scheduler (Slurm/Kubernetes) ที่รู้ topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* → วางงานให้ใช้ GPU *(หน่วยประมวลผลกราฟิก ใช้เทรน AI)* ที่อยู่ใกล้กัน
 
 ---
 
@@ -258,25 +303,25 @@ Lab: Soft-RoCE rdma_rxe + ib_write_bw · simulate ECMP
 1. ทำไม AI training cluster ต้องการ fabric non-blocking
 2. All-reduce คืออะไร
 3. Scale-up กับ scale-out network ต่างกันอย่างไร
-4. RDMA ทำให้ latency ต่ำได้อย่างไร
+4. RDMA *(Remote Direct Memory Access: ส่งข้อมูลระหว่างหน่วยความจำของเครื่องโดยตรง ไม่ผ่าน CPU)* ทำให้ latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* ต่ำได้อย่างไร
 5. RoCEv2 ใช้ protocol/port อะไร และต่างจาก InfiniBand อย่างไร
-6. PFC ทำงานอย่างไร และมีความเสี่ยงอะไรบ้าง
-7. ECN/DCQCN ช่วย RoCE อย่างไร
-8. ทำไม ECMP ปกติไม่เหมาะกับ AI traffic และมีทางแก้อะไร
-9. Rail-optimized topology คืออะไร มีประโยชน์อย่างไร
+6. PFC *(การสั่งหยุดส่งชั่วคราวตามคลาส ทำ Ethernet ไม่ทิ้ง packet)* ทำงานอย่างไร และมีความเสี่ยงอะไรบ้าง
+7. ECN/DCQCN ช่วย RoCE *(RDMA ผ่าน Ethernet ใช้ใน cluster AI)* อย่างไร
+8. ทำไม ECMP *(ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน)* ปกติไม่เหมาะกับ AI traffic และมีทางแก้อะไร
+9. Rail-optimized topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* คืออะไร มีประโยชน์อย่างไร
 10. ต้อง monitor ตัวชี้วัดอะไรบ้างใน AI fabric
 
 <details><summary><b>เฉลย</b></summary>
 
-1. GPU ทุกตัวสื่อสารพร้อมกันและต้องรอกัน — ถ้ามีคอขวด ตัวที่ช้าที่สุดทำให้ทั้ง job ช้า และ GPU ราคาแพงกว่าพอร์ตเครือข่ายมาก
+1. GPU *(หน่วยประมวลผลกราฟิก ใช้เทรน AI)* ทุกตัวสื่อสารพร้อมกันและต้องรอกัน — ถ้ามีคอขวด ตัวที่ช้าที่สุดทำให้ทั้ง job ช้า และ GPU ราคาแพงกว่าพอร์ตเครือข่ายมาก
 2. Collective operation ที่ทุก GPU รวมค่า (เช่น gradient) แล้วทุกตัวได้ผลรวมเดียวกัน
-3. Scale-up เชื่อม GPU ภายใน server/rack (NVLink/NVSwitch, bandwidth สูงมาก); scale-out เชื่อม GPU ข้าม server ผ่าน NIC (InfiniBand/RoCE)
+3. Scale-up เชื่อม GPU ภายใน server/rack (NVLink/NVSwitch, bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* สูงมาก); scale-out เชื่อม GPU ข้าม server ผ่าน NIC (InfiniBand/RoCE)
 4. ย้ายข้อมูลระหว่าง memory โดยตรงผ่าน NIC ไม่ผ่าน CPU/kernel และไม่ copy หลายรอบ (GPUDirect ถึง memory ของ GPU)
-5. UDP dst port 4791 บน IP/Ethernet (route ได้) — IB เป็นเครือข่ายเฉพาะ lossless ด้วย credit-based flow control ส่วน RoCE ต้องอาศัย PFC/ECN บน Ethernet
-6. ส่ง pause frame ต่อ priority เมื่อ buffer ใกล้เต็มให้ upstream หยุดส่ง — เสี่ยง head-of-line blocking, congestion spreading, deadlock, PFC storm (ต้องมี watchdog)
-7. Switch mark ECN เมื่อ queue เริ่มยาว receiver ส่ง CNP ให้ sender ลดอัตรา — ลด congestion ก่อน buffer เต็มจึงแทบไม่ต้องพึ่ง PFC
-8. Flow น้อยแต่ใหญ่ entropy ต่ำ ทำให้ hash ชนกันลงลิงก์เดียว — ใช้ flowlet, adaptive load balancing, packet spraying (NIC รองรับ out-of-order), เพิ่ม QP/entropy, rail-optimized
-9. NIC ลำดับเดียวกันของทุก server ต่อกับ leaf เดียวกัน ทำให้การสื่อสารระหว่าง GPU ลำดับเดียวกันอยู่ใน leaf เดียว ลด hop และการพึ่ง spine
+5. UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* dst port 4791 บน IP/Ethernet (route ได้) — IB เป็นเครือข่ายเฉพาะ lossless ด้วย credit-based flow control ส่วน RoCE ต้องอาศัย PFC/ECN บน Ethernet
+6. ส่ง pause frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ต่อ priority เมื่อ buffer ใกล้เต็มให้ upstream หยุดส่ง — เสี่ยง head-of-line blocking, congestion spreading, deadlock, PFC storm (ต้องมี watchdog)
+7. Switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* mark ECN *(การแจ้งว่าเครือข่ายเริ่มแออัดโดยไม่ต้องทิ้ง packet)* เมื่อ queue เริ่มยาว receiver ส่ง CNP ให้ sender ลดอัตรา — ลด congestion ก่อน buffer เต็มจึงแทบไม่ต้องพึ่ง PFC
+8. Flow น้อยแต่ใหญ่ entropy ต่ำ ทำให้ hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ชนกันลงลิงก์เดียว — ใช้ flowlet, adaptive load balancing, packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* spraying (NIC รองรับ out-of-order), เพิ่ม QP/entropy, rail-optimized
+9. NIC ลำดับเดียวกันของทุก server ต่อกับ leaf เดียวกัน ทำให้การสื่อสารระหว่าง GPU ลำดับเดียวกันอยู่ใน leaf เดียว ลด hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* และการพึ่ง spine
 10. Queue depth, PFC pause ส่ง/รับ, ECN marks/CNP, drops, FEC/BER และ optic DOM, link flaps, JCT/bus bandwidth จาก nccl-tests
 </details>
 

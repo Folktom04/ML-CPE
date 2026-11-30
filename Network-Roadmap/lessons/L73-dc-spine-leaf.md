@@ -2,6 +2,67 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าทำไม DC เปลี่ยนจาก 3-tier เป็น spine-leaf (Clos) · คำนวณจำนวนพอร์ต/oversubscription/ขนาด fabric · ออกแบบ L3 fabric ด้วย eBGP (RFC 7938) และ ECMP · border leaf/service leaf · ToR vs EoR · การเชื่อม server (dual-homed) · OOB · ขยาย fabric เป็น super-spine
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Spine-Leaf** | — | โครงสร้าง data center ที่ leaf ทุกตัวต่อ spine ทุกตัว |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **eBGP** | — | BGP ระหว่างต่าง AS |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **OOB** | Out-of-Band | เครือข่ายจัดการแยกต่างหาก ใช้ได้แม้เครือข่ายหลักล่ม |
+| **GPU** | Graphics Processing Unit | หน่วยประมวลผลกราฟิก ใช้เทรน AI |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **MLAG** | Multi-chassis Link Aggregation | รวมลิงก์จากสอง switch ให้เครื่องเห็นเป็นลิงก์เดียว |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **Pod** | — | หน่วยเล็กสุดใน Kubernetes (container หนึ่งหรือหลายตัว) |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Underlay** | — | เครือข่ายจริงที่รองรับ overlay |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **EVPN** | Ethernet VPN | ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **IS-IS** | — | routing protocol แบบ link-state นิยมในผู้ให้บริการ |
+| **iBGP** | — | BGP ภายใน AS เดียวกัน |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Link-local** | — | address ที่ใช้ได้เฉพาะในลิงก์เดียวกัน (IPv6 fe80::) |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **Overlay** | — | เครือข่ายเสมือนที่วางบนเครือข่ายจริง |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **VXLAN** | Virtual Extensible LAN | การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3 |
+| **VTEP** | VXLAN Tunnel Endpoint | อุปกรณ์ห่อ/แกะ VXLAN |
+| **Anycast** | — | IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด |
+| **Hypervisor** | — | ซอฟต์แวร์ที่รันเครื่องเสมือนหลายเครื่องบนเครื่องจริง |
+| **Load Balancer** | — | อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว |
+| **IDS** | Intrusion Detection System | ระบบตรวจจับการบุกรุก (แจ้งเตือน) |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **ZTP** | Zero Touch Provisioning | ตั้งค่าอุปกรณ์ใหม่อัตโนมัติตอนเสียบใช้งาน |
+| **Source of Truth** | — | แหล่งข้อมูลอ้างอิงหลักที่ถือว่าถูกต้องที่สุด |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **gNMI** | — | protocol จัดการและดึง telemetry ผ่าน gRPC |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **ASN** | Autonomous System Number | หมายเลของค์กรในระบบ BGP |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Traffic ใน Data Center เปลี่ยนไป
@@ -20,10 +81,10 @@
         /  \  STP  /  \
      [Acc][Acc]  [Acc][Acc]
 ```
-- **STP block ลิงก์สำรอง** → ใช้ bandwidth ได้ครึ่งเดียว
-- server คนละ access ต้องขึ้นไปถึง agg/core → **จำนวน hop และ latency ไม่เท่ากัน**
+- **STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* block ลิงก์สำรอง** → ใช้ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* ได้ครึ่งเดียว
+- server คนละ access ต้องขึ้นไปถึง agg/core → **จำนวน hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* และ latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* ไม่เท่ากัน**
 - **คอขวดที่ agg/core** เมื่อ east-west เพิ่ม
-- **failure domain ใหญ่** (L2 กว้าง, loop ลามทั้ง DC)
+- **failure domain ใหญ่** (L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* กว้าง, loop ลามทั้ง DC)
 - ขยายยาก
 
 ---
@@ -40,8 +101,8 @@
 ```
 ### กฎของ Clos
 1. **Leaf ทุกตัวต่อกับ Spine ทุกตัว**
-2. **Spine ไม่ต่อกันเอง** · **Leaf ไม่ต่อกันเอง** (ยกเว้นลิงก์ MLAG peer ระหว่าง leaf คู่ในบางแบบ)
-3. อุปกรณ์ปลายทาง (server, firewall, WAN, storage) ต่อที่ **leaf เท่านั้น**
+2. **Spine ไม่ต่อกันเอง** · **Leaf ไม่ต่อกันเอง** (ยกเว้นลิงก์ MLAG *(Multi-chassis Link Aggregation: รวมลิงก์จากสอง switch ให้เครื่องเห็นเป็นลิงก์เดียว)* peer ระหว่าง leaf คู่ในบางแบบ)
+3. อุปกรณ์ปลายทาง (server, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*, WAN *(Wide Area Network: เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ)*, storage) ต่อที่ **leaf เท่านั้น**
 
 ### ผลลัพธ์
 
@@ -87,14 +148,14 @@
 ```
 
 ### 5-Stage Clos (Super-spine)
-หลาย **pod** (แต่ละ pod เป็น spine-leaf) เชื่อมกันด้วย **super-spine** — ใช้ใน DC ขนาดใหญ่มาก (hyperscaler, cloud)
+หลาย **pod** (แต่ละ pod เป็น spine-leaf *(โครงสร้าง data center ที่ leaf ทุกตัวต่อ spine ทุกตัว)*) เชื่อมกันด้วย **super-spine** — ใช้ใน DC ขนาดใหญ่มาก (hyperscaler, cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)*)
 
 ---
 
 ## 4. Underlay Routing ของ Fabric
 
 ### L3 ถึง Leaf (routed fabric)
-ลิงก์ leaf–spine เป็น **routed point-to-point** (ไม่มี L2/STP ระหว่าง leaf–spine) — gateway ของ server อยู่ที่ leaf
+ลิงก์ leaf–spine เป็น **routed point-to-point** (ไม่มี L2/STP ระหว่าง leaf–spine) — gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* ของ server อยู่ที่ leaf
 
 ### เลือก Routing Protocol
 
@@ -111,7 +172,7 @@
  maximum-paths ≥ จำนวน spine → ECMP ใช้ทุกเส้นทาง
  BFD บนทุกลิงก์ → ตรวจลิงก์เสียระดับ ms
 ```
-**BGP unnumbered** (FRR/Cumulus/SONiC/Arista): ใช้ IPv6 link-local บนลิงก์ ไม่ต้องจัดสรร IP /31 ให้ทุกลิงก์ → config ง่ายมาก
+**BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* unnumbered** (FRR/Cumulus/SONiC/Arista): ใช้ IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)* link-local *(address ที่ใช้ได้เฉพาะในลิงก์เดียวกัน (IPv6 fe80::))* บนลิงก์ ไม่ต้องจัดสรร IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* /31 ให้ทุกลิงก์ → config ง่ายมาก
 
 ### ECMP ใน Fabric
 - กระจาย **ต่อ flow** ด้วย hash (5-tuple) — flow เดียวผ่านเส้นเดียว (Level 37/43)
@@ -121,10 +182,10 @@
 
 ## 5. Overlay (เมื่อจำเป็นต้องมี L2 ข้าม Rack)
 
-ถ้า VM/แอปต้องการ **VLAN เดียวกันข้ามหลาย leaf** (เช่น VM ย้ายข้าม rack โดยใช้ IP เดิม, cluster ที่ต้องการ L2) → ใช้ **VXLAN + EVPN** สร้าง L2 overlay บน L3 underlay (Level 74)
-- underlay = L3 ล้วน (ไม่มี STP)
+ถ้า VM/แอปต้องการ **VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* เดียวกันข้ามหลาย leaf** (เช่น VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)* ย้ายข้าม rack โดยใช้ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เดิม, cluster ที่ต้องการ L2) → ใช้ **VXLAN *(Virtual Extensible LAN: การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3)* + EVPN** *(Ethernet VPN: ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)* สร้าง L2 overlay บน L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* underlay (Level 74)
+- underlay = L3 ล้วน (ไม่มี STP *(protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)*)
 - overlay = VXLAN tunnel ระหว่าง leaf (VTEP)
-- **distributed anycast gateway** — ทุก leaf เป็น gateway ของทุก VLAN ด้วย IP/MAC เดียวกัน
+- **distributed anycast *(IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด)* gateway** *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* — ทุก leaf เป็น gateway ของทุก VLAN ด้วย IP/MAC เดียวกัน
 
 ---
 
@@ -162,16 +223,16 @@
                     bond/LACP หรือ active-active (hypervisor)
                iDRAC/iLO 1G ──► OOB switch
 ```
-- **Dual-homed** ไป ToR 2 ตัว (MLAG/vPC หรือ **EVPN multihoming (ESI)**) → ToR ตัวหนึ่งล่ม/upgrade ได้โดย server ไม่หลุด
+- **Dual-homed** ไป ToR 2 ตัว (MLAG/vPC หรือ **EVPN *(ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)* multihoming (ESI)**) → ToR ตัวหนึ่งล่ม/upgrade ได้โดย server ไม่หลุด
 - ความเร็วปัจจุบัน: server 25G/50G/100G, AI server 200/400G
-- แยก traffic ด้วย VLAN/VNI: management, vMotion/live migration, storage (iSCSI/NVMe-oF/vSAN/Ceph), VM networks, backup
-- **MTU 9000 (jumbo)** สำหรับ storage/overlay — ต้องตั้งเท่ากันทุก hop (และ underlay ต้องรองรับ overhead ของ VXLAN)
+- แยก traffic ด้วย VLAN/VNI: management, vMotion/live migration, storage (iSCSI/NVMe-oF/vSAN/Ceph), VM *(เครื่องเสมือนที่รันบน hypervisor)* networks, backup
+- **MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* 9000 (jumbo)** สำหรับ storage/overlay — ต้องตั้งเท่ากันทุก hop (และ underlay *(เครือข่ายจริงที่รองรับ overlay)* ต้องรองรับ overhead ของ VXLAN *(การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3)*)
 
 ---
 
 ## 9. OOB Management Network
 
-**เครือข่ายจัดการแยกทางกายภาพ** (switch 1G ราคาถูกต่อ rack + console server)
+**เครือข่ายจัดการแยกทางกายภาพ** (switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* 1G ราคาถูกต่อ rack + console server)
 - ต่อพอร์ต management ของ switch/firewall/PDU/iDRAC/iLO
 - ยังเข้าถึงได้แม้ production fabric ล่มหรือตั้งค่าผิด
 - ใช้ใน ZTP (bootstrap switch ใหม่)
@@ -182,7 +243,7 @@
 ## 10. Automation และการทำงานของ DC สมัยใหม่
 
 fabric มีอุปกรณ์หลายสิบถึงหลายร้อยตัวที่ config คล้ายกัน → **ต้องใช้ automation**
-- **ZTP** สำหรับ switch ใหม่
+- **ZTP** *(Zero Touch Provisioning: ตั้งค่าอุปกรณ์ใหม่อัตโนมัติตอนเสียบใช้งาน)* สำหรับ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ใหม่
 - **Source of Truth** (NetBox) → generate config (Jinja2) → deploy (Ansible/Nornir) → validate (Batfish/pyATS) (Tier 9)
 - Fabric manager ของผู้ผลิต: **Cisco Nexus Dashboard/ACI**, **Arista CloudVision**, **Juniper Apstra** (intent-based), Dell SmartFabric, SONiC-based solutions
 - **Telemetry** (gNMI) monitor ทุกลิงก์
@@ -237,27 +298,27 @@ Server dual-homed (MLAG/EVPN-MH) · 25/100G · jumbo MTU · OOB แยก · aut
 
 1. ทำไม data center สมัยใหม่มี east-west traffic มาก
 2. ปัญหาของ 3-tier ใน DC (3 ข้อ)
-3. กฎการเชื่อมต่อของ spine-leaf
-4. Server 2 เครื่องคนละ leaf ห่างกันกี่ hop ของ switch
-5. Spine มี 64 พอร์ต leaf มี uplink 6 พอร์ต fabric รองรับ leaf และ spine ได้สูงสุดกี่ตัว
+3. กฎการเชื่อมต่อของ spine-leaf *(โครงสร้าง data center ที่ leaf ทุกตัวต่อ spine ทุกตัว)*
+4. Server 2 เครื่องคนละ leaf ห่างกันกี่ hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* ของ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*
+5. Spine มี 64 พอร์ต leaf มี uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* 6 พอร์ต fabric รองรับ leaf และ spine ได้สูงสุดกี่ตัว
 6. Leaf 48 × 25G, uplink 6 × 100G (ใช้ทั้งหมด) oversubscription เท่าไร
-7. ทำไมนิยมใช้ eBGP ใน DC fabric และ AS วางอย่างไร
+7. ทำไมนิยมใช้ eBGP *(BGP ระหว่างต่าง AS)* ใน DC fabric และ AS วางอย่างไร
 8. Border leaf ทำหน้าที่อะไร
 9. ToR ต่างจาก EoR อย่างไร
-10. ถ้าต้องการให้ VM ย้ายข้าม rack โดยใช้ IP เดิมบน fabric ที่เป็น L3 ทำได้อย่างไร
+10. ถ้าต้องการให้ VM *(เครื่องเสมือนที่รันบน hypervisor)* ย้ายข้าม rack โดยใช้ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เดิมบน fabric ที่เป็น L3 *(ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* ทำได้อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. แอปเป็น microservices/distributed, virtualization (vMotion), distributed storage/HCI replication, backup, AI ทำให้ server คุยกันเองมากกว่าคุยกับภายนอก
-2. STP block ลิงก์สำรอง, จำนวน hop/latency ไม่เท่ากัน, คอขวดที่ aggregation/core, failure domain ใหญ่, ขยายยาก
+2. STP *(protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* block ลิงก์สำรอง, จำนวน hop/latency ไม่เท่ากัน, คอขวดที่ aggregation/core, failure domain ใหญ่, ขยายยาก
 3. Leaf ทุกตัวต่อ spine ทุกตัว, spine ไม่ต่อกัน, leaf ไม่ต่อกัน, อุปกรณ์ปลายทางต่อที่ leaf
 4. 3 hop (leaf → spine → leaf)
 5. Leaf สูงสุด 64 ตัว, spine สูงสุด 6 ตัว
 6. 1,200 ÷ 600 = 2 : 1
-7. เรียบง่าย scale ได้ดี policy ยืดหยุ่น failure domain ชัดเจน และทำงานกับ EVPN — spine ใช้ AS เดียวกัน, leaf (หรือคู่ leaf) แต่ละตัวใช้ AS ของตัวเอง (private ASN)
-8. เชื่อม fabric ออกไปภายนอก: firewall, WAN/Internet router, DC อื่น (DCI), cloud
+7. เรียบง่าย scale ได้ดี policy ยืดหยุ่น failure domain ชัดเจน และทำงานกับ EVPN *(ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN)* — spine ใช้ AS เดียวกัน, leaf (หรือคู่ leaf) แต่ละตัวใช้ AS ของตัวเอง (private ASN *(Autonomous System Number: หมายเลของค์กรในระบบ BGP)*)
+8. เชื่อม fabric ออกไปภายนอก: firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*, WAN/Internet router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*, DC อื่น (DCI), cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)*
 9. ToR วาง switch บนแต่ละ rack (สายสั้น, เป็นโมดูล — นิยมใน spine-leaf); EoR วาง switch ใหญ่ปลายแถว (สายยาวจากทุก rack)
-10. ใช้ overlay VXLAN + EVPN ขยาย L2 segment ข้าม leaf บน underlay L3 พร้อม distributed anycast gateway
+10. ใช้ overlay *(เครือข่ายเสมือนที่วางบนเครือข่ายจริง)* VXLAN *(การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3)* + EVPN ขยาย L2 *(ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* segment ข้าม leaf บน underlay *(เครือข่ายจริงที่รองรับ overlay)* L3 พร้อม distributed anycast *(IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด)* gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*
 </details>
 
 ---

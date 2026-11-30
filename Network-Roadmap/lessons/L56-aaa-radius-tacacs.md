@@ -2,6 +2,39 @@
 
 > อ่านจบแล้วจะ: เข้าใจ Authentication / Authorization / Accounting · เลือกระหว่าง RADIUS และ TACACS+ ได้ถูกงาน · ตั้งค่า AAA บน Cisco พร้อม local fallback · กำหนดสิทธิ์ตามบทบาท (privilege/command authorization) · เชื่อมกับ Active Directory · ทำ audit trail ว่าใครแก้อะไร
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **AAA** | Authentication, Authorization, Accounting | ยืนยันตัวตน กำหนดสิทธิ์ และบันทึกการใช้งาน |
+| **RADIUS** | — | protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN) |
+| **TACACS+** | — | protocol ยืนยันตัวตนผู้ดูแลอุปกรณ์และบันทึกคำสั่ง |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **MFA** | Multi-Factor Authentication | การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **Payload** | — | ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header) |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **NOC** | Network Operations Center | ศูนย์เฝ้าระวังและดูแลเครือข่าย |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. AAA คืออะไร
@@ -45,7 +78,7 @@
 **สรุปง่าย ๆ:** ผู้ใช้เข้าเครือข่าย → **RADIUS** · ผู้ดูแลเข้าอุปกรณ์ → **TACACS+**
 
 ### AAA Server ที่พบบ่อย
-Cisco **ISE** (RADIUS + TACACS+ + NAC), Aruba **ClearPass**, Microsoft **NPS** (RADIUS, มากับ Windows Server), **FreeRADIUS** (open source), **tac_plus/tacacs+ (shrubbery/Pro-bono)**, Fortinet FortiAuthenticator, cloud RADIUS (JumpCloud, Okta RADIUS agent)
+Cisco **ISE** (RADIUS + TACACS+ + NAC *(Network Access Control: ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้)*), Aruba **ClearPass**, Microsoft **NPS** (RADIUS, มากับ Windows Server), **FreeRADIUS** (open source), **tac_plus/tacacs+ (shrubbery/Pro-bono)**, Fortinet FortiAuthenticator, cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* RADIUS (JumpCloud, Okta RADIUS agent)
 
 ---
 
@@ -93,7 +126,7 @@ line vty 0 15
 - **`group ... local`** หมายถึง: ใช้ local **เฉพาะเมื่อ server ไม่ตอบ (unreachable)** — ถ้า server ตอบว่า "รหัสผิด" จะ **ไม่** ลอง local
 - **ต้องมี local fallback account** ไม่เช่นนั้นถ้า AAA server/เครือข่ายไป server ล่ม → **ทุกคนเข้าอุปกรณ์ไม่ได้** (รวมตอนเกิดเหตุ ซึ่งเป็นเวลาที่ต้องเข้าที่สุด)
 - **Break-glass account:** รหัสยาว เก็บใน vault/ซองปิดผนึก ใช้เมื่อฉุกเฉินเท่านั้น หมุนรหัสหลังใช้ และ **แจ้งเตือนทุกครั้งที่ถูกใช้**
-- **ทดสอบใน session ใหม่ก่อนปิด session เดิม** (เปิด SSH อีกหน้าต่างหนึ่งไว้ ถ้า login ไม่ได้ยังแก้ได้) + `reload in 10`
+- **ทดสอบใน session ใหม่ก่อนปิด session เดิม** (เปิด SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* อีกหน้าต่างหนึ่งไว้ ถ้า login ไม่ได้ยังแก้ได้) + `reload in 10`
 
 ### Privilege Levels ของ Cisco
 - **Level 1** = user EXEC (`>`) · **Level 15** = privileged (`#`) ทำได้ทุกอย่าง · 2–14 กำหนดเองได้
@@ -114,7 +147,7 @@ line vty 0 15
 ```
 - **Messages:** Access-Request → **Access-Accept / Access-Reject / Access-Challenge** (สำหรับ MFA/EAP)
 - **Attributes ที่ใช้ส่งสิทธิ์:** `Tunnel-Private-Group-ID` (VLAN), `Filter-Id`/dACL, `Class`, vendor-specific (VSA)
-- **CoA (Change of Authorization, UDP 3799/1700)** — server สั่งเปลี่ยนสิทธิ์ session ที่กำลังใช้อยู่ได้ (เช่น ย้ายเครื่องที่ติดมัลแวร์ไป quarantine)
+- **CoA (Change of Authorization, UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 3799/1700)** — server สั่งเปลี่ยนสิทธิ์ session ที่กำลังใช้อยู่ได้ (เช่น ย้ายเครื่องที่ติดมัลแวร์ไป quarantine)
 - **Shared secret** ระหว่าง NAS กับ server ต้องตรงกันและเดายาก
 - รายละเอียด 802.1X/NAC อยู่ใน Level 66
 
@@ -134,21 +167,21 @@ aaa accounting dot1x default start-stop group RAD-SERVERS
 
 ## 6. เชื่อมกับ Active Directory และ MFA
 
-- AAA server ตรวจรหัสผ่านกับ **AD/LDAP** และใช้ **กลุ่ม AD** (เช่น `NET-ADMINS`, `NOC`) กำหนดสิทธิ์
-- **MFA สำหรับผู้ดูแลอุปกรณ์:** RADIUS/TACACS+ ร่วมกับ OTP/push (Duo, Microsoft Entra MFA ผ่าน NPS extension, FortiToken) — แนะนำอย่างยิ่งสำหรับ VPN และการเข้าอุปกรณ์สำคัญ
+- AAA *(Authentication, Authorization, Accounting: ยืนยันตัวตน กำหนดสิทธิ์ และบันทึกการใช้งาน)* server ตรวจรหัสผ่านกับ **AD/LDAP** และใช้ **กลุ่ม AD** (เช่น `NET-ADMINS`, `NOC`) กำหนดสิทธิ์
+- **MFA สำหรับผู้ดูแลอุปกรณ์:** RADIUS/TACACS+ ร่วมกับ OTP/push (Duo, Microsoft Entra MFA ผ่าน NPS extension, FortiToken) — แนะนำอย่างยิ่งสำหรับ VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* และการเข้าอุปกรณ์สำคัญ
 - **PAM (Privileged Access Management)** เช่น CyberArk, Delinea: jump host + session recording + หมุนรหัสอัตโนมัติ (SI-Track L89)
 
 ---
 
 ## 7. Accounting — Audit Trail
 
-ตัวอย่างข้อมูลที่ได้จาก TACACS+ accounting
+ตัวอย่างข้อมูลที่ได้จาก TACACS+ *(protocol ยืนยันตัวตนผู้ดูแลอุปกรณ์และบันทึกคำสั่ง)* accounting
 ```
  2026-11-23 10:15:02 user=somchai device=BKK-CORE-01 priv=15 cmd="interface Vlan20"
  2026-11-23 10:15:09 user=somchai device=BKK-CORE-01 priv=15 cmd="shutdown"        ← เจอสาเหตุ outage
 ```
 - ใช้สืบสวนเหตุการณ์ ("ใครแก้อะไรก่อนระบบล่ม"), ตรวจสอบตามมาตรฐาน (ISO 27001, PCI DSS), เทียบกับ change ticket
-- ส่ง accounting/log เข้า SIEM แจ้งเตือนเมื่อมีการใช้ break-glass หรือคำสั่งอันตราย
+- ส่ง accounting/log เข้า SIEM *(Security Information and Event Management: ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)* แจ้งเตือนเมื่อมีการใช้ break-glass หรือคำสั่งอันตราย
 
 ---
 
@@ -200,22 +233,22 @@ RADIUS: Access-Accept + attributes (VLAN/dACL) · CoA เปลี่ยนส�
 
 ## 11. แบบทดสอบ 10 ข้อ
 
-1. AAA ย่อมาจากอะไร แต่ละตัวตอบคำถามอะไร
+1. AAA *(ยืนยันตัวตน กำหนดสิทธิ์ และบันทึกการใช้งาน)* ย่อมาจากอะไร แต่ละตัวตอบคำถามอะไร
 2. ทำไมองค์กรควรใช้ AAA server แทน local user ในทุกอุปกรณ์ (3 เหตุผล)
-3. RADIUS กับ TACACS+ ต่างกันอย่างไร (4 ข้อ)
-4. ควรใช้โปรโตคอลใดสำหรับผู้ดูแลเข้าจัดการ switch และสำหรับ 802.1X
+3. RADIUS *(protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN))* กับ TACACS+ *(protocol ยืนยันตัวตนผู้ดูแลอุปกรณ์และบันทึกคำสั่ง)* ต่างกันอย่างไร (4 ข้อ)
+4. ควรใช้โปรโตคอลใดสำหรับผู้ดูแลเข้าจัดการ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* และสำหรับ 802.1X *(มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi))*
 5. `aaa authentication login default group TAC-SERVERS local` ทำงานอย่างไร
 6. ทำไมต้องมี break-glass account และควรจัดการอย่างไร
-7. ข้อควรระวังเมื่อเปิด `aaa new-model` ผ่าน SSH
-8. ยกตัวอย่างการกำหนดสิทธิ์คำสั่งสำหรับทีม NOC
-9. RADIUS ส่ง VLAN ให้ผู้ใช้ได้อย่างไร และ CoA ใช้ทำอะไร
+7. ข้อควรระวังเมื่อเปิด `aaa new-model` ผ่าน SSH *(การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*
+8. ยกตัวอย่างการกำหนดสิทธิ์คำสั่งสำหรับทีม NOC *(Network Operations Center: ศูนย์เฝ้าระวังและดูแลเครือข่าย)*
+9. RADIUS ส่ง VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ให้ผู้ใช้ได้อย่างไร และ CoA ใช้ทำอะไร
 10. Accounting ของ TACACS+ มีประโยชน์อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Authentication (คุณคือใคร), Authorization (ทำอะไรได้บ้าง), Accounting (ทำอะไรไปแล้วบ้าง)
-2. จัดการบัญชีที่เดียว (ปิดบัญชีคนลาออกครั้งเดียว), กำหนดสิทธิ์ตามกลุ่ม, มี log กลาง และเพิ่ม MFA ได้
-3. RADIUS UDP / TACACS+ TCP 49; RADIUS เข้ารหัสแค่ password / TACACS+ ทั้ง payload; RADIUS รวม AuthN+AuthZ / TACACS+ แยก; TACACS+ ทำ command authorization ได้
+2. จัดการบัญชีที่เดียว (ปิดบัญชีคนลาออกครั้งเดียว), กำหนดสิทธิ์ตามกลุ่ม, มี log กลาง และเพิ่ม MFA *(Multi-Factor Authentication: การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ)* ได้
+3. RADIUS UDP *(protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* / TACACS+ TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* 49; RADIUS เข้ารหัสแค่ password / TACACS+ ทั้ง payload *(ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header))*; RADIUS รวม AuthN+AuthZ / TACACS+ แยก; TACACS+ ทำ command authorization ได้
 4. TACACS+ สำหรับ device administration; RADIUS สำหรับ 802.1X
 5. ยืนยันตัวตนกับกลุ่ม TACACS+ ก่อน ถ้า server ไม่ตอบ (unreachable) จึงใช้ local user
 6. เพื่อเข้าอุปกรณ์ได้เมื่อ AAA server หรือเครือข่ายไป server ล่ม — รหัสยาว เก็บใน vault/ซองปิดผนึก ใช้เฉพาะฉุกเฉิน แจ้งเตือนเมื่อใช้ และหมุนรหัสหลังใช้

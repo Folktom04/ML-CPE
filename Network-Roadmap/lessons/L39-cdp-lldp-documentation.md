@@ -2,11 +2,65 @@
 
 > อ่านจบแล้วจะ: ใช้ CDP/LLDP หาว่าพอร์ตต่อกับอะไร · วาด topology จากข้อมูลจริง · เข้าใจ LLDP-MED กับ IP phone · รู้ความเสี่ยงและการปิดอย่างเหมาะสม · จัดทำเอกสารเครือข่าย L1/L2/L3 ที่องค์กรต้องมี
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **CDP** | Cisco Discovery Protocol | protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง |
+| **LLDP** | Link Layer Discovery Protocol | protocol มาตรฐานบอกข้อมูลอุปกรณ์ข้างเคียง |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **IEEE** | — | องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **Native VLAN** | — | VLAN ที่วิ่งบน trunk แบบไม่มี tag |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **PoE** | Power over Ethernet | จ่ายไฟผ่านสาย LAN ให้ AP/กล้อง/โทรศัพท์ |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **vSwitch** | — | switch เสมือนภายใน hypervisor |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **L1** | Layer 1 (Physical) | ชั้นสายสัญญาณ แสง คลื่นวิทยุ |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Root bridge** | — | switch ศูนย์กลางที่ STP เลือก |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **IPAM** | IP Address Management | ระบบจัดการและจองการใช้ IP |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **Static route** | — | เส้นทางที่ตั้งเองด้วยมือ |
+| **VRF** | Virtual Routing and Forwarding | routing table แยกหลายชุดบนอุปกรณ์เดียว |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **Source of Truth** | — | แหล่งข้อมูลอ้างอิงหลักที่ถือว่าถูกต้องที่สุด |
+| **Ansible** | — | เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML |
+| **Runbook** | — | คู่มือขั้นตอนปฏิบัติสำหรับงาน/เหตุการณ์เฉพาะ |
+| **Zabbix** | — | ระบบ monitoring แบบ open source |
+| **NMS** | Network Management System | ระบบ monitor และจัดการเครือข่าย |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Discovery Protocol คืออะไร
 
-โปรโตคอลชั้น Layer 2 ที่อุปกรณ์ **ประกาศข้อมูลตัวเองให้เพื่อนบ้านที่ต่อตรงกัน** (ไม่ข้าม router และไม่ส่งต่อเกิน 1 hop) ทำให้รู้ว่า "พอร์ตนี้ต่อกับอุปกรณ์อะไร พอร์ตไหน"
+โปรโตคอลชั้น Layer 2 ที่อุปกรณ์ **ประกาศข้อมูลตัวเองให้เพื่อนบ้านที่ต่อตรงกัน** (ไม่ข้าม router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* และไม่ส่งต่อเกิน 1 hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)*) ทำให้รู้ว่า "พอร์ตนี้ต่อกับอุปกรณ์อะไร พอร์ตไหน"
 
 | | **CDP** (Cisco Discovery Protocol) | **LLDP** (Link Layer Discovery Protocol) |
 |---|---|---|
@@ -45,40 +99,40 @@ show lldp neighbors [detail]
 show lldp neighbors Gi1/0/49 detail
 show cdp / show lldp                 ! สถานะ protocol และ timer
 ```
-**ข้อมูลที่ได้:** ชื่ออุปกรณ์, IP จัดการ, รุ่น/platform, เวอร์ชัน OS, พอร์ตฝั่งตรงข้าม, capability, native VLAN, duplex, (LLDP) system description, VLAN, PoE
+**ข้อมูลที่ได้:** ชื่ออุปกรณ์, IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* จัดการ, รุ่น/platform, เวอร์ชัน OS *(Operating System: ระบบปฏิบัติการ)*, พอร์ตฝั่งตรงข้าม, capability, native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)*, duplex, (LLDP) system description, VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*, PoE *(Power over Ethernet: จ่ายไฟผ่านสาย LAN ให้ AP/กล้อง/โทรศัพท์)*
 
 ---
 
 ## 3. ใช้ทำอะไรในงานจริง
 
-1. **ไล่หาว่าพอร์ต uplink ต่อไปที่ไหน** (ใช้ร่วมกับ MAC table หาตำแหน่งเครื่อง — Level 31)
-2. **วาด/ตรวจ topology** จากข้อมูลจริง (เอกสารมักไม่ตรงของจริง)
+1. **ไล่หาว่าพอร์ต uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* ต่อไปที่ไหน** (ใช้ร่วมกับ MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* table หาตำแหน่งเครื่อง — Level 31)
+2. **วาด/ตรวจ topology** *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* จากข้อมูลจริง (เอกสารมักไม่ตรงของจริง)
 3. **ตรวจการเดินสายหลังติดตั้ง** — เทียบกับ cable plan ว่าต่อตรงพอร์ตตามแบบ
-4. **ตรวจความไม่สอดคล้อง:** CDP เตือน **native VLAN mismatch**, **duplex mismatch**
-5. **Inventory:** รุ่นและเวอร์ชันของอุปกรณ์ที่ต่ออยู่ (AP, phone)
-6. **IP phone รับ voice VLAN และค่า PoE** ผ่าน CDP/LLDP-MED
+4. **ตรวจความไม่สอดคล้อง:** CDP *(Cisco Discovery Protocol: protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง)* เตือน **native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)* mismatch**, **duplex mismatch**
+5. **Inventory:** รุ่นและเวอร์ชันของอุปกรณ์ที่ต่ออยู่ (AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)*, phone)
+6. **IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* phone รับ voice VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* และค่า PoE** *(จ่ายไฟผ่านสาย LAN ให้ AP/กล้อง/โทรศัพท์)* ผ่าน CDP/LLDP-MED
 
 ### LLDP-MED (Media Endpoint Discovery)
-ส่วนขยายของ LLDP สำหรับอุปกรณ์ปลายทาง โดยเฉพาะ **IP phone** ยี่ห้อที่ไม่ใช่ Cisco
+ส่วนขยายของ LLDP *(Link Layer Discovery Protocol: protocol มาตรฐานบอกข้อมูลอุปกรณ์ข้างเคียง)* สำหรับอุปกรณ์ปลายทาง โดยเฉพาะ **IP phone** ยี่ห้อที่ไม่ใช่ Cisco
 - แจ้ง **voice VLAN** และ **QoS (DSCP/CoS)** ให้ phone
 - เจรจา **PoE** (phone ขอกำลังไฟที่ต้องการ)
 - ข้อมูล inventory และ location (สำหรับเบอร์ฉุกเฉิน)
 
 ### ฝั่ง Server
-- Linux: `lldpd` (`lldpcli show neighbors`) — ดูได้ว่า NIC แต่ละช่องต่อ switch ตัวไหนพอร์ตไหน (มีประโยชน์มากตอนติดตั้ง server)
-- VMware vDS/ESXi: เปิด CDP/LLDP บน vSwitch แล้วดูใน vCenter ได้
+- Linux: `lldpd` (`lldpcli show neighbors`) — ดูได้ว่า NIC *(Network Interface Card: การ์ดเครือข่ายของเครื่อง)* แต่ละช่องต่อ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ตัวไหนพอร์ตไหน (มีประโยชน์มากตอนติดตั้ง server)
+- VMware vDS/ESXi: เปิด CDP/LLDP บน vSwitch *(switch เสมือนภายใน hypervisor)* แล้วดูใน vCenter ได้
 - Windows Server: ติดตั้ง feature Data Center Bridging/LLDP agent
 
 ---
 
 ## 4. ความเสี่ยงด้านความปลอดภัย
 
-CDP/LLDP ส่งข้อมูล **รุ่น, เวอร์ชัน OS, IP จัดการ** เป็นข้อความธรรมดา → ผู้โจมตีที่เสียบพอร์ตได้จะรู้ทันทีว่าควรใช้ช่องโหว่ใด
+CDP/LLDP ส่งข้อมูล **รุ่น, เวอร์ชัน OS *(ระบบปฏิบัติการ)*, IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* จัดการ** เป็นข้อความธรรมดา → ผู้โจมตีที่เสียบพอร์ตได้จะรู้ทันทีว่าควรใช้ช่องโหว่ใด
 
 **แนวปฏิบัติ**
-- **ปิดบนพอร์ตที่หันไปภายนอก:** ลิงก์ไป ISP/อินเทอร์เน็ต, พอร์ตใน DMZ, พอร์ตที่ต่อกับอุปกรณ์ของบุคคลภายนอก
-- **พอร์ตผู้ใช้:** พิจารณาตามความจำเป็น — ถ้ามี IP phone ต้องเปิด (CDP หรือ LLDP-MED); ถ้าไม่มีอาจปิดการส่ง (transmit)
-- **ระหว่าง switch ภายใน:** เปิดไว้ (มีประโยชน์ในการดูแล)
+- **ปิดบนพอร์ตที่หันไปภายนอก:** ลิงก์ไป ISP/อินเทอร์เน็ต, พอร์ตใน DMZ *(Demilitarized Zone: โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง)*, พอร์ตที่ต่อกับอุปกรณ์ของบุคคลภายนอก
+- **พอร์ตผู้ใช้:** พิจารณาตามความจำเป็น — ถ้ามี IP phone ต้องเปิด (CDP *(protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง)* หรือ LLDP-MED); ถ้าไม่มีอาจปิดการส่ง (transmit)
+- **ระหว่าง switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ภายใน:** เปิดไว้ (มีประโยชน์ในการดูแล)
 ```
 interface Gi0/0
  description TO-ISP
@@ -98,26 +152,26 @@ no lldp run
 
 ### 5.1 L1 — Physical
 - **Rack elevation:** อุปกรณ์อยู่ตู้ไหน U ไหน
-- **Cable/port mapping:** สายจาก patch panel พอร์ตไหน → switch พอร์ตไหน → โต๊ะ/จุดใด
-- **Floor plan:** ตำแหน่งจุด LAN, AP, ตู้ rack
+- **Cable/port mapping:** สายจาก patch panel พอร์ตไหน → switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* พอร์ตไหน → โต๊ะ/จุดใด
+- **Floor plan:** ตำแหน่งจุด LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)*, AP *(อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)*, ตู้ rack
 - **Fiber/backbone:** เส้นทางไฟเบอร์ระหว่างอาคาร, ชนิด, จำนวน core
 - **Power:** อุปกรณ์ต่อ PDU/UPS ใด
 
 ### 5.2 L2 — Data Link
 - รายการ VLAN (ID, ชื่อ, หน้าที่)
-- Trunk: allowed VLAN, native VLAN
-- STP: root bridge ของแต่ละ VLAN/instance
+- Trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)*: allowed VLAN, native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)*
+- STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)*: root bridge *(switch ศูนย์กลางที่ STP เลือก)* ของแต่ละ VLAN/instance
 - EtherChannel/MLAG
 - แผนภาพ L2 (switch เชื่อมกันอย่างไร พอร์ตไหน)
 
 ### 5.3 L3 — Network
-- **IP plan / IPAM:** subnet, VLAN, gateway, DHCP scope
-- Routing: protocol, area/AS, static route, summary
-- แผนภาพ L3 (router/L3 switch/firewall, subnet, VRF)
-- NAT, VPN, firewall zone
+- **IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* plan / IPAM *(IP Address Management: ระบบจัดการและจองการใช้ IP)*:** subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)*, VLAN, gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* scope
+- Routing: protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*, area/AS, static route *(เส้นทางที่ตั้งเองด้วยมือ)*, summary
+- แผนภาพ L3 (router/L3 switch/firewall, subnet, VRF *(Virtual Routing and Forwarding: routing table แยกหลายชุดบนอุปกรณ์เดียว)*)
+- NAT *(Network Address Translation: แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน))*, VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* zone
 
 ### 5.4 เอกสารอื่น
-- **Inventory:** ชื่อ, รุ่น, serial, OS version, วันหมดประกัน/EoL, สัญญา support
+- **Inventory:** ชื่อ, รุ่น, serial, OS *(ระบบปฏิบัติการ)* version, วันหมดประกัน/EoL, สัญญา support
 - **Config backup** (อัตโนมัติ เก็บประวัติ)
 - **Credentials** (ในระบบจัดการรหัสผ่าน ไม่ใช่ในไฟล์ Excel)
 - **Runbook/SOP**, contact/escalation, ข้อมูลวงจร ISP (เลขวงจร, เบอร์แจ้งเสีย)
@@ -133,7 +187,7 @@ no lldp run
  "UPLINK|BKK-HQ-DIST-01|Te1/0/10"
  "USER|F03-A12"  "AP|AP-F03-01"  "SRV|ESXI-01|vmnic0"
 ```
-ชื่อที่มีความหมายช่วยให้อ่าน log, CDP, monitoring เข้าใจทันที
+ชื่อที่มีความหมายช่วยให้อ่าน log, CDP *(protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง)*, monitoring เข้าใจทันที
 
 ### 5.6 เครื่องมือ
 
@@ -187,26 +241,26 @@ Naming: สถานที่-อาคาร-ประเภท-ลำดับ
 
 ## 9. แบบทดสอบ 10 ข้อ
 
-1. CDP กับ LLDP ต่างกันอย่างไร
-2. CDP/LLDP เห็นอุปกรณ์ได้ไกลกี่ hop
-3. คำสั่งดู IP และเวอร์ชัน OS ของ switch ที่ต่อกับพอร์ต Gi1/0/49
+1. CDP *(protocol ของ Cisco บอกข้อมูลอุปกรณ์ข้างเคียง)* กับ LLDP *(protocol มาตรฐานบอกข้อมูลอุปกรณ์ข้างเคียง)* ต่างกันอย่างไร
+2. CDP/LLDP เห็นอุปกรณ์ได้ไกลกี่ hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)*
+3. คำสั่งดู IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* และเวอร์ชัน OS *(ระบบปฏิบัติการ)* ของ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ที่ต่อกับพอร์ต Gi1/0/49
 4. LLDP-MED ช่วย IP phone อย่างไร
-5. ทำไมควรปิด CDP/LLDP บนพอร์ตที่ต่อ ISP
-6. บน Linux server จะรู้ได้อย่างไรว่า NIC แต่ละช่องต่อ switch พอร์ตไหน
-7. เอกสารระดับ L1, L2, L3 มีอะไรบ้าง (อย่างละ 2 ตัวอย่าง)
+5. ทำไมควรปิด CDP/LLDP บนพอร์ตที่ต่อ ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)*
+6. บน Linux server จะรู้ได้อย่างไรว่า NIC *(การ์ดเครือข่ายของเครื่อง)* แต่ละช่องต่อ switch พอร์ตไหน
+7. เอกสารระดับ L1 *(Layer 1 (Physical): ชั้นสายสัญญาณ แสง คลื่นวิทยุ)*, L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)*, L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* มีอะไรบ้าง (อย่างละ 2 ตัวอย่าง)
 8. ยกตัวอย่าง naming convention ของ access switch
 9. ทำไมเอกสารเครือข่ายจึงมักล้าสมัย แก้อย่างไร
-10. CDP แจ้งเตือน native VLAN mismatch บนพอร์ต trunk ควรทำอะไร
+10. CDP แจ้งเตือน native VLAN *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)* mismatch บนพอร์ต trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* ควรทำอะไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. CDP เป็นของ Cisco (เปิดเป็นค่าเริ่มต้น); LLDP เป็นมาตรฐาน IEEE 802.1AB ใช้ได้ทุกยี่ห้อ
+1. CDP เป็นของ Cisco (เปิดเป็นค่าเริ่มต้น); LLDP เป็นมาตรฐาน IEEE *(องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi)* 802.1AB ใช้ได้ทุกยี่ห้อ
 2. 1 hop (เฉพาะเพื่อนบ้านที่ต่อตรง)
 3. `show cdp neighbors Gi1/0/49 detail` (หรือ `show lldp neighbors Gi1/0/49 detail`)
-4. แจ้ง voice VLAN, ค่า QoS และเจรจากำลังไฟ PoE
+4. แจ้ง voice VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*, ค่า QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)* และเจรจากำลังไฟ PoE *(จ่ายไฟผ่านสาย LAN ให้ AP/กล้อง/โทรศัพท์)*
 5. ไม่เปิดเผยรุ่น/เวอร์ชัน OS/IP จัดการให้ภายนอก ซึ่งช่วยผู้โจมตีเลือกช่องโหว่
 6. ติดตั้ง `lldpd` แล้วใช้ `lldpcli show neighbors`
-7. L1: rack elevation, cable/port mapping, floor plan · L2: VLAN list, trunk/native, STP root · L3: IP plan/IPAM, routing, firewall zone
+7. L1: rack elevation, cable/port mapping, floor plan · L2: VLAN list, trunk/native, STP *(protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* root · L3: IP plan/IPAM, routing, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* zone
 8. `BKK-HQ-F03-ASW-01`
 9. ไม่ได้อัปเดตเมื่อมีการเปลี่ยนแปลง — บังคับให้อัปเดตเอกสารเป็นขั้นตอนหนึ่งของ change process และใช้ source of truth/การ discovery อัตโนมัติ
 10. ตรวจและตั้ง native VLAN ให้ตรงกันทั้งสองฝั่ง (เป็น VLAN ที่ไม่ใช้งาน)

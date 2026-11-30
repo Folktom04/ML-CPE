@@ -2,6 +2,51 @@
 
 > อ่านจบแล้วจะ: ตั้งเวลาให้ทุกอุปกรณ์ตรงกันด้วย NTP · ส่ง log เข้า syslog server พร้อมระดับความรุนแรงที่เหมาะสม · ใช้ SNMP (โดยเฉพาะ v3) monitor อุปกรณ์ · อ่าน OID/MIB · รู้จัก streaming telemetry · ตั้งค่า baseline การจัดการอุปกรณ์ได้ครบ
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **Management plane** | — | ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP) |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **MFA** | Multi-Factor Authentication | การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **PSU** | Power Supply Unit | ชุดจ่ายไฟของอุปกรณ์ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **MIB** | Management Information Base | โครงสร้างข้อมูลที่อ่านได้ผ่าน SNMP |
+| **OID** | Object Identifier | เลขอ้างอิงข้อมูลแต่ละรายการใน SNMP |
+| **Microburst** | — | traffic พุ่งสั้น ๆ ระดับมิลลิวินาทีจน buffer ล้น |
+| **SHA** | Secure Hash Algorithm | อัลกอริทึม hash มาตรฐาน |
+| **AES** | Advanced Encryption Standard | อัลกอริทึมเข้ารหัสมาตรฐาน |
+| **SNMPv3** | — | SNMP รุ่นที่มีการยืนยันตัวตนและเข้ารหัส |
+| **NMS** | Network Management System | ระบบ monitor และจัดการเครือข่าย |
+| **NETCONF** | — | protocol จัดการ config อุปกรณ์ผ่าน XML/SSH |
+| **YANG** | — | ภาษาอธิบายโครงสร้างข้อมูล config ของอุปกรณ์ |
+| **Grafana** | — | เครื่องมือทำ dashboard กราฟ |
+| **AAA** | Authentication, Authorization, Accounting | ยืนยันตัวตน กำหนดสิทธิ์ และบันทึกการใช้งาน |
+| **RADIUS** | — | protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN) |
+| **TACACS+** | — | protocol ยืนยันตัวตนผู้ดูแลอุปกรณ์และบันทึกคำสั่ง |
+
+<!-- glossary:end -->
+
 > สามบริการนี้คือ **"พื้นฐานการจัดการ (management plane)"** ที่ทุกอุปกรณ์ต้องตั้งตั้งแต่วันแรก — ถ้าไม่มี ก็แก้ปัญหาและตรวจสอบย้อนหลังไม่ได้
 
 ---
@@ -27,7 +72,7 @@
  ...
  Stratum 16: ไม่ได้ sync (unsynchronized)
 ```
-- NTP ใช้ **UDP 123** · ปรับเวลาอย่างค่อยเป็นค่อยไปและชดเชยความหน่วงของเครือข่าย (แม่นระดับมิลลิวินาทีในเครือข่ายทั่วไป)
+- NTP ใช้ **UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 123** · ปรับเวลาอย่างค่อยเป็นค่อยไปและชดเชยความหน่วงของเครือข่าย (แม่นระดับมิลลิวินาทีในเครือข่ายทั่วไป)
 - แหล่งเวลาในไทย: **time.navy.mi.th** (กองทัพเรือ — หน่วยงานเวลามาตรฐานของประเทศ), **pool.ntp.org** (`th.pool.ntp.org`), time.google.com, time.cloudflare.com
 
 ### ออกแบบ NTP ในองค์กร
@@ -74,8 +119,8 @@ w32tm /query /status ; w32tm /query /peers ; w32tm /resync
 - ผู้โจมตีที่ยึดอุปกรณ์ได้ลบ log ในเครื่องได้ แต่ลบ log ที่ส่งออกไปแล้วไม่ได้
 
 ### Protocol
-- **UDP 514** (ดั้งเดิม ไม่รับประกันการส่ง), **TCP 514/601**, **TLS 6514** (เข้ารหัส — แนะนำเมื่อส่งข้ามเครือข่ายที่ไม่น่าไว้ใจ)
-- รูปแบบ: RFC 3164 (เดิม), RFC 5424 (มาตรฐานใหม่)
+- **UDP *(protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 514** (ดั้งเดิม ไม่รับประกันการส่ง), **TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* 514/601**, **TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* 6514** (เข้ารหัส — แนะนำเมื่อส่งข้ามเครือข่ายที่ไม่น่าไว้ใจ)
+- รูปแบบ: RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* 3164 (เดิม), RFC 5424 (มาตรฐานใหม่)
 
 ### Severity Levels (ต้องจำ)
 
@@ -122,7 +167,7 @@ rsyslog, syslog-ng (Linux), Graylog, **ELK/OpenSearch**, Splunk, **Wazuh**, Fort
 ## 3. SNMP — Simple Network Management Protocol
 
 ### ใช้ทำอะไร
-**ดึงข้อมูลสถานะและสถิติ** จากอุปกรณ์เพื่อ monitor: interface up/down, bandwidth, error, CPU, memory, อุณหภูมิ, พัดลม, PSU, จำนวนผู้ใช้ Wi-Fi ฯลฯ
+**ดึงข้อมูลสถานะและสถิติ** จากอุปกรณ์เพื่อ monitor: interface up/down, bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)*, error, CPU, memory, อุณหภูมิ, พัดลม, PSU *(Power Supply Unit: ชุดจ่ายไฟของอุปกรณ์)*, จำนวนผู้ใช้ Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* ฯลฯ
 
 ### องค์ประกอบ
 ```
@@ -156,7 +201,7 @@ rsyslog, syslog-ng (Linux), Graylog, **ELK/OpenSearch**, Splunk, **Wazuh**, Fort
 | **v2c** | community string (ข้อความธรรมดา) | ❌ | พบมาก แต่เสี่ยง — community ถูกดักได้ |
 | **v3** ⭐ | **username + HMAC (SHA)** | ✅ **AES** | **แนะนำ** |
 
-**SNMPv3 Security Levels:** `noAuthNoPriv` · `authNoPriv` · **`authPriv`** (ยืนยันตัวตน + เข้ารหัส — ใช้ระดับนี้)
+**SNMPv3 *(SNMP รุ่นที่มีการยืนยันตัวตนและเข้ารหัส)* Security Levels:** `noAuthNoPriv` · `authNoPriv` · **`authPriv`** (ยืนยันตัวตน + เข้ารหัส — ใช้ระดับนี้)
 
 ```
 ! Cisco SNMPv3 (read-only)
@@ -177,8 +222,8 @@ snmpwalk -v3 -l authPriv -u nmsuser -a SHA -A 'AuthP@ss123' -x AES -X 'PrivP@ss1
 snmpget  -v2c -c <community> 10.0.99.11 1.3.6.1.2.1.1.5.0        # v2c (lab เท่านั้น)
 ```
 ### Best practice SNMP
-- ใช้ **v3 authPriv** · ถ้าจำเป็นต้องใช้ v2c: community ที่เดายาก, **read-only**, **ACL จำกัดเฉพาะ NMS**, ไม่ใช้ "public/private"
-- **ปิด SNMP write** · กรอง UDP 161 จากภายนอก
+- ใช้ **v3 authPriv** · ถ้าจำเป็นต้องใช้ v2c: community ที่เดายาก, **read-only**, **ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* จำกัดเฉพาะ NMS** *(Network Management System: ระบบ monitor และจัดการเครือข่าย)*, ไม่ใช้ "public/private"
+- **ปิด SNMP write** · กรอง UDP *(protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 161 จากภายนอก
 - ตั้ง `snmp-server location/contact` ให้เป็นมาตรฐาน (NMS จะดึงไปแสดง)
 
 ---
@@ -240,20 +285,20 @@ Streaming telemetry: push, YANG, gNMI · ละเอียดกว่า SNMP
 ## 8. แบบทดสอบ 10 ข้อ
 
 1. ทำไมเวลาของอุปกรณ์ต้องตรงกัน (3 เหตุผล)
-2. NTP ใช้ port อะไร stratum 16 หมายความว่าอะไร
+2. NTP *(Network Time Protocol: ตั้งเวลาอุปกรณ์ให้ตรงกัน)* ใช้ port อะไร stratum 16 หมายความว่าอะไร
 3. ทำไมควรตั้ง NTP อย่างน้อย 3 แหล่ง
-4. เรียง syslog severity 0–7
+4. เรียง syslog *(มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server)* severity 0–7
 5. `logging trap warnings` จะส่ง log ระดับใดบ้าง
-6. SNMP poll และ trap ใช้ port อะไร ต่างกันอย่างไร
+6. SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)* poll และ trap ใช้ port อะไร ต่างกันอย่างไร
 7. SNMPv2c กับ v3 ต่างกันอย่างไรด้านความปลอดภัย
 8. ทำไมต้องใช้ตัวนับ ifHCInOctets (64 บิต) บนลิงก์ 10G
 9. poll ifHCOutOctets ห่างกัน 60 วินาที ได้ผลต่าง 750,000,000 ไบต์ คิดเป็นกี่ Mbps
-10. Streaming telemetry ดีกว่า SNMP polling อย่างไร
+10. Streaming telemetry *(การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง)* ดีกว่า SNMP polling อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. เทียบ log ข้ามอุปกรณ์ได้, Kerberos/AD ทำงาน (คลาดไม่เกิน 5 นาที), certificate/TLS และ MFA ทำงานถูกต้อง (รวมถึงข้อกำหนดทางกฎหมาย)
-2. UDP 123; stratum 16 = ไม่ได้ sync
+1. เทียบ log ข้ามอุปกรณ์ได้, Kerberos/AD ทำงาน (คลาดไม่เกิน 5 นาที), certificate/TLS และ MFA *(Multi-Factor Authentication: การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ)* ทำงานถูกต้อง (รวมถึงข้อกำหนดทางกฎหมาย)
+2. UDP *(protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 123; stratum 16 = ไม่ได้ sync
 3. ให้ NTP เปรียบเทียบและตัดแหล่งที่ผิดปกติออกได้ (2 แหล่งที่ขัดกันตัดสินไม่ได้) และสำรองเมื่อแหล่งหนึ่งล่ม
 4. 0 Emergency, 1 Alert, 2 Critical, 3 Error, 4 Warning, 5 Notice, 6 Informational, 7 Debug
 5. ระดับ 0–4
@@ -261,7 +306,7 @@ Streaming telemetry: push, YANG, gNMI · ละเอียดกว่า SNMP
 7. v2c ใช้ community string แบบข้อความธรรมดา ไม่เข้ารหัส; v3 มี username + HMAC และเข้ารหัส (authPriv)
 8. ตัวนับ 32 บิตวนกลับเป็น 0 เร็วมากบนลิงก์ความเร็วสูง ทำให้คำนวณผิด
 9. 750,000,000 × 8 ÷ 60 ÷ 1,000,000 = 100 Mbps
-10. อุปกรณ์ push ข้อมูลเองแบบใกล้ real-time ความละเอียดระดับวินาที ข้อมูลเป็นโครงสร้าง YANG และมีประสิทธิภาพกว่า
+10. อุปกรณ์ push ข้อมูลเองแบบใกล้ real-time ความละเอียดระดับวินาที ข้อมูลเป็นโครงสร้าง YANG *(ภาษาอธิบายโครงสร้างข้อมูล config ของอุปกรณ์)* และมีประสิทธิภาพกว่า
 </details>
 
 ---

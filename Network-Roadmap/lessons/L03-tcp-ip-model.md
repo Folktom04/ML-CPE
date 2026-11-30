@@ -2,11 +2,70 @@
 
 > อ่านจบแล้วจะ: รู้จักโมเดลที่อินเทอร์เน็ตใช้จริง · map กับ OSI ได้ · รู้จักองค์กรมาตรฐาน (IETF, IEEE, IANA) และ RFC · เห็นการเดินทางของข้อมูลจริงผ่านแต่ละชั้น
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **TCP/IP** | — | ชุด protocol หลักของอินเทอร์เน็ต และแบบจำลอง 4 ชั้น |
+| **OSI** | Open Systems Interconnection model | แบบจำลอง 7 ชั้นสำหรับอธิบายการสื่อสารในเครือข่าย |
+| **IETF** | — | องค์กรกำหนดมาตรฐาน protocol อินเทอร์เน็ต |
+| **IEEE** | — | องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **L7** | Layer 7 (Application) | ชั้นแอปพลิเคชัน เช่น HTTP, DNS |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **SMTP** | Simple Mail Transfer Protocol | protocol ส่งอีเมล |
+| **FTP** | File Transfer Protocol | protocol โอนไฟล์ (ไม่เข้ารหัส) |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **Telnet** | — | การเข้าจัดการระยะไกลแบบไม่เข้ารหัส (ไม่ควรใช้) |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **RDP** | Remote Desktop Protocol | การควบคุมหน้าจอ Windows ระยะไกล |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **VoIP** | Voice over IP | โทรศัพท์ผ่านเครือข่าย IP |
+| **QUIC** | — | protocol ขนส่งบน UDP ที่ HTTP/3 ใช้ เร็วและเข้ารหัสในตัว |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **IPsec** | — | ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **RTP** | Real-time Transport Protocol | protocol ส่งเสียง/วิดีโอแบบเรียลไทม์ |
+| **Fiber** | — | สายใยแก้วนำแสง ส่งได้ไกลและเร็ว |
+| **Three-way handshake** | — | การเปิด TCP ด้วย SYN → SYN-ACK → ACK |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **Default gateway** | — | ประตูออกนอกวง (มักเป็น IP ของ router) |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **802.1Q** | — | มาตรฐานการติด tag VLAN บน trunk |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **Port number** | — | หมายเลขระบุแอป/บริการบนเครื่อง เช่น 443 |
+| **RFC 1918** | — | มาตรฐานช่วง IP ส่วนตัว 10/8, 172.16/12, 192.168/16 |
+| **L1** | Layer 1 (Physical) | ชั้นสายสัญญาณ แสง คลื่นวิทยุ |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. TCP/IP Model คืออะไร
 
-**TCP/IP Model** (หรือ Internet Protocol Suite) คือ **ชุดโปรโตคอลที่อินเทอร์เน็ตใช้งานจริง** พัฒนาขึ้นจากโครงการ ARPANET ของกระทรวงกลาโหมสหรัฐฯ ในทศวรรษ 1970 และใช้อย่างเป็นทางการตั้งแต่ปี 1983 ตั้งชื่อตามสองโปรโตคอลหลักคือ **TCP** และ **IP**
+**TCP/IP Model** (หรือ Internet Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* Suite) คือ **ชุดโปรโตคอลที่อินเทอร์เน็ตใช้งานจริง** พัฒนาขึ้นจากโครงการ ARPANET ของกระทรวงกลาโหมสหรัฐฯ ในทศวรรษ 1970 และใช้อย่างเป็นทางการตั้งแต่ปี 1983 ตั้งชื่อตามสองโปรโตคอลหลักคือ **TCP** *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* และ **IP** *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*
 
 | | OSI | TCP/IP |
 |---|---|---|
@@ -35,40 +94,40 @@
 ```
 
 ### ชั้น Application
-- รวมหน้าที่ของ OSI L5–L7 ไว้ด้วยกัน
-- **โปรโตคอล:** HTTP/HTTPS, DNS, DHCP, SMTP, IMAP, POP3, FTP, SSH, Telnet, SNMP, NTP, RDP
-- แอปพลิเคชันจัดการรูปแบบข้อมูล การเข้ารหัส และ session เอง (เช่น HTTP + TLS)
+- รวมหน้าที่ของ OSI L5–L7 *(Layer 7 (Application): ชั้นแอปพลิเคชัน เช่น HTTP, DNS)* ไว้ด้วยกัน
+- **โปรโตคอล:** HTTP/HTTPS, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*, SMTP *(Simple Mail Transfer Protocol: protocol ส่งอีเมล)*, IMAP, POP3, FTP *(File Transfer Protocol: protocol โอนไฟล์ (ไม่เข้ารหัส))*, SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*, Telnet *(การเข้าจัดการระยะไกลแบบไม่เข้ารหัส (ไม่ควรใช้))*, SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)*, NTP *(Network Time Protocol: ตั้งเวลาอุปกรณ์ให้ตรงกัน)*, RDP *(Remote Desktop Protocol: การควบคุมหน้าจอ Windows ระยะไกล)*
+- แอปพลิเคชันจัดการรูปแบบข้อมูล การเข้ารหัส และ session เอง (เช่น HTTP *(HyperText Transfer Protocol: protocol ของเว็บ)* + TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))*)
 
 ### ชั้น Transport
 - ส่งข้อมูลระหว่าง **process** (แอปพลิเคชัน) บนสองเครื่อง แยกด้วย **port**
-- **TCP:** connection-oriented, เชื่อถือได้ (เว็บ, อีเมล, ไฟล์)
-- **UDP:** connectionless, เร็ว (DNS, VoIP, วิดีโอสด, เกม)
-- **QUIC:** โปรโตคอลรุ่นใหม่ที่ทำงานบน UDP ใช้กับ HTTP/3
+- **TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)*:** connection-oriented, เชื่อถือได้ (เว็บ, อีเมล, ไฟล์)
+- **UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)*:** connectionless, เร็ว (DNS, VoIP *(Voice over IP: โทรศัพท์ผ่านเครือข่าย IP)*, วิดีโอสด, เกม)
+- **QUIC *(protocol ขนส่งบน UDP ที่ HTTP/3 ใช้ เร็วและเข้ารหัสในตัว)*:** โปรโตคอลรุ่นใหม่ที่ทำงานบน UDP ใช้กับ HTTP/3
 
 ### ชั้น Internet
 - กำหนด **ที่อยู่ (IP)** และ **การเลือกเส้นทาง** ข้ามเครือข่าย
-- **โปรโตคอล:** IPv4, IPv6, ICMP, (ARP ทำงานคาบเกี่ยวกับชั้นล่าง), IPsec, routing protocol (OSPF, BGP)
+- **โปรโตคอล:** IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)*, IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*, ICMP *(Internet Control Message Protocol: protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)*, (ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* ทำงานคาบเกี่ยวกับชั้นล่าง), IPsec *(ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN)*, routing protocol (OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)*, BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)*)
 - IP เป็น **best effort**: พยายามส่ง แต่ไม่รับประกันว่าถึง/ครบ/เรียง (หน้าที่นั้นเป็นของ TCP)
 
 ### ชั้น Network Access (Link)
 - การส่งบนสื่อกลางจริงภายในเครือข่ายเดียว
-- **เทคโนโลยี:** Ethernet, Wi-Fi, PPP, เซลลูลาร์ (4G/5G), ไฟเบอร์
-- TCP/IP **ไม่ได้กำหนดรายละเอียดชั้นนี้เอง** แต่ใช้มาตรฐานจากองค์กรอื่น (เช่น IEEE)
+- **เทคโนโลยี:** Ethernet, Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)*, PPP, เซลลูลาร์ (4G/5G), ไฟเบอร์
+- TCP/IP **ไม่ได้กำหนดรายละเอียดชั้นนี้เอง** แต่ใช้มาตรฐานจากองค์กรอื่น (เช่น IEEE *(องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi)*)
 
 > 💡 **รูปทรง "นาฬิกาทราย":** ด้านบนมีแอปนับพัน ด้านล่างมีเทคโนโลยีการเชื่อมต่อนับสิบ แต่ตรงกลางมี **IP เพียงตัวเดียว** ที่ทุกอย่างต้องผ่าน นี่คือเหตุผลที่อินเทอร์เน็ตเชื่อมทุกอย่างได้
 >
 > ```
->  HTTP  DNS  SMTP  SSH  RTP  ...   (Application นับพัน)
+>  HTTP  DNS  SMTP  SSH  RTP *(Real-time Transport Protocol: protocol ส่งเสียง/วิดีโอแบบเรียลไทม์)*  ...   (Application นับพัน)
 >        TCP   UDP   QUIC            (Transport)
 >               IP                   ← คอคอดเดียว
->   Ethernet  Wi-Fi  5G  Fiber ...   (Link หลากหลาย)
+>   Ethernet  Wi-Fi  5G  Fiber *(สายใยแก้วนำแสง ส่งได้ไกลและเร็ว)* ...   (Link หลากหลาย)
 > ```
 
 ---
 
 ## 3. ตัวอย่าง: เปิดเว็บไซต์ผ่านแต่ละชั้น
 
-ผู้ใช้เปิด `https://www.example.com` จากโน้ตบุ๊กที่ต่อ Wi-Fi บ้าน
+ผู้ใช้เปิด `https://www.example.com` จากโน้ตบุ๊กที่ต่อ Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* บ้าน
 
 | ชั้น | สิ่งที่เกิดขึ้น |
 |---|---|
@@ -102,8 +161,8 @@
 
 ## 5. ทำไมยังใช้คำของ OSI ในงานจริง
 
-แม้ระบบจะทำงานแบบ TCP/IP แต่ในงานจริงยังพูดว่า "Layer 2/3/4/7" ตาม OSI เพราะ
-- ละเอียดกว่า แยก L1 กับ L2 ได้ (สายเสีย vs VLAN ผิด เป็นปัญหาคนละแบบ)
+แม้ระบบจะทำงานแบบ TCP/IP *(ชุด protocol หลักของอินเทอร์เน็ต และแบบจำลอง 4 ชั้น)* แต่ในงานจริงยังพูดว่า "Layer 2/3/4/7" ตาม OSI เพราะ
+- ละเอียดกว่า แยก L1 *(Layer 1 (Physical): ชั้นสายสัญญาณ แสง คลื่นวิทยุ)* กับ L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* ได้ (สายเสีย vs VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ผิด เป็นปัญหาคนละแบบ)
 - เป็นภาษาที่ผู้ผลิตและเอกสาร vendor ใช้กันทั่วโลก
 - ใช้เป็นกรอบในการไล่ปัญหา
 
@@ -137,12 +196,12 @@ IP คือคอคอดของนาฬิกาทราย: ทุกแ
 
 ## 8. แบบทดสอบ 10 ข้อ
 
-1. TCP/IP Model มีกี่ชั้น อะไรบ้าง
-2. OSI Layer 5, 6, 7 รวมอยู่ในชั้นใดของ TCP/IP
-3. ICMP อยู่ชั้นใดของ TCP/IP
-4. องค์กรใดกำหนดมาตรฐาน Wi-Fi
-5. องค์กรใดแจก IP ให้ประเทศไทย
-6. เอกสาร RFC คืออะไร หาอ่านได้ที่ไหน
+1. TCP/IP *(ชุด protocol หลักของอินเทอร์เน็ต และแบบจำลอง 4 ชั้น)* Model มีกี่ชั้น อะไรบ้าง
+2. OSI *(Open Systems Interconnection model: แบบจำลอง 7 ชั้นสำหรับอธิบายการสื่อสารในเครือข่าย)* Layer 5, 6, 7 รวมอยู่ในชั้นใดของ TCP/IP
+3. ICMP *(protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* อยู่ชั้นใดของ TCP/IP
+4. องค์กรใดกำหนดมาตรฐาน Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)*
+5. องค์กรใดแจก IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ให้ประเทศไทย
+6. เอกสาร RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* คืออะไร หาอ่านได้ที่ไหน
 7. ทำไมเรียก IP ว่า best effort และใครทำให้ข้อมูลส่งครบ
 8. ในโมเดล 5 ชั้นแบบสมัยใหม่ ชั้นใดที่แยกออกจาก Network Access
 9. ตอนเปิดเว็บ ชั้นใดเลือก port 443
@@ -154,8 +213,8 @@ IP คือคอคอดของนาฬิกาทราย: ทุกแ
 2. Application
 3. Internet
 4. IEEE (802.11)
-5. APNIC (RIR ภูมิภาคเอเชียแปซิฟิก) ผ่าน ISP หรือสมาชิก
-6. เอกสารมาตรฐานของ IETF อ่านฟรีที่ rfc-editor.org
+5. APNIC (RIR ภูมิภาคเอเชียแปซิฟิก) ผ่าน ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* หรือสมาชิก
+6. เอกสารมาตรฐานของ IETF *(องค์กรกำหนดมาตรฐาน protocol อินเทอร์เน็ต)* อ่านฟรีที่ rfc-editor.org
 7. IP พยายามส่งแต่ไม่รับประกันว่าถึง ครบ หรือเรียงลำดับ — TCP (ชั้น Transport) เป็นผู้รับประกัน
 8. Physical กับ Data Link แยกเป็น 2 ชั้น
 9. Transport (TCP ปลายทาง port 443)

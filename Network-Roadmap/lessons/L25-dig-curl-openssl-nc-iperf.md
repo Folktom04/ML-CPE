@@ -2,6 +2,36 @@
 
 > อ่านจบแล้วจะ: มี "ชุดเครื่องมือพกพา" 5 ตัวที่วิศวกรใช้ทุกวัน · ทดสอบ DNS, HTTP, TLS/cert, port และ bandwidth จาก command line ได้ · วิเคราะห์ว่าความช้าเกิดที่ขั้นไหน
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **iperf3** | — | เครื่องมือวัดความเร็วระหว่างสองเครื่อง |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **Resolver** | — | DNS server ที่ไล่ถามแทนเครื่องผู้ใช้ |
+| **Authoritative** | — | DNS server ที่เป็นเจ้าของข้อมูลของโดเมนนั้น |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **OCSP** | Online Certificate Status Protocol | ตรวจว่าใบรับรองถูกเพิกถอนหรือไม่ |
+| **SNI** | Server Name Indication | ชื่อเว็บที่ client บอกตอนเริ่ม TLS |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Jitter** | — | ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก |
+| **Packet loss** | — | การที่ข้อมูลบางส่วนสูญหายระหว่างทาง |
+| **VoIP** | Voice over IP | โทรศัพท์ผ่านเครือข่าย IP |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ภาพรวม: เครื่องมือไหนตอบคำถามอะไร
@@ -31,8 +61,8 @@ dig _ldap._tcp.dc._msdcs.corp.local SRV   # ตรวจ SRV ของ Active Di
 
 **เทคนิคแก้ปัญหา**
 - **เทียบคำตอบ 2 server:** `dig @10.0.0.53 app.corp.com` vs `dig @8.8.8.8 app.corp.com` → ถ้าต่างกัน อาจเป็น split-horizon (ตั้งใจ) หรือ record ไม่ตรงกัน (ผิดพลาด)
-- **ตรวจ TTL ที่เหลือ:** ตัวเลขหลังชื่อใน answer ลดลงเรื่อย ๆ เมื่อถาม resolver ที่ cache อยู่
-- **ถาม authoritative โดยตรง** (`dig @ns1.example.com example.com`) เพื่อดูค่าจริงล่าสุดโดยไม่ผ่าน cache
+- **ตรวจ TTL *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* ที่เหลือ:** ตัวเลขหลังชื่อใน answer ลดลงเรื่อย ๆ เมื่อถาม resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)* ที่ cache อยู่
+- **ถาม authoritative *(DNS server ที่เป็นเจ้าของข้อมูลของโดเมนนั้น)* โดยตรง** (`dig @ns1.example.com example.com`) เพื่อดูค่าจริงล่าสุดโดยไม่ผ่าน cache
 - Windows ที่ไม่มี dig: `Resolve-DnsName example.com -Type MX -Server 8.8.8.8`
 
 ---
@@ -110,7 +140,7 @@ openssl s_client -connect mail.example.com:587 -starttls smtp
 - `Certificate chain` — มี intermediate ครบไหม (depth 0 = server, 1 = intermediate)
 - `Verify return code: 0 (ok)` — ผ่าน · เลขอื่น = มีปัญหา (เช่น 20/21 = chain ไม่ครบ, 10 = หมดอายุ)
 - `Protocol : TLSv1.3`, `Cipher : TLS_AES_256_GCM_SHA384`
-- **ต้องใส่ `-servername`** ไม่เช่นนั้นอาจได้ cert ผิดตัว (ไม่ส่ง SNI)
+- **ต้องใส่ `-servername`** ไม่เช่นนั้นอาจได้ cert ผิดตัว (ไม่ส่ง SNI *(Server Name Indication: ชื่อเว็บที่ client บอกตอนเริ่ม TLS)*)
 
 ---
 
@@ -125,7 +155,7 @@ nc 10.0.0.5 9000               # อีกเครื่องเชื่อ�
 printf 'GET / HTTP/1.0\r\nHost: example.com\r\n\r\n' | nc example.com 80   # ส่ง HTTP ด้วยมือ
 nc -w 3 mail.example.com 25    # ดู SMTP banner
 ```
-**เทคนิคทดสอบ firewall ก่อนติดตั้งบริการจริง:** เปิด `nc -l <port>` ที่ server ปลายทาง แล้ว `nc -zv` จากต้นทาง ถ้าเชื่อมต่อได้ = เส้นทางและ firewall พร้อมแล้ว
+**เทคนิคทดสอบ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ก่อนติดตั้งบริการจริง:** เปิด `nc -l <port>` ที่ server ปลายทาง แล้ว `nc -zv` จากต้นทาง ถ้าเชื่อมต่อได้ = เส้นทางและ firewall พร้อมแล้ว
 
 **Windows:** `Test-NetConnection host -Port 443` ทำงานแบบ `nc -zv`
 
@@ -155,7 +185,7 @@ UDP: ... Jitter 0.120 ms  Lost/Total 3/43000 (0.007%)
 - ลิงก์ 1 Gbps ได้ ~940 Mbps = ปกติ (หัก overhead)
 - single stream ได้น้อย แต่ `-P 8` ได้เต็ม → ข้อจำกัดต่อ flow (window/RTT/CPU) ไม่ใช่ลิงก์
 - `Retr` สูง = มี loss
-- UDP test เหมาะวัดคุณภาพสำหรับ VoIP/วิดีโอ (jitter/loss)
+- UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* test เหมาะวัดคุณภาพสำหรับ VoIP/วิดีโอ (jitter/loss)
 - ⚠️ อย่ารัน iperf บนลิงก์ production เวลาทำงานโดยไม่แจ้ง เพราะใช้แบนด์วิดท์เต็ม; iperf3 server ที่เปิดทิ้งไว้ควรปิดหลังใช้
 
 ---
@@ -199,16 +229,16 @@ iperf3 -s · iperf3 -c IP [-R] [-P 4] [-u -b 50M]
 
 ## 10. แบบทดสอบ 10 ข้อ
 
-1. คำสั่ง dig ถาม DNS server 1.1.1.1 ให้แสดงเฉพาะ IP ของ example.com
+1. คำสั่ง dig ถาม DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* server 1.1.1.1 ให้แสดงเฉพาะ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ example.com
 2. ต้องการทดสอบ server ใหม่ 10.0.0.9 ด้วยชื่อ www.example.com ก่อนเปลี่ยน DNS ใช้คำสั่งอะไร
 3. curl timing พบว่า dns = 5.01 วินาที ส่วนอื่นปกติ สรุปว่าอะไร
 4. ค่า TTFB สูงบอกอะไร
 5. คำสั่งดูวันหมดอายุของ cert ของ mail.example.com port 443
 6. openssl s_client แสดง `Verify return code: 21 (unable to verify the first certificate)` น่าจะเป็นปัญหาอะไร
-7. จะทดสอบว่า firewall เปิด port 5000 จากเครื่อง A ไป B แล้ว ก่อนติดตั้งแอปจริงอย่างไร
-8. iperf3 option ใดวัดทิศทาง server → client
+7. จะทดสอบว่า firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* เปิด port 5000 จากเครื่อง A ไป B แล้ว ก่อนติดตั้งแอปจริงอย่างไร
+8. iperf3 *(เครื่องมือวัดความเร็วระหว่างสองเครื่อง)* option ใดวัดทิศทาง server → client
 9. iperf3 single stream ได้ 200 Mbps แต่ -P 8 ได้ 900 Mbps บนลิงก์ 1G หมายความว่าอะไร
-10. วัด jitter และ packet loss สำหรับเตรียมระบบ VoIP ด้วย iperf3 อย่างไร
+10. วัด jitter *(ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก)* และ packet loss *(การที่ข้อมูลบางส่วนสูญหายระหว่างทาง)* สำหรับเตรียมระบบ VoIP *(Voice over IP: โทรศัพท์ผ่านเครือข่าย IP)* ด้วย iperf3 อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
@@ -220,7 +250,7 @@ iperf3 -s · iperf3 -c IP [-R] [-P 4] [-u -b 50M]
 6. Server ไม่ส่ง intermediate certificate (chain ไม่ครบ)
 7. ที่ B รัน `nc -l 5000` แล้วที่ A รัน `nc -zv <B> 5000`
 8. `-R`
-9. ลิงก์ปกติ แต่การเชื่อมต่อเดียวถูกจำกัดด้วย TCP window/RTT หรือ CPU
+9. ลิงก์ปกติ แต่การเชื่อมต่อเดียวถูกจำกัดด้วย TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* window/RTT หรือ CPU
 10. `iperf3 -c <server> -u -b <อัตราที่ต้องการ>` แล้วดูค่า Jitter และ Lost/Total
 </details>
 

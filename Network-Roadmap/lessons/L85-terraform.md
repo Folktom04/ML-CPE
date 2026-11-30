@@ -2,11 +2,49 @@
 
 > อ่านจบแล้วจะ: เข้าใจ IaC และแนวคิด declarative · องค์ประกอบของ Terraform (provider, resource, data, variable, output, locals, module) · workflow init/plan/apply/destroy · state file, remote backend, locking · drift และ import · ใช้ Terraform กับ cloud network, DNS, firewall, NetBox · เขียน module ที่ใช้ซ้ำได้ · pipeline plan-in-PR · OpenTofu · ข้อควรระวังด้านความปลอดภัย
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Terraform** | — | เครื่องมือสร้างโครงสร้างพื้นฐานจากโค้ด (IaC) |
+| **IaC** | Infrastructure as Code | การกำหนดโครงสร้างระบบด้วยโค้ด |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **VPC** | Virtual Private Cloud | เครือข่ายส่วนตัวเสมือนบน cloud |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Load Balancer** | — | อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว |
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **Security Group** | — | firewall ระดับเครื่องบน cloud |
+| **YAML** | — | รูปแบบไฟล์ข้อมูลที่อ่านง่าย ใช้กับ Ansible/config |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **WAF** | Web Application Firewall | firewall สำหรับป้องกันการโจมตีเว็บ (L7) |
+| **Zero Trust** | — | แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง |
+| **IPAM** | IP Address Management | ระบบจัดการและจองการใช้ IP |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **Ansible** | — | เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML |
+| **TGW** | Transit Gateway | router กลางเชื่อมหลาย VPC และ on-premises บน AWS |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **CIDR** | Classless Inter-Domain Routing | การเขียนขนาดวงแบบ /24 แทน subnet mask |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Infrastructure as Code (IaC)
 
-**IaC** = บรรยายโครงสร้างพื้นฐาน (VPC, subnet, firewall rule, DNS record, LB) **เป็นโค้ด** เก็บใน Git แล้วให้เครื่องมือสร้าง/ปรับให้ตรง
+**IaC** = บรรยายโครงสร้างพื้นฐาน (VPC *(Virtual Private Cloud: เครือข่ายส่วนตัวเสมือนบน cloud)*, subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* rule, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* record, LB *(อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว)*) **เป็นโค้ด** เก็บใน Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)* แล้วให้เครื่องมือสร้าง/ปรับให้ตรง
 
 | Imperative (สั่งทีละขั้น) | **Declarative** (บอกผลลัพธ์ที่ต้องการ) ⭐ |
 |---|---|
@@ -95,7 +133,7 @@ terraform output
 -/+ resource "aws_subnet" "private" {
       ~ cidr_block = "10.20.10.0/24" -> "10.20.12.0/24" # forces replacement
 ```
-⚠️ **"must be replaced"** บนทรัพยากร network = **ลบแล้วสร้างใหม่** → ทุกอย่างใน subnet นั้นอาจหลุด/ถูกลบ → หยุดและทบทวนก่อน apply เสมอ
+⚠️ **"must be replaced"** บนทรัพยากร network = **ลบแล้วสร้างใหม่** → ทุกอย่างใน subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* นั้นอาจหลุด/ถูกลบ → หยุดและทบทวนก่อน apply เสมอ
 - ป้องกันด้วย `lifecycle { prevent_destroy = true }` บนทรัพยากรสำคัญ, `create_before_destroy`
 
 ---
@@ -129,7 +167,7 @@ terraform {
 ## 5. Drift และ Import
 
 ### Drift
-มีคนแก้ใน console (เช่น เพิ่ม rule ใน security group ด้วยมือ) → ของจริงต่างจากโค้ด
+มีคนแก้ใน console (เช่น เพิ่ม rule ใน security group *(firewall ระดับเครื่องบน cloud)* ด้วยมือ) → ของจริงต่างจากโค้ด
 ```bash
 terraform plan -refresh-only      # แสดงสิ่งที่เปลี่ยนนอก Terraform
 terraform plan -detailed-exitcode # exit 2 = มีความต่าง → ใช้ใน job ตรวจ drift รายวัน
@@ -159,7 +197,7 @@ envs/
 └── prod/main.tf    → module "vpc" { source = "../../modules/vpc" cidr = "10.20.0.0/16" }
 ```
 - ใช้ module สาธารณะที่ผ่านการใช้งานแพร่หลาย (เช่น `terraform-aws-modules/vpc/aws`) หรือสร้าง module มาตรฐานขององค์กร (naming, tagging, flow logs บังคับ)
-- **ล็อก version** ของ module/provider (`version = "~> 5.0"`) + `.terraform.lock.hcl` commit ลง Git
+- **ล็อก version** ของ module/provider (`version = "~> 5.0"`) + `.terraform.lock.hcl` commit ลง Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)*
 
 ### ขับเคลื่อนด้วยข้อมูล (YAML → for_each)
 ```yaml
@@ -231,9 +269,9 @@ resource "cloudflare_dns_record" "www" {
  merge  → (approval) → terraform apply plan เดียวกับที่ review
  รายวัน → plan -detailed-exitcode → แจ้งเตือนเมื่อมี drift
 ```
-- Credential ของ cloud ใน CI ใช้ **OIDC (short-lived)** แทน access key ถาวร
-- เครื่องมือ: Atlantis, Terraform Cloud/HCP, Spacelift, env0, GitHub Actions/GitLab CI
-- **Policy as code:** OPA/Conftest, Sentinel — เช่น "ห้าม SG เปิด 22 ให้ 0.0.0.0/0", "ทุก VPC ต้องเปิด flow logs"
+- Credential ของ cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* ใน CI ใช้ **OIDC (short-lived)** แทน access key ถาวร
+- เครื่องมือ: Atlantis, Terraform *(เครื่องมือสร้างโครงสร้างพื้นฐานจากโค้ด (IaC))* Cloud/HCP, Spacelift, env0, GitHub Actions/GitLab CI
+- **Policy as code:** OPA/Conftest, Sentinel — เช่น "ห้าม SG เปิด 22 ให้ 0.0.0.0/0", "ทุก VPC *(เครือข่ายส่วนตัวเสมือนบน cloud)* ต้องเปิด flow logs"
 
 ---
 
@@ -242,7 +280,7 @@ resource "cloudflare_dns_record" "www" {
 - **อย่าใส่ secret ในโค้ด/ตัวแปร default** — ใช้ secret manager/ตัวแปรสภาพแวดล้อม (`TF_VAR_...`) และ `sensitive = true`
 - State มีข้อมูลลับ → เข้ารหัส จำกัดสิทธิ์
 - **อ่าน plan ทุกครั้ง** โดยเฉพาะ destroy/replace
-- ทรัพยากรที่ทีมอื่นจัดการด้วยมือ/เครื่องมืออื่น → อย่าให้ Terraform จัดการซ้อน (แย่งกันแก้)
+- ทรัพยากรที่ทีมอื่นจัดการด้วยมือ/เครื่องมืออื่น → อย่าให้ Terraform *(เครื่องมือสร้างโครงสร้างพื้นฐานจากโค้ด (IaC))* จัดการซ้อน (แย่งกันแก้)
 - `terraform apply -auto-approve` ใช้เฉพาะ pipeline ที่ approve แล้วเท่านั้น
 - เริ่มกับ dev environment ก่อน
 
@@ -285,22 +323,22 @@ Terraform = provisioning · Ansible = configuration · OpenTofu
 4. ทำไมต้องมี state locking
 5. เห็นคำว่า "forces replacement" ใน plan ควรทำอย่างไร
 6. Drift คืออะไร ตรวจอย่างไร
-7. ทำไมควรใช้ for_each แทน count สำหรับรายการ firewall rule
+7. ทำไมควรใช้ for_each แทน count สำหรับรายการ firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* rule
 8. ใช้ `cidrsubnet("10.20.0.0/16", 8, 5)` ได้ผลอะไร
-9. Terraform กับ Ansible ควรใช้ทำอะไรต่างกัน
+9. Terraform *(เครื่องมือสร้างโครงสร้างพื้นฐานจากโค้ด (IaC))* กับ Ansible *(เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML)* ควรใช้ทำอะไรต่างกัน
 10. อธิบาย pipeline ที่ปลอดภัยสำหรับ Terraform ในทีม
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Imperative สั่งขั้นตอนทีละขั้น; declarative บอกสถานะที่ต้องการแล้วเครื่องมือคำนวณและทำให้ตรงเอง
 2. Resource = สิ่งที่ Terraform สร้าง/จัดการ; data source = อ่านข้อมูลของสิ่งที่มีอยู่โดยไม่จัดการ
-3. เชื่อม resource ในโค้ดกับทรัพยากรจริงเพื่อคำนวณ diff — เก็บใน remote backend ที่เข้ารหัส มี lock และจำกัดสิทธิ์ ไม่ commit ลง Git
+3. เชื่อม resource ในโค้ดกับทรัพยากรจริงเพื่อคำนวณ diff — เก็บใน remote backend ที่เข้ารหัส มี lock และจำกัดสิทธิ์ ไม่ commit ลง Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)*
 4. ป้องกันคนหรือ pipeline สองตัว apply พร้อมกันจน state เสียหาย
 5. หยุดทบทวน — ทรัพยากรจะถูกลบแล้วสร้างใหม่ อาจกระทบบริการ พิจารณาทางเลือก (create_before_destroy, เปลี่ยนแนวทาง, maintenance window)
 6. ทรัพยากรจริงถูกแก้นอก Terraform จนต่างจากโค้ด — ตรวจด้วย `terraform plan -refresh-only` หรือ `-detailed-exitcode` ตามรอบ
 7. for_each ใช้ key คงที่ การเพิ่ม/ลบรายการไม่ทำให้ resource อื่นถูกสร้างใหม่ ต่างจาก count ที่อิง index
 8. 10.20.5.0/24
-9. Terraform สำหรับ provisioning ทรัพยากรผ่าน API (VPC, SG, DNS, firewall object); Ansible สำหรับ configuration ในอุปกรณ์/OS
+9. Terraform สำหรับ provisioning ทรัพยากรผ่าน API (VPC *(เครือข่ายส่วนตัวเสมือนบน cloud)*, SG, DNS *(ระบบแปลงชื่อโดเมนเป็น IP)*, firewall object); Ansible สำหรับ configuration ในอุปกรณ์/OS
 10. PR → fmt/validate/lint/security scan → plan โพสต์ให้ review → approval → apply plan เดียวกัน ใช้ OIDC credential อายุสั้น remote state + lock และตรวจ drift รายวัน
 </details>
 

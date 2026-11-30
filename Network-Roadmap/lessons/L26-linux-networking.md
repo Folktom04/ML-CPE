@@ -2,14 +2,53 @@
 
 > อ่านจบแล้วจะ: ตั้ง IP/route/DNS แบบถาวรบน Linux ได้ (Netplan, NetworkManager) · ทำ VLAN, bonding, bridge · เปิด IP forwarding ให้ Linux เป็น router · ใช้ network namespace ทำ lab · policy-based routing
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Netplan** | — | เครื่องมือตั้งค่าเครือข่ายของ Ubuntu |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Container** | — | การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม) |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **Resolver** | — | DNS server ที่ไล่ถามแทนเครื่องผู้ใช้ |
+| **802.1Q** | — | มาตรฐานการติด tag VLAN บน trunk |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **LACP** | Link Aggregation Control Protocol | protocol มาตรฐานรวมลิงก์อัตโนมัติ |
+| **EtherChannel** | — | การรวมหลายลิงก์เป็นลิงก์เดียว |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **PBR** | Policy-Based Routing | การเลือกเส้นทางตามนโยบาย ไม่ใช่ตามปลายทางอย่างเดียว |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **PowerShell** | — | shell/ภาษา script ของ Windows |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไม Network Engineer ต้องรู้ Linux
 
-- **Server, VM, container, cloud** ส่วนใหญ่เป็น Linux
+- **Server, VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)*, container *(การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม))*, cloud** *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* ส่วนใหญ่เป็น Linux
 - **อุปกรณ์เครือข่ายจำนวนมากใช้ Linux** อยู่ข้างใน (Arista EOS, Cumulus/SONiC, FortiOS พื้นฐาน, VyOS, pfSense ใช้ FreeBSD)
 - เครื่องมือ automation/monitoring เกือบทั้งหมดรันบน Linux
-- ใช้ทำ lab ได้ฟรี (router, firewall, DNS, DHCP)
+- ใช้ทำ lab ได้ฟรี (router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*)
 
 ---
 
@@ -93,20 +132,20 @@ sudo nmcli con mod "System eth0" +ipv4.routes "172.16.0.0/12 10.0.0.254"
 
 ## 6. DNS บน Linux
 
-- `/etc/resolv.conf` — ไฟล์ที่โปรแกรมใช้อ่าน DNS server **แต่บน distro สมัยใหม่ถูกสร้างอัตโนมัติ** (โดย systemd-resolved หรือ NetworkManager) แก้ด้วยมือแล้วจะหายเมื่อ reboot หรือ renew DHCP → ต้องตั้งผ่าน Netplan/nmcli
-- **systemd-resolved:** `resolv.conf` มักชี้ไป `127.0.0.53` (stub resolver)
+- `/etc/resolv.conf` — ไฟล์ที่โปรแกรมใช้อ่าน DNS server **แต่บน distro สมัยใหม่ถูกสร้างอัตโนมัติ** (โดย systemd-resolved หรือ NetworkManager) แก้ด้วยมือแล้วจะหายเมื่อ reboot หรือ renew DHCP *(แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* → ต้องตั้งผ่าน Netplan/nmcli
+- **systemd-resolved:** `resolv.conf` มักชี้ไป `127.0.0.53` (stub resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)*)
   ```bash
   resolvectl status           # DNS ที่ใช้จริงแต่ละ interface
   resolvectl query example.com
   ```
-- `/etc/hosts` — กำหนดชื่อ→IP เองแบบ local (ถูกตรวจก่อน DNS ตาม `/etc/nsswitch.conf`)
+- `/etc/hosts` — กำหนดชื่อ→IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* เองแบบ local (ถูกตรวจก่อน DNS ตาม `/etc/nsswitch.conf`)
 - `hostnamectl set-hostname web01`
 
 ---
 
 ## 7. VLAN บน Linux (802.1Q)
 
-ให้ server เดียวอยู่หลาย VLAN ผ่าน trunk port
+ให้ server เดียวอยู่หลาย VLAN ผ่าน trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* port
 
 ```bash
 # ชั่วคราว
@@ -122,13 +161,13 @@ sudo ip link set eth0.20 up
       link: ens3
       addresses: [10.20.0.10/24]
 ```
-พอร์ต switch ฝั่งตรงข้ามต้องเป็น **trunk** ที่อนุญาต VLAN 20
+พอร์ต switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ฝั่งตรงข้ามต้องเป็น **trunk** ที่อนุญาต VLAN 20
 
 ---
 
 ## 8. Bonding (Link Aggregation / NIC Teaming)
 
-รวมหลาย NIC เป็นหนึ่งเพื่อ **สำรอง (redundancy)** และ/หรือ **เพิ่ม bandwidth**
+รวมหลาย NIC เป็นหนึ่งเพื่อ **สำรอง (redundancy)** และ/หรือ **เพิ่ม bandwidth** *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)*
 
 | Mode | ชื่อ | ต้องตั้ง switch? | ใช้เมื่อ |
 |---|---|---|---|
@@ -161,7 +200,7 @@ cat /proc/net/bonding/bond0       # ดูสถานะ: slave ไหน up, L
 
 ## 9. Bridge — สวิตช์เสมือนใน Linux
 
-ใช้กับ **VM (KVM/Proxmox) และ container** ให้ VM เชื่อมเข้าเครือข่ายจริงเหมือนเสียบ switch
+ใช้กับ **VM (KVM/Proxmox) และ container** *(การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม))* ให้ VM เชื่อมเข้าเครือข่ายจริงเหมือนเสียบ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*
 
 ```bash
 sudo ip link add br0 type bridge
@@ -169,7 +208,7 @@ sudo ip link set eth1 master br0
 sudo ip link set br0 up
 bridge link show
 ```
-Proxmox ตั้ง `vmbr0` ให้อัตโนมัติ; bridge แบบ **VLAN-aware** ให้ VM แต่ละตัวอยู่คนละ VLAN ได้
+Proxmox ตั้ง `vmbr0` ให้อัตโนมัติ; bridge แบบ **VLAN-aware** ให้ VM แต่ละตัวอยู่คนละ VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ได้
 
 ---
 
@@ -185,13 +224,13 @@ sudo nft add chain ip nat postrouting '{ type nat hook postrouting priority 100;
 sudo nft add rule ip nat postrouting oifname "eth0" masquerade
 # 3) แจก IP ให้ LAN ด้วย dnsmasq (ดู Level 15)
 ```
-> ⚠️ ค่าเริ่มต้นของ Linux **ไม่ forward packet** ระหว่าง interface — ลืมข้อ 1 คือสาเหตุอันดับหนึ่งที่ "ทำ Linux router แล้วไม่ทำงาน"
+> ⚠️ ค่าเริ่มต้นของ Linux **ไม่ forward packet** *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ระหว่าง interface — ลืมข้อ 1 คือสาเหตุอันดับหนึ่งที่ "ทำ Linux router แล้วไม่ทำงาน"
 
 ---
 
 ## 11. Network Namespace — สร้างหลายเครื่องจำลองบนเครื่องเดียว
 
-แต่ละ namespace มี interface, routing table, firewall แยกกัน (เป็นพื้นฐานของ container)
+แต่ละ namespace มี interface, routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* แยกกัน (เป็นพื้นฐานของ container *(การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม))*)
 
 ```bash
 sudo ip netns add red
@@ -205,13 +244,13 @@ sudo ip netns exec red  ip link set veth-red up
 sudo ip netns exec blue ip link set veth-blue up
 sudo ip netns exec red  ping -c 2 10.99.0.2                  # ✅ สองเครื่องจำลองคุยกัน
 ```
-ใช้ทำ lab routing (เพิ่ม namespace เป็น router + เปิด forwarding) ได้โดยไม่ต้องมี VM
+ใช้ทำ lab routing (เพิ่ม namespace เป็น router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* + เปิด forwarding) ได้โดยไม่ต้องมี VM *(เครื่องเสมือนที่รันบน hypervisor)*
 
 ---
 
 ## 12. Policy-Based Routing (เลือกเส้นทางตามต้นทาง)
 
-ปกติ route เลือกจาก **ปลายทาง** เท่านั้น PBR ให้เลือกตาม **ต้นทาง** หรือเงื่อนไขอื่น เช่น server มี 2 ISP และต้องตอบกลับออก ISP เดียวกับที่ traffic เข้ามา
+ปกติ route เลือกจาก **ปลายทาง** เท่านั้น PBR *(Policy-Based Routing: การเลือกเส้นทางตามนโยบาย ไม่ใช่ตามปลายทางอย่างเดียว)* ให้เลือกตาม **ต้นทาง** หรือเงื่อนไขอื่น เช่น server มี 2 ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* และต้องตอบกลับออก ISP เดียวกับที่ traffic เข้ามา
 
 ```bash
 echo "100 isp2" | sudo tee -a /etc/iproute2/rt_tables
@@ -262,12 +301,12 @@ PBR: ip rule add from X table T
 ## 16. แบบทดสอบ 10 ข้อ
 
 1. ทำไมค่าที่ตั้งด้วยคำสั่ง `ip` หายหลัง reboot และแก้อย่างไร
-2. `netplan try` ต่างจาก `netplan apply` อย่างไร ทำไมควรใช้เมื่อทำผ่าน SSH
-3. คำสั่ง nmcli ตั้ง IP 10.0.0.20/24 gateway 10.0.0.1 ให้ connection ชื่อ eth0
+2. `netplan try` ต่างจาก `netplan apply` อย่างไร ทำไมควรใช้เมื่อทำผ่าน SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*
+3. คำสั่ง nmcli ตั้ง IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* 10.0.0.20/24 gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* 10.0.0.1 ให้ connection ชื่อ eth0
 4. ทำไมแก้ /etc/resolv.conf แล้วค่าหายไป
-5. คำสั่งสร้าง VLAN 30 บน eth0 แบบชั่วคราว
+5. คำสั่งสร้าง VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* 30 บน eth0 แบบชั่วคราว
 6. bond mode 1 กับ mode 4 ต่างกันอย่างไร
-7. ทำ Linux เป็น router แล้ว client ping ข้ามวงไม่ได้ สิ่งแรกที่ควรตรวจคืออะไร
+7. ทำ Linux เป็น router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* แล้ว client ping ข้ามวงไม่ได้ สิ่งแรกที่ควรตรวจคืออะไร
 8. Network namespace ใช้ทำอะไร
 9. veth pair คืออะไร
 10. ยกตัวอย่างสถานการณ์ที่ต้องใช้ policy-based routing
@@ -279,11 +318,11 @@ PBR: ip rule add from X table T
 3. `sudo nmcli con mod eth0 ipv4.method manual ipv4.addresses 10.0.0.20/24 ipv4.gateway 10.0.0.1` แล้ว `sudo nmcli con up eth0`
 4. ไฟล์ถูกสร้างอัตโนมัติโดย systemd-resolved/NetworkManager
 5. `sudo ip link add link eth0 name eth0.30 type vlan id 30`
-6. Mode 1 = สำรองอย่างเดียว ไม่ต้องตั้ง switch; Mode 4 = LACP ได้ทั้งสำรองและ bandwidth รวม ต้องตั้ง LACP ที่ switch
+6. Mode 1 = สำรองอย่างเดียว ไม่ต้องตั้ง switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*; Mode 4 = LACP *(Link Aggregation Control Protocol: protocol มาตรฐานรวมลิงก์อัตโนมัติ)* ได้ทั้งสำรองและ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* รวม ต้องตั้ง LACP ที่ switch
 7. `net.ipv4.ip_forward` เปิดหรือยัง (และ route/firewall/NAT)
-8. แยก network stack ทำให้จำลองหลายเครื่อง/router บนเครื่องเดียว และเป็นพื้นฐานของ container
+8. แยก network stack ทำให้จำลองหลายเครื่อง/router บนเครื่องเดียว และเป็นพื้นฐานของ container *(การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม))*
 9. คู่ interface เสมือนที่เชื่อมกันเหมือนสาย ส่งเข้าปลายหนึ่งออกอีกปลาย
-10. Server มี 2 ISP ต้องตอบกลับออก ISP เดียวกับที่ traffic เข้ามา หรือให้แต่ละ subnet ออก ISP ต่างกัน
+10. Server มี 2 ISP *(ผู้ให้บริการอินเทอร์เน็ต)* ต้องตอบกลับออก ISP เดียวกับที่ traffic เข้ามา หรือให้แต่ละ subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* ออก ISP ต่างกัน
 </details>
 
 ---

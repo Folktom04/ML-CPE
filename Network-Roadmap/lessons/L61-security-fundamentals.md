@@ -2,13 +2,62 @@
 
 > อ่านจบแล้วจะ: เข้าใจหลักการพื้นฐานความมั่นคงปลอดภัย (CIA, AAA, Least privilege, Defense in depth, Zero Trust) · แยก Threat / Vulnerability / Risk ได้ · อ่าน CVE/CVSS · รู้จักการโจมตีที่พบบ่อยและ Kill Chain/MITRE ATT&CK · รู้จัก framework และกฎหมายไทยที่เกี่ยวข้อง
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **CIA** | Confidentiality, Integrity, Availability | หลักความปลอดภัย 3 ด้าน: ลับ ถูกต้อง พร้อมใช้ |
+| **AAA** | Authentication, Authorization, Accounting | ยืนยันตัวตน กำหนดสิทธิ์ และบันทึกการใช้งาน |
+| **Least privilege** | — | ให้สิทธิ์เท่าที่จำเป็นเท่านั้น |
+| **Defense in depth** | — | การป้องกันหลายชั้นซ้อนกัน |
+| **Zero Trust** | — | แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **RDP** | Remote Desktop Protocol | การควบคุมหน้าจอ Windows ระยะไกล |
+| **Ransomware** | — | มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่ |
+| **Segmentation** | — | การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง |
+| **MITM** | Man-in-the-Middle | การโจมตีโดยแทรกตัวกลางดักข้อมูล |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **DDoS** | Distributed Denial of Service | การโจมตีด้วย traffic มหาศาลจนบริการล่ม |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **MFA** | Multi-Factor Authentication | การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ |
+| **CVE** | Common Vulnerabilities and Exposures | รหัสอ้างอิงช่องโหว่ที่เปิดเผยแล้ว |
+| **CVSS** | — | คะแนนความรุนแรงของช่องโหว่ 0–10 |
+| **Phishing** | — | การหลอกให้กรอกข้อมูล/คลิกลิงก์อันตราย |
+| **EDR** | Endpoint Detection and Response | ระบบตรวจจับภัยบนเครื่องผู้ใช้/server |
+| **Scrubbing** | — | บริการกรอง traffic โจมตีออกก่อนถึงองค์กร |
+| **CDN** | Content Delivery Network | เครือข่าย server กระจายทั่วโลก cache เนื้อหาใกล้ผู้ใช้ |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **DAI** | Dynamic ARP Inspection | ป้องกันการปลอม ARP บน switch |
+| **DHCP snooping** | — | ป้องกัน DHCP server ปลอมบน switch |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **DLP** | Data Loss Prevention | ระบบป้องกันข้อมูลสำคัญรั่วไหล |
+| **IPS** | Intrusion Prevention System | ระบบป้องกันการบุกรุก (ตรวจและบล็อก) |
+| **C2** | Command and Control | เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **PDPA** | — | พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไม Network Engineer ต้องรู้ Security
 
 - **เครือข่ายคือเส้นทางของการโจมตี** — ผู้โจมตีต้องเข้ามา เคลื่อนที่ภายใน และส่งข้อมูลออก ผ่านเครือข่ายเสมอ
-- งาน network ส่วนใหญ่ **มีผลต่อความปลอดภัยโดยตรง**: VLAN/segmentation, ACL, firewall, VPN, Wi-Fi security, AAA, logging
-- config ผิดพลาดเพียงจุดเดียว (เปิด RDP สู่อินเทอร์เน็ต, ลืมเปลี่ยนรหัสเริ่มต้น) อาจเป็นต้นเหตุของ ransomware ทั้งองค์กร
+- งาน network ส่วนใหญ่ **มีผลต่อความปลอดภัยโดยตรง**: VLAN/segmentation, ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)*, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*, VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*, Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* security, AAA *(Authentication, Authorization, Accounting: ยืนยันตัวตน กำหนดสิทธิ์ และบันทึกการใช้งาน)*, logging
+- config ผิดพลาดเพียงจุดเดียว (เปิด RDP *(Remote Desktop Protocol: การควบคุมหน้าจอ Windows ระยะไกล)* สู่อินเทอร์เน็ต, ลืมเปลี่ยนรหัสเริ่มต้น) อาจเป็นต้นเหตุของ ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)* ทั้งองค์กร
 
 ---
 
@@ -35,7 +84,7 @@
 ```
 
 ### Least Privilege (สิทธิ์น้อยที่สุดที่จำเป็น)
-ผู้ใช้/ระบบ/บริการได้สิทธิ์เท่าที่จำเป็นต่องานเท่านั้น — ใช้กับบัญชี admin, firewall rule, VPN, service account
+ผู้ใช้/ระบบ/บริการได้สิทธิ์เท่าที่จำเป็นต่องานเท่านั้น — ใช้กับบัญชี admin, firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* rule, VPN *(อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*, service account
 
 ### Separation of Duties
 งานสำคัญต้องใช้มากกว่า 1 คน (คนขอ change ≠ คนอนุมัติ ≠ คนตรวจสอบ)
@@ -114,11 +163,11 @@
  → 4 Exploitation (ใช้ช่องโหว่) → 5 Installation (ติดตั้งมัลแวร์/persistence)
  → 6 Command & Control (C2 ติดต่อกลับ) → 7 Actions on Objectives (ขโมย/เข้ารหัส/ทำลาย)
 ```
-**แนวคิด:** ตัดได้ขั้นใดขั้นหนึ่ง การโจมตีก็ล้มเหลว — network ช่วยได้มากที่ขั้น 3 (email/web filter, IPS), 6 (block C2, DNS filtering), 7 (egress filter, segmentation)
+**แนวคิด:** ตัดได้ขั้นใดขั้นหนึ่ง การโจมตีก็ล้มเหลว — network ช่วยได้มากที่ขั้น 3 (email/web filter, IPS *(Intrusion Prevention System: ระบบป้องกันการบุกรุก (ตรวจและบล็อก))*), 6 (block C2 *(Command and Control: เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ)*, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* filtering), 7 (egress filter, segmentation *(การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง)*)
 
 ### MITRE ATT&CK
 ฐานความรู้ **tactics (เป้าหมาย) และ techniques (วิธีการ)** ของผู้โจมตีจริง เช่น Initial Access, Execution, Persistence, Privilege Escalation, Defense Evasion, Credential Access, Discovery, **Lateral Movement**, Collection, **Command and Control**, **Exfiltration**, Impact
-ใช้: map ว่าเครื่องมือของเราตรวจจับเทคนิคใดได้/ไม่ได้, เขียน use case ของ SIEM, วางแผน threat hunting (attack.mitre.org)
+ใช้: map ว่าเครื่องมือของเราตรวจจับเทคนิคใดได้/ไม่ได้, เขียน use case ของ SIEM *(Security Information and Event Management: ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)*, วางแผน threat hunting (attack.mitre.org)
 
 ---
 
@@ -179,27 +228,27 @@ NIST CSF 2.0 (Govern/Identify/Protect/Detect/Respond/Recover) · ISO 27001 · CI
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. CIA Triad คืออะไร DDoS กระทบข้อใด
-2. Defense in depth คืออะไร ยกตัวอย่าง 4 ชั้น
+1. CIA *(Confidentiality, Integrity, Availability: หลักความปลอดภัย 3 ด้าน: ลับ ถูกต้อง พร้อมใช้)* Triad คืออะไร DDoS *(Distributed Denial of Service: การโจมตีด้วย traffic มหาศาลจนบริการล่ม)* กระทบข้อใด
+2. Defense in depth *(การป้องกันหลายชั้นซ้อนกัน)* คืออะไร ยกตัวอย่าง 4 ชั้น
 3. Vulnerability กับ Risk ต่างกันอย่างไร
 4. วิธีจัดการความเสี่ยง 4 แบบ
-5. CVSS 9.8 อยู่ระดับใด และควรพิจารณาอะไรเพิ่มในการจัดลำดับ patch
+5. CVSS *(คะแนนความรุนแรงของช่องโหว่ 0–10)* 9.8 อยู่ระดับใด และควรพิจารณาอะไรเพิ่มในการจัดลำดับ patch
 6. CISA KEV คืออะไร
 7. การโจมตีแบบ lateral movement คืออะไร ป้องกันด้วยมาตรการด้านเครือข่ายใด
 8. เรียง Cyber Kill Chain และบอกขั้นที่เครือข่ายช่วยตัดได้
 9. NIST CSF 2.0 มี function อะไรบ้าง
-10. กฎหมายไทยกำหนดให้เก็บ log จราจรคอมพิวเตอร์กี่วัน และ PDPA กำหนดให้แจ้งเหตุละเมิดภายในกี่ชั่วโมง
+10. กฎหมายไทยกำหนดให้เก็บ log จราจรคอมพิวเตอร์กี่วัน และ PDPA *(พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย)* กำหนดให้แจ้งเหตุละเมิดภายในกี่ชั่วโมง
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Confidentiality, Integrity, Availability — DDoS กระทบ Availability
-2. ป้องกันหลายชั้น เช่น firewall ที่ขอบ, segmentation/NAC, EDR บนเครื่อง, การเข้ารหัสข้อมูล + backup, monitoring
+2. ป้องกันหลายชั้น เช่น firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ที่ขอบ, segmentation/NAC, EDR *(Endpoint Detection and Response: ระบบตรวจจับภัยบนเครื่องผู้ใช้/server)* บนเครื่อง, การเข้ารหัสข้อมูล + backup, monitoring
 3. Vulnerability คือจุดอ่อน; Risk คือโอกาสที่ภัยจะใช้จุดอ่อนนั้นคูณผลกระทบที่เกิดกับ asset
 4. Mitigate, Transfer, Avoid, Accept
 5. Critical — พิจารณาว่าเปิดสู่อินเทอร์เน็ตหรือไม่, อยู่ใน KEV/มี exploit แล้วหรือไม่ (EPSS), ความสำคัญของ asset
 6. รายการช่องโหว่ที่ถูกนำไปใช้โจมตีจริงแล้ว ควร patch เร่งด่วน
-7. การเคลื่อนจากเครื่องที่ถูกยึดไปยังเครื่องอื่นภายใน — ป้องกันด้วย segmentation/micro-segmentation, จำกัด SMB/RDP/WinRM ข้ามวง, least privilege
-8. Recon → Weaponization → Delivery → Exploitation → Installation → C2 → Actions on Objectives — เครือข่ายช่วยมากที่ Delivery (filter/IPS), C2 (block/DNS filtering), Actions (egress filter/segmentation)
+7. การเคลื่อนจากเครื่องที่ถูกยึดไปยังเครื่องอื่นภายใน — ป้องกันด้วย segmentation/micro-segmentation, จำกัด SMB/RDP/WinRM ข้ามวง, least privilege *(ให้สิทธิ์เท่าที่จำเป็นเท่านั้น)*
+8. Recon → Weaponization → Delivery → Exploitation → Installation → C2 *(เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ)* → Actions on Objectives — เครือข่ายช่วยมากที่ Delivery (filter/IPS), C2 (block/DNS filtering), Actions (egress filter/segmentation)
 9. Govern, Identify, Protect, Detect, Respond, Recover
 10. ไม่น้อยกว่า 90 วัน; 72 ชั่วโมง (เมื่อมีความเสี่ยงต่อสิทธิของเจ้าของข้อมูล)
 </details>

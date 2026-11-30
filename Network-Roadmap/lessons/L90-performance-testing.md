@@ -2,6 +2,56 @@
 
 > อ่านจบแล้วจะ: แยกองค์ประกอบของ latency · คำนวณ BDP และเข้าใจข้อจำกัดของ TCP window · ใช้ iperf3 อย่างถูกวิธี · อ่านผลและหาคอขวด (ลิงก์ vs CPU vs ต่อ flow) · ทดสอบ UDP/jitter/loss · จำลองเงื่อนไขด้วย netem · tune Linux (buffer, BBR, fq, offload, RSS, MTU) · bufferbloat และ microburst · RFC 2544/Y.1564 · TRex · รายงานผลการทดสอบ
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **BDP** | Bandwidth-Delay Product | ปริมาณข้อมูลที่อยู่ระหว่างทางได้ = bandwidth × RTT |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **iperf3** | — | เครื่องมือวัดความเร็วระหว่างสองเครื่อง |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **Bufferbloat** | — | buffer ใหญ่เกินจน latency พุ่งเมื่อลิงก์เต็ม |
+| **Microburst** | — | traffic พุ่งสั้น ๆ ระดับมิลลิวินาทีจน buffer ล้น |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Throughput** | — | ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที |
+| **RTT** | Round-Trip Time | เวลาไป-กลับของข้อมูลระหว่างสองจุด |
+| **Jitter** | — | ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก |
+| **Packet loss** | — | การที่ข้อมูลบางส่วนสูญหายระหว่างทาง |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **SSL** | Secure Sockets Layer | ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว) |
+| **CDN** | Content Delivery Network | เครือข่าย server กระจายทั่วโลก cache เนื้อหาใกล้ผู้ใช้ |
+| **ACK** | — | แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **CRC** | Cyclic Redundancy Check | การตรวจความเสียหายของ frame |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **Socket** | — | จุดเชื่อมต่อ = IP + port |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Modem** | — | อุปกรณ์แปลงสัญญาณระหว่างสายผู้ให้บริการกับเครือข่ายภายใน |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **gNMI** | — | protocol จัดการและดึง telemetry ผ่าน gRPC |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **SLA** | Service Level Agreement | ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. "เน็ตช้า" แปลว่าอะไร
@@ -31,7 +81,7 @@
 | **Queuing** | รอใน buffer เมื่อ congestion | **แปรผันมาก** — ต้นเหตุหลักของ jitter/bufferbloat |
 | **Processing** | lookup, firewall inspection, encryption | firewall ที่ทำ SSL inspection เพิ่มหลาย ms |
 
-💡 **ไม่มีอุปกรณ์ใดลด propagation ได้** — ถ้าต้องการ latency ต่ำต้องย้ายระบบให้ใกล้ผู้ใช้ (CDN, edge, region ใกล้)
+💡 **ไม่มีอุปกรณ์ใดลด propagation ได้** — ถ้าต้องการ latency ต่ำต้องย้ายระบบให้ใกล้ผู้ใช้ (CDN *(Content Delivery Network: เครือข่าย server กระจายทั่วโลก cache เนื้อหาใกล้ผู้ใช้)*, edge, region ใกล้)
 
 ---
 
@@ -42,12 +92,12 @@
  BDP = Bandwidth × RTT  = ปริมาณข้อมูลที่ "ลอยอยู่ในท่อ" ได้
  ตัวอย่าง: 1 Gbps × 50 ms = 1,000,000,000 × 0.05 / 8 = 6.25 MB
 ```
-TCP ส่งได้ไม่เกิน **window** ก่อนต้องรอ ACK → **Throughput สูงสุดต่อ flow ≈ Window ÷ RTT**
+TCP ส่งได้ไม่เกิน **window** ก่อนต้องรอ ACK *(แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว)* → **Throughput สูงสุดต่อ flow ≈ Window ÷ RTT** *(Round-Trip Time: เวลาไป-กลับของข้อมูลระหว่างสองจุด)*
 ```
  Window 64 KB (ไม่มี window scaling), RTT 50 ms → 65,535 × 8 / 0.05 ≈ 10.5 Mbps  (แม้ลิงก์ 1 Gbps!)
  ต้องการ 1 Gbps ที่ RTT 50 ms → window ≥ 6.25 MB
 ```
-→ ลิงก์ระยะไกล (สาขาต่างประเทศ, DR site, cloud ข้ามภูมิภาค) **ช้าต่อ flow** แม้ bandwidth เหลือ — แก้ด้วย window scaling + buffer ใหญ่ขึ้น, หลาย stream, protocol ที่เหมาะ (Level 13)
+→ ลิงก์ระยะไกล (สาขาต่างประเทศ, DR site, cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* ข้ามภูมิภาค) **ช้าต่อ flow** แม้ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* เหลือ — แก้ด้วย window scaling + buffer ใหญ่ขึ้น, หลาย stream, protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* ที่เหมาะ (Level 13)
 
 ### Loss กับ TCP (Mathis formula — ประมาณ)
 ```
@@ -81,7 +131,7 @@ iperf3 -c 10.0.0.10 -C bbr                  # เลือก congestion control
 ```
 - **939 Mbps บน 1G** = ปกติ (overhead ของ Ethernet/IP/TCP ~5–6%)
 - **Retr** = retransmissions → loss/congestion ระหว่างทาง
-- UDP: ดู **Jitter** และ **Lost/Total** (สำคัญสำหรับ VoIP/video)
+- UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)*: ดู **Jitter** *(ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก)* และ **Lost/Total** (สำคัญสำหรับ VoIP/video)
 
 ### วิเคราะห์คอขวด
 
@@ -96,14 +146,14 @@ iperf3 -c 10.0.0.10 -C bbr                  # เลือก congestion control
 ### หลักการทดสอบที่ถูกต้อง
 - ทดสอบ **end-to-end ระหว่างจุดที่สนใจ** และทดสอบแยกส่วน (segment) เพื่อหาจุดคอขวด
 - **ทดสอบนานพอ** (≥30 วินาที) ทำซ้ำหลายรอบ หลายช่วงเวลา
-- บันทึกเงื่อนไข (MTU, NIC, OS, path) · อย่าทดสอบเต็มลิงก์ production ในเวลาทำงานโดยไม่ได้แจ้ง/อนุมัติ
+- บันทึกเงื่อนไข (MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)*, NIC *(Network Interface Card: การ์ดเครือข่ายของเครื่อง)*, OS *(Operating System: ระบบปฏิบัติการ)*, path) · อย่าทดสอบเต็มลิงก์ production ในเวลาทำงานโดยไม่ได้แจ้ง/อนุมัติ
 - **speedtest บนเว็บ** วัดถึง server ของผู้ให้บริการ — ไม่เท่ากับประสิทธิภาพไปยังแอปของเรา
 
 ---
 
 ## 5. จำลองเงื่อนไขด้วย netem
 
-ทดสอบแอปเมื่อ latency สูง/มี loss (เช่น จำลองสาขาต่างประเทศ) ใน lab:
+ทดสอบแอปเมื่อ latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* สูง/มี loss (เช่น จำลองสาขาต่างประเทศ) ใน lab:
 ```bash
 sudo tc qdisc add dev eth1 root netem delay 100ms 10ms loss 0.5%   # หน่วง 100±10 ms + loss 0.5%
 sudo tc qdisc change dev eth1 root netem delay 200ms               # เปลี่ยนค่า
@@ -150,12 +200,12 @@ sysctl net.ipv4.tcp_congestion_control ; ss -tin dst 10.0.0.10     # ดู cwnd
 
 ## 7. Bufferbloat
 
-**Buffer ใหญ่เกินไป** ในอุปกรณ์ (มักเป็น home/branch router, modem) → เมื่อลิงก์เต็ม packet รอในคิวนานหลายร้อย ms → **latency พุ่ง** ระหว่างมีการดาวน์โหลด/อัปโหลด
+**Buffer ใหญ่เกินไป** ในอุปกรณ์ (มักเป็น home/branch router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*, modem *(อุปกรณ์แปลงสัญญาณระหว่างสายผู้ให้บริการกับเครือข่ายภายใน)*) → เมื่อลิงก์เต็ม packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* รอในคิวนานหลายร้อย ms → **latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* พุ่ง** ระหว่างมีการดาวน์โหลด/อัปโหลด
 ```
  ปกติ: ping 15 ms · ระหว่างอัปโหลดไฟล์ใหญ่: ping 600 ms → VoIP/Teams พัง
 ```
 - ทดสอบ: **flent RRUL** (โหลดเต็มทั้งสองทิศพร้อมวัด latency), Waveform bufferbloat test
-- แก้: **AQM — fq_codel / CAKE** (SQM บน OpenWrt/Linux), ตั้ง shaper ต่ำกว่าความเร็วจริงเล็กน้อย (~90–95%) เพื่อให้คิวอยู่ที่อุปกรณ์ที่เราควบคุม, QoS ให้ priority กับ real-time (Level 54)
+- แก้: **AQM — fq_codel / CAKE** (SQM บน OpenWrt/Linux), ตั้ง shaper ต่ำกว่าความเร็วจริงเล็กน้อย (~90–95%) เพื่อให้คิวอยู่ที่อุปกรณ์ที่เราควบคุม, QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)* ให้ priority กับ real-time (Level 54)
 ```bash
 sudo tc qdisc replace dev eth0 root cake bandwidth 95mbit
 flent rrul -p all_scaled -l 60 -H netperf-server.example -o rrul.png
@@ -165,13 +215,13 @@ flent rrul -p all_scaled -l 60 -H netperf-server.example -o rrul.png
 
 ## 8. Microbursts
 
-traffic พุ่งเกินความเร็วพอร์ตในช่วง **ไม่กี่ microsecond–millisecond** → buffer ของ switch ล้น → **drop** — แม้ค่าเฉลี่ย 5 นาทีแสดงแค่ 20%
+traffic พุ่งเกินความเร็วพอร์ตในช่วง **ไม่กี่ microsecond–millisecond** → buffer ของ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ล้น → **drop** — แม้ค่าเฉลี่ย 5 นาทีแสดงแค่ 20%
 ```
  เกิดบ่อยเมื่อ: หลาย server ส่งพร้อมกันไปเครื่องเดียว (incast: storage, backup, AI, Hadoop shuffle)
                ลิงก์ความเร็วสูงลงลิงก์ความเร็วต่ำ (100G → 10G, 10G → 1G)
 ```
-- **ตรวจ:** output **discards** ที่เพิ่มขึ้นบนพอร์ต (Level 86) ทั้งที่ utilization ต่ำ, telemetry ความละเอียดสูง (gNMI ทุก 1 วินาทีหรือน้อยกว่า), buffer/queue monitoring ของ switch (เช่น Arista LANZ, Cisco Nexus buffer telemetry)
-- **แก้:** switch ที่ buffer ใหญ่ขึ้น (deep buffer) ในจุดที่จำเป็น, ลด oversubscription, QoS/ECN, เพิ่มความเร็ว uplink, ออกแบบ traffic (pacing)
+- **ตรวจ:** output **discards** ที่เพิ่มขึ้นบนพอร์ต (Level 86) ทั้งที่ utilization ต่ำ, telemetry *(การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง)* ความละเอียดสูง (gNMI *(protocol จัดการและดึง telemetry ผ่าน gRPC)* ทุก 1 วินาทีหรือน้อยกว่า), buffer/queue monitoring ของ switch (เช่น Arista LANZ, Cisco Nexus buffer telemetry)
+- **แก้:** switch ที่ buffer ใหญ่ขึ้น (deep buffer) ในจุดที่จำเป็น, ลด oversubscription, QoS/ECN, เพิ่มความเร็ว uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)*, ออกแบบ traffic (pacing)
 
 ---
 
@@ -189,13 +239,13 @@ traffic พุ่งเกินความเร็วพอร์ตในช
 💡 **Frame 64 bytes = pps สูงสุด** → แสดงขีดจำกัดของ CPU/forwarding engine (10G line rate ที่ 64B ≈ 14.88 Mpps) — datasheet ที่บอก "10 Gbps" มักวัดที่ frame ใหญ่
 
 ### ITU-T Y.1564 (Ethernet service activation)
-ทดสอบ **วงจรของผู้ให้บริการ** ตาม SLA: CIR/EIR, frame delay, delay variation, loss — หลาย service (VoIP/data) พร้อมกัน → ใช้ตอนรับมอบวงจร Metro Ethernet/MPLS (Level 57)
+ทดสอบ **วงจรของผู้ให้บริการ** ตาม SLA *(Service Level Agreement: ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน)*: CIR/EIR, frame delay, delay variation, loss — หลาย service (VoIP/data) พร้อมกัน → ใช้ตอนรับมอบวงจร Metro Ethernet/MPLS (Level 57)
 
 ### TRex
 traffic generator open source (DPDK) ของ Cisco — สร้าง traffic ระดับหลายสิบ Gbps/หลายล้าน pps, stateful (จำลอง HTTP/แอปจริง) หรือ stateless → ใช้ทดสอบ firewall/router/VM ว่ารองรับเท่าไร (ใช้ใน lab เท่านั้น)
 
 ### ทดสอบ firewall ให้สมจริง
-datasheet แยกตัวเลข: firewall throughput (UDP ใหญ่) ≫ **threat prevention/IPS throughput** ≫ **SSL inspection throughput** · ดู **connections per second** และ **concurrent sessions** — ทดสอบด้วย traffic mix ที่ใกล้ของจริง (Level 62)
+datasheet แยกตัวเลข: firewall throughput (UDP *(protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* ใหญ่) ≫ **threat prevention/IPS throughput** ≫ **SSL *(Secure Sockets Layer: ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection throughput** · ดู **connections per second** และ **concurrent sessions** — ทดสอบด้วย traffic mix ที่ใกล้ของจริง (Level 62)
 
 ---
 
@@ -245,16 +295,16 @@ RFC 2544 (throughput/latency/loss/back-to-back · 64B = pps สูงสุด) 
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. องค์ประกอบของ latency มีอะไรบ้าง ส่วนใดแปรผันมากที่สุด
-2. กรุงเทพ–สิงคโปร์ระยะทางสาย 1,500 km RTT ขั้นต่ำประมาณเท่าไร
-3. ลิงก์ 1 Gbps RTT 80 ms BDP เท่าไร
-4. Window 64 KB RTT 50 ms throughput ต่อ flow สูงสุดประมาณเท่าไร
-5. iperf3 1 stream ได้ 1.5 Gbps แต่ -P 8 ได้ 9.4 Gbps บนลิงก์ 10G หมายความว่าอะไร
-6. ใช้ iperf3 วัด jitter และ loss อย่างไร
-7. Bufferbloat คืออะไร แก้อย่างไร
-8. Microburst คืออะไร ทำไม monitoring 5 นาทีมองไม่เห็น
-9. ทำไม RFC 2544 ทดสอบด้วย frame 64 bytes
-10. Datasheet firewall บอก 10 Gbps แต่ใช้จริงได้ 2 Gbps สาเหตุที่เป็นไปได้คืออะไร
+1. องค์ประกอบของ latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* มีอะไรบ้าง ส่วนใดแปรผันมากที่สุด
+2. กรุงเทพ–สิงคโปร์ระยะทางสาย 1,500 km RTT *(เวลาไป-กลับของข้อมูลระหว่างสองจุด)* ขั้นต่ำประมาณเท่าไร
+3. ลิงก์ 1 Gbps RTT 80 ms BDP *(Bandwidth-Delay Product: ปริมาณข้อมูลที่อยู่ระหว่างทางได้ = bandwidth × RTT)* เท่าไร
+4. Window 64 KB RTT 50 ms throughput *(ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที)* ต่อ flow สูงสุดประมาณเท่าไร
+5. iperf3 *(เครื่องมือวัดความเร็วระหว่างสองเครื่อง)* 1 stream ได้ 1.5 Gbps แต่ -P 8 ได้ 9.4 Gbps บนลิงก์ 10G หมายความว่าอะไร
+6. ใช้ iperf3 วัด jitter *(ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก)* และ loss อย่างไร
+7. Bufferbloat *(buffer ใหญ่เกินจน latency พุ่งเมื่อลิงก์เต็ม)* คืออะไร แก้อย่างไร
+8. Microburst *(traffic พุ่งสั้น ๆ ระดับมิลลิวินาทีจน buffer ล้น)* คืออะไร ทำไม monitoring 5 นาทีมองไม่เห็น
+9. ทำไม RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* 2544 ทดสอบด้วย frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* 64 bytes
+10. Datasheet firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* บอก 10 Gbps แต่ใช้จริงได้ 2 Gbps สาเหตุที่เป็นไปได้คืออะไร
 
 <details><summary><b>เฉลย</b></summary>
 
@@ -262,12 +312,12 @@ RFC 2544 (throughput/latency/loss/back-to-back · 64B = pps สูงสุด) 
 2. 1,500 × 5 µs = 7.5 ms ทางเดียว → RTT ≈ 15 ms (จริงมากกว่า)
 3. 1,000,000,000 × 0.08 / 8 = 10 MB
 4. 65,535 × 8 / 0.05 ≈ 10.5 Mbps
-5. ลิงก์รองรับได้ — ข้อจำกัดอยู่ที่ต่อ flow (window/RTT, CPU core เดียว, hash ของ ECMP/LAG)
+5. ลิงก์รองรับได้ — ข้อจำกัดอยู่ที่ต่อ flow (window/RTT, CPU core เดียว, hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ของ ECMP/LAG)
 6. `iperf3 -c <server> -u -b <อัตรา>` แล้วดู Jitter และ Lost/Total ในผลลัพธ์
-7. Buffer ใหญ่เกินทำให้ packet รอคิวนานเมื่อลิงก์เต็ม latency พุ่ง — แก้ด้วย AQM (fq_codel/CAKE), shaper ต่ำกว่าความเร็วจริงเล็กน้อย, QoS
+7. Buffer ใหญ่เกินทำให้ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* รอคิวนานเมื่อลิงก์เต็ม latency พุ่ง — แก้ด้วย AQM (fq_codel/CAKE), shaper ต่ำกว่าความเร็วจริงเล็กน้อย, QoS *(การจัดลำดับความสำคัญของ traffic)*
 8. Traffic พุ่งเกินความเร็วพอร์ตในระดับ µs–ms ทำให้ buffer ล้นและ drop — ค่าเฉลี่ย 5 นาทีเกลี่ย spike จนมองไม่เห็น (ดู output discards/telemetry ละเอียด)
 9. Frame เล็กสุดให้ pps สูงสุด แสดงขีดจำกัดของการประมวลผล/forwarding engine
-10. เปิด IPS/threat prevention หรือ SSL inspection, traffic เป็น packet เล็ก, connections per second/concurrent sessions สูง, ไม่ได้ใช้ hardware offload
+10. เปิด IPS/threat prevention หรือ SSL *(ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection, traffic เป็น packet เล็ก, connections per second/concurrent sessions สูง, ไม่ได้ใช้ hardware offload
 </details>
 
 ---

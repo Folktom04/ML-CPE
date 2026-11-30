@@ -2,23 +2,67 @@
 
 > อ่านจบแล้วจะ: อธิบาย Learning / Forwarding / Flooding / Filtering ได้ · อ่าน MAC address table · หาตำแหน่งเครื่องจาก MAC/IP · เข้าใจ MAC aging, MAC flapping, CAM overflow · อ่าน interface counter หาปัญหาชั้น L1/L2
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **MAC address table** | — | ตารางใน switch จับคู่ MAC กับพอร์ต |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Unicast** | — | การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **IGMP** | Internet Group Management Protocol | protocol ที่เครื่องใช้สมัครรับ multicast |
+| **Port security** | — | จำกัด MAC ที่อนุญาตให้ต่อพอร์ต |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Broadcast storm** | — | broadcast วนไม่หยุดจน network ล่ม (มักเกิดจาก loop) |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **EtherChannel** | — | การรวมหลายลิงก์เป็นลิงก์เดียว |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **Roaming** | — | การย้ายการเชื่อมต่อจาก AP หนึ่งไปอีกตัวขณะเคลื่อนที่ |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **FCS** | Frame Check Sequence | ค่าท้าย frame สำหรับตรวจว่าข้อมูลเสียหายไหม |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **CRC** | Cyclic Redundancy Check | การตรวจความเสียหายของ frame |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **Microburst** | — | traffic พุ่งสั้น ๆ ระดับมิลลิวินาทีจน buffer ล้น |
+| **PoE** | Power over Ethernet | จ่ายไฟผ่านสาย LAN ให้ AP/กล้อง/โทรศัพท์ |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Access port** | — | พอร์ต switch ที่อยู่ใน VLAN เดียว (ต่อเครื่องผู้ใช้) |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Switch ทำงานอย่างไร (4 พฤติกรรม)
 
-Switch ตัดสินใจจาก **MAC address** และจำไว้ใน **MAC Address Table** (หรือ CAM table — Content Addressable Memory ที่ค้นหาได้เร็วมากในฮาร์ดแวร์)
+Switch ตัดสินใจจาก **MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* address** และจำไว้ใน **MAC Address Table** (หรือ CAM table — Content Addressable Memory ที่ค้นหาได้เร็วมากในฮาร์ดแวร์)
 
 ### ① Learning — เรียนรู้จาก **Source MAC**
-ทุก frame ที่เข้ามา switch จด "MAC ต้นทางนี้อยู่หลังพอร์ตนี้ ใน VLAN นี้"
+ทุก frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ที่เข้ามา switch จด "MAC ต้นทางนี้อยู่หลังพอร์ตนี้ ใน VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* นี้"
 
 ### ② Forwarding — ส่งต่อตาม **Destination MAC**
 ถ้ารู้จัก MAC ปลายทาง → ส่งออก **เฉพาะพอร์ตนั้น**
 
 ### ③ Flooding — ไม่รู้จักก็ส่งทุกพอร์ต
 ส่งออกทุกพอร์ตใน VLAN เดียวกัน (ยกเว้นพอร์ตที่รับเข้ามา) เมื่อ
-- **Unknown unicast** — ยังไม่เคยเห็น MAC ปลายทาง
-- **Broadcast** — FF:FF:FF:FF:FF:FF (เช่น ARP request, DHCP Discover)
-- **Multicast** — (ถ้าไม่ได้เปิด IGMP snooping)
+- **Unknown unicast** *(การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง)* — ยังไม่เคยเห็น MAC ปลายทาง
+- **Broadcast** *(การส่งถึงทุกเครื่องในวงเดียวกัน)* — FF:FF:FF:FF:FF:FF (เช่น ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* request, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* Discover)
+- **Multicast** *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)* — (ถ้าไม่ได้เปิด IGMP *(Internet Group Management Protocol: protocol ที่เครื่องใช้สมัครรับ multicast)* snooping)
 
 ### ④ Filtering — ไม่ส่งกลับพอร์ตเดิม
 ถ้า MAC ปลายทางอยู่พอร์ตเดียวกับที่รับเข้ามา → ทิ้ง (ไม่ต้องส่ง)
@@ -67,12 +111,12 @@ show mac address-table vlan 10
 show mac address-table count
 clear mac address-table dynamic [interface Gi1/0/5]
 ```
-- **ตารางแยกตาม VLAN** — MAC เดียวกันใน VLAN ต่างกันนับเป็นคนละรายการ
-- **พอร์ต uplink/trunk** มักมี MAC จำนวนมาก (เครื่องทั้งหมดที่อยู่หลัง switch อีกตัว)
+- **ตารางแยกตาม VLAN** *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* — MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* เดียวกันใน VLAN ต่างกันนับเป็นคนละรายการ
+- **พอร์ต uplink/trunk** มักมี MAC จำนวนมาก (เครื่องทั้งหมดที่อยู่หลัง switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* อีกตัว)
 - **Type:** DYNAMIC (เรียนรู้เอง), STATIC (ตั้งเอง), หรือ sticky/secure (port security)
 
 ### MAC Aging
-- รายการ dynamic จะหมดอายุถ้าไม่เห็น frame จาก MAC นั้นนานเกิน **300 วินาที** (ค่าเริ่มต้นส่วนใหญ่)
+- รายการ dynamic จะหมดอายุถ้าไม่เห็น frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* จาก MAC นั้นนานเกิน **300 วินาที** (ค่าเริ่มต้นส่วนใหญ่)
 - ช่วยให้ตารางทันสมัยเมื่อเครื่องย้ายพอร์ตหรือปิดเครื่อง
 ```
 show mac address-table aging-time
@@ -83,7 +127,7 @@ mac address-table aging-time 600
 
 ## 3. งานจริง: หาว่าเครื่องเสียบอยู่พอร์ตไหน
 
-**โจทย์:** รู้ IP 10.0.10.55 อยากรู้ว่าเสียบอยู่ switch ไหน พอร์ตไหน
+**โจทย์:** รู้ IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* 10.0.10.55 อยากรู้ว่าเสียบอยู่ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ไหน พอร์ตไหน
 
 ```
  1) ที่ L3 switch/router (gateway ของ VLAN) หา MAC จาก IP
@@ -108,18 +152,18 @@ mac address-table aging-time 600
 %SW_MATM-4-MACFLAP_NOTIF: Host 0050.56a1.1111 in vlan 10 is flapping between port Gi1/0/1 and port Gi1/0/2
 ```
 MAC เดียวกันถูกเห็นสลับไปมาระหว่าง 2 พอร์ต — สาเหตุที่เป็นไปได้
-- **L2 loop** (สำคัญที่สุด — STP ไม่ทำงาน/มีคนต่อสายวน) → broadcast storm
-- **NIC teaming/bonding ตั้งผิด mode** (server ส่งออกทั้งสอง NIC ด้วย MAC เดียวโดยที่ switch ไม่ได้ทำ port-channel)
-- VM ย้าย host (ปกติถ้าเกิดครั้งเดียว)
-- Wi-Fi client roaming ระหว่าง AP (ปกติ)
+- **L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* loop** (สำคัญที่สุด — STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* ไม่ทำงาน/มีคนต่อสายวน) → broadcast storm *(broadcast วนไม่หยุดจน network ล่ม (มักเกิดจาก loop))*
+- **NIC *(Network Interface Card: การ์ดเครือข่ายของเครื่อง)* teaming/bonding ตั้งผิด mode** (server ส่งออกทั้งสอง NIC ด้วย MAC เดียวโดยที่ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ไม่ได้ทำ port-channel *(การรวมหลายลิงก์เป็นลิงก์เดียว)*)
+- VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)* ย้าย host (ปกติถ้าเกิดครั้งเดียว)
+- Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* client roaming *(การย้ายการเชื่อมต่อจาก AP หนึ่งไปอีกตัวขณะเคลื่อนที่)* ระหว่าง AP (ปกติ)
 
 ### CAM Table Overflow (MAC Flooding Attack)
-- ผู้โจมตีส่ง frame ด้วย **MAC ต้นทางปลอมหลายแสนตัว** จนตารางเต็ม
-- switch ไม่สามารถเรียนรู้ MAC ใหม่ → **flood ทุก frame** → ทำงานเหมือน hub → ผู้โจมตีดักข้อมูลได้
-- ป้องกันด้วย **Port Security** จำกัดจำนวน MAC ต่อพอร์ต (Level 38)
+- ผู้โจมตีส่ง frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ด้วย **MAC ต้นทางปลอมหลายแสนตัว** จนตารางเต็ม
+- switch ไม่สามารถเรียนรู้ MAC ใหม่ → **flood ทุก frame** → ทำงานเหมือน hub *(อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต)* → ผู้โจมตีดักข้อมูลได้
+- ป้องกันด้วย **Port Security** *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)* จำกัดจำนวน MAC ต่อพอร์ต (Level 38)
 
 ### Unknown Unicast Flooding
-- เกิดเมื่อ ARP cache ของ router ยาวกว่า MAC aging ของ switch (เช่น 4 ชม. vs 5 นาที) แล้วมี traffic ทางเดียวไปยังเครื่องที่เงียบ → switch ลืม MAC แต่ router ยังส่งมา → flood
+- เกิดเมื่อ ARP *(หา MAC address จาก IP ในวงเดียวกัน)* cache ของ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ยาวกว่า MAC aging ของ switch (เช่น 4 ชม. vs 5 นาที) แล้วมี traffic ทางเดียวไปยังเครื่องที่เงียบ → switch ลืม MAC แต่ router ยังส่งมา → flood
 - แก้ด้วยการปรับ timer ให้สอดคล้องกัน
 
 ---
@@ -195,27 +239,27 @@ show interfaces counters errors · clear counters แล้วดูซ้ำ
 
 ## 9. แบบทดสอบ 10 ข้อ
 
-1. Switch เรียนรู้ MAC จาก field ใดของ frame
+1. Switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* เรียนรู้ MAC *(หมายเลขประจำการ์ดเครือข่าย 48 บิต)* จาก field ใดของ frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))*
 2. Frame ประเภทใดบ้างที่ switch จะ flood
 3. ตารางด้านบน พอร์ต Gi1/0/48 มีหลาย MAC หมายความว่าอะไร
 4. MAC aging time ค่าเริ่มต้นเท่าไร มีไว้ทำไม
-5. อธิบายขั้นตอนหาพอร์ตที่เครื่อง IP 10.0.10.55 เสียบอยู่
+5. อธิบายขั้นตอนหาพอร์ตที่เครื่อง IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* 10.0.10.55 เสียบอยู่
 6. Log "MAC flapping between Gi1/0/1 and Gi1/0/2" สาเหตุที่เป็นไปได้ 2 ข้อ
-7. CAM table overflow attack ทำให้เกิดอะไร ป้องกันอย่างไร
+7. CAM table *(ตารางใน switch จับคู่ MAC กับพอร์ต)* overflow attack ทำให้เกิดอะไร ป้องกันอย่างไร
 8. Store-and-forward ต่างจาก cut-through อย่างไร
-9. พอร์ตมี late collision และ CRC เพิ่มขึ้น สงสัยอะไร
+9. พอร์ตมี late collision และ CRC *(Cyclic Redundancy Check: การตรวจความเสียหายของ frame)* เพิ่มขึ้น สงสัยอะไร
 10. output drops สูงบนพอร์ตที่ต่อ server บ่งบอกอะไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Source MAC
-2. Unknown unicast, broadcast, multicast (ที่ไม่ได้ทำ IGMP snooping)
+2. Unknown unicast *(การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง)*, broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)*, multicast (ที่ไม่ได้ทำ IGMP *(protocol ที่เครื่องใช้สมัครรับ multicast)* snooping)
 3. เป็นพอร์ต uplink/trunk ที่มีเครื่องหลายเครื่องอยู่หลัง (switch อีกตัว)
 4. 300 วินาที — ลบรายการที่ไม่ใช้งานให้ตารางทันสมัยเมื่อเครื่องย้าย/ปิด
-5. `show ip arp 10.0.10.55` ที่ gateway → ได้ MAC → `show mac address-table address <MAC>` → ถ้าเป็น uplink ใช้ CDP/LLDP หา switch ถัดไป → ทำซ้ำจนเจอ access port
-6. L2 loop และ NIC teaming/bonding ตั้งผิด (หรือ VM ย้าย host)
-7. ตาราง MAC เต็ม switch flood ทุก frame เหมือน hub ผู้โจมตีดักข้อมูลได้ — ป้องกันด้วย port security จำกัดจำนวน MAC
-8. Store-and-forward รับครบและตรวจ FCS ก่อนส่ง; cut-through ส่งทันทีที่อ่าน MAC ปลายทาง (latency ต่ำแต่อาจส่ง frame เสีย)
+5. `show ip arp 10.0.10.55` ที่ gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* → ได้ MAC → `show mac address-table address <MAC>` → ถ้าเป็น uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* ใช้ CDP/LLDP หา switch ถัดไป → ทำซ้ำจนเจอ access port *(พอร์ต switch ที่อยู่ใน VLAN เดียว (ต่อเครื่องผู้ใช้))*
+6. L2 *(ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* loop และ NIC *(การ์ดเครือข่ายของเครื่อง)* teaming/bonding ตั้งผิด (หรือ VM *(เครื่องเสมือนที่รันบน hypervisor)* ย้าย host)
+7. ตาราง MAC เต็ม switch flood ทุก frame เหมือน hub *(อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต)* ผู้โจมตีดักข้อมูลได้ — ป้องกันด้วย port security *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)* จำกัดจำนวน MAC
+8. Store-and-forward รับครบและตรวจ FCS *(Frame Check Sequence: ค่าท้าย frame สำหรับตรวจว่าข้อมูลเสียหายไหม)* ก่อนส่ง; cut-through ส่งทันทีที่อ่าน MAC ปลายทาง (latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* ต่ำแต่อาจส่ง frame เสีย)
 9. Duplex mismatch (หรือสายยาวเกิน/เสีย)
 10. ส่งออกไม่ทัน — congestion/microburst หรือพอร์ตปลายทางรับไม่ทัน
 </details>

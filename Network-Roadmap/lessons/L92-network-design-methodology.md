@@ -2,6 +2,91 @@
 
 > อ่านจบแล้วจะ: ออกแบบเครือข่ายเป็นกระบวนการ (ไม่ใช่เริ่มจากเลือกยี่ห้อ) · เก็บ requirements (business/technical/constraints) · ใช้ top-down design และ lifecycle (PPDIOO/Plan-Build-Manage) · เขียน HLD และ LLD · ใช้หลักการออกแบบ (modularity, hierarchy, redundancy, simplicity, security) · ชั่งน้ำหนัก trade-off · เขียน ADR · ทำ design review
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **HLD** | High-Level Design | เอกสารออกแบบภาพรวม (ทำอะไร/ทำไม) |
+| **LLD** | Low-Level Design | เอกสารออกแบบรายละเอียด (IP, พอร์ต, config) |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **ADR** | Architecture Decision Record | บันทึกการตัดสินใจทางสถาปัตยกรรมพร้อมเหตุผล |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **PDPA** | — | พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลของไทย |
+| **SLA** | Service Level Agreement | ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Site survey** | — | การสำรวจพื้นที่วางตำแหน่ง AP และวัดสัญญาณ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **802.1X** | — | มาตรฐานยืนยันตัวตนก่อนให้เข้าเครือข่าย (สาย/Wi-Fi) |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **ASN** | Autonomous System Number | หมายเลของค์กรในระบบ BGP |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **SSE** | Security Service Edge | ส่วนความปลอดภัยของ SASE บน cloud |
+| **DIA** | Dedicated Internet Access | อินเทอร์เน็ตเฉพาะองค์กร มี SLA |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Spine-Leaf** | — | โครงสร้าง data center ที่ leaf ทุกตัวต่อ spine ทุกตัว |
+| **Pod** | — | หน่วยเล็กสุดใน Kubernetes (container หนึ่งหรือหลายตัว) |
+| **PSU** | Power Supply Unit | ชุดจ่ายไฟของอุปกรณ์ |
+| **Summarization** | — | การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว |
+| **Segmentation** | — | การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง |
+| **Least privilege** | — | ให้สิทธิ์เท่าที่จำเป็นเท่านั้น |
+| **Zero Trust** | — | แนวคิดไม่ไว้ใจโดยปริยาย ตรวจสอบทุกครั้ง |
+| **Management plane** | — | ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP) |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **CAPEX** | Capital Expenditure | เงินลงทุนซื้อสินทรัพย์ |
+| **OPEX** | Operating Expenditure | ค่าใช้จ่ายดำเนินงานต่อเนื่อง |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Overlay** | — | เครือข่ายเสมือนที่วางบนเครือข่ายจริง |
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **Loopback** | — | interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์ |
+| **Peer-to-Peer** | — | รูปแบบที่ทุกเครื่องเป็นทั้งผู้ให้และผู้ใช้บริการ |
+| **SSID** | Service Set Identifier | ชื่อเครือข่าย Wi-Fi |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **EtherChannel** | — | การรวมหลายลิงก์เป็นลิงก์เดียว |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **Port security** | — | จำกัด MAC ที่อนุญาตให้ต่อพอร์ต |
+| **DSCP** | Differentiated Services Code Point | ค่าใน IP header บอกระดับความสำคัญของ traffic |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **AAA** | Authentication, Authorization, Accounting | ยืนยันตัวตน กำหนดสิทธิ์ และบันทึกการใช้งาน |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **NetFlow** | — | ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร) |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+| **RDP** | Remote Desktop Protocol | การควบคุมหน้าจอ Windows ระยะไกล |
+| **SWG** | Secure Web Gateway | ตัวกรองการใช้เว็บของผู้ใช้ |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **TCO** | Total Cost of Ownership | ต้นทุนรวมตลอดอายุการใช้งาน |
+| **NAC** | Network Access Control | ระบบควบคุมว่าใคร/อุปกรณ์อะไรเข้าเครือข่ายได้ |
+| **SPOF** | Single Point of Failure | จุดเดียวที่ถ้าเสียทั้งระบบล่ม |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Design คืองานแปล "ความต้องการธุรกิจ" เป็น "เครือข่าย"
@@ -39,7 +124,7 @@
 
 ### เทคนิคการเก็บข้อมูล
 - **สัมภาษณ์** stakeholder: ผู้บริหาร (เป้าหมาย/งบ), เจ้าของแอป, ทีม IT/security, ผู้ใช้หลัก (ปัญหาปัจจุบัน)
-- **Site survey:** ห้อง server/IDF, เส้นทางสาย, ไฟฟ้า/UPS, Wi-Fi survey (Level 52)
+- **Site survey *(การสำรวจพื้นที่วางตำแหน่ง AP และวัดสัญญาณ)*:** ห้อง server/IDF, เส้นทางสาย, ไฟฟ้า/UPS, Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)* survey (Level 52)
 - **ข้อมูลเครือข่ายปัจจุบัน:** inventory, diagram, config, monitoring/flow (traffic จริง — Level 86/87), ticket ที่พบบ่อย
 - **Workshop** สรุป requirement + ลำดับความสำคัญ (Must/Should/Could/Won't — MoSCoW)
 
@@ -52,7 +137,7 @@
 | "ปลอดภัย" | "Guest แยกจาก corporate 100%; อุปกรณ์ต้องผ่าน 802.1X; log เก็บ 90 วัน (ตาม พ.ร.บ.คอมฯ)" |
 
 ### Assumptions และ Risks
-บันทึกสิ่งที่ "สมมติ" ไว้ (เช่น "ISP สาขาให้ได้ 500 Mbps ภายใน 30 วัน") — ถ้าผิด design ต้องปรับ
+บันทึกสิ่งที่ "สมมติ" ไว้ (เช่น "ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* สาขาให้ได้ 500 Mbps ภายใน 30 วัน") — ถ้าผิด design ต้องปรับ
 
 ---
 
@@ -98,7 +183,7 @@
 ### "Complexity is the enemy of availability"
 - ทุก feature/protocol ที่เพิ่ม = จุดเสียใหม่, คนเข้าใจน้อยลง, change ผิดพลาดง่ายขึ้น, troubleshoot ช้าลง
 - คำถามประจำ: "**ทีมของลูกค้าดูแลสิ่งนี้ได้ไหมตอนตี 3?**"
-- RFC 1925 "The Twelve Networking Truths": *"It is always possible to add another level of indirection"* — แต่ไม่ได้แปลว่าควรทำ
+- RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* 1925 "The Twelve Networking Truths": *"It is always possible to add another level of indirection"* — แต่ไม่ได้แปลว่าควรทำ
 
 ---
 
@@ -143,22 +228,22 @@ DC ใหม่ 20 rack, spine-leaf, ต้องการ EVPN-VXLAN, ทีม
 - ทีมต้องอบรม BGP (แผนอบรม Q1)
 - ต้องกำหนด ASN plan (leaf 65101–65199)
 ```
-เก็บ ADR ไว้ใน Git ร่วมกับเอกสาร design
+เก็บ ADR ไว้ใน Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)* ร่วมกับเอกสาร design
 
 ---
 
 ## 7. เอกสารใน LLD ที่ต้องมี (Checklist)
 
-- [ ] **IP addressing plan** (IPv4 + IPv6): supernet ต่อ site, subnet ต่อ VLAN, gateway, DHCP range, IP ของอุปกรณ์ (loopback, management, P2P)
+- [ ] **IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* addressing plan** (IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)* + IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*): supernet ต่อ site, subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* ต่อ VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*, gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)*, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* range, IP ของอุปกรณ์ (loopback *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)*, management, P2P *(รูปแบบที่ทุกเครื่องเป็นทั้งผู้ให้และผู้ใช้บริการ)*)
 - [ ] **VLAN/VRF plan** และ mapping กับ subnet/zone
-- [ ] **Naming convention** (อุปกรณ์, interface description, SSID)
+- [ ] **Naming convention** (อุปกรณ์, interface description, SSID *(Service Set Identifier: ชื่อเครือข่าย Wi-Fi)*)
 - [ ] **Physical:** rack elevation, cable schedule (A-end/B-end, port, ชนิดสาย/optic), power
-- [ ] **Routing:** protocol, area/ASN, summarization, redistribution, route policy, timers/BFD
-- [ ] **Switching:** STP mode/root, port-channel, port profile (access/trunk/AP/phone/printer)
-- [ ] **Security:** firewall **policy matrix** (zone × zone → อนุญาตอะไร), NAT, VPN, 802.1X/NAC, port security, management plane hardening
-- [ ] **QoS:** class, DSCP marking, queuing/policing ที่แต่ละจุด
-- [ ] **Wireless:** SSID, security, VLAN, RF plan, AP placement
-- [ ] **Services:** DNS, DHCP, NTP, AAA (TACACS+/RADIUS), syslog, SNMP, NetFlow, backup config
+- [ ] **Routing:** protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*, area/ASN, summarization *(การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว)*, redistribution, route policy, timers/BFD
+- [ ] **Switching:** STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* mode/root, port-channel *(การรวมหลายลิงก์เป็นลิงก์เดียว)*, port profile (access/trunk/AP/phone/printer)
+- [ ] **Security:** firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* **policy matrix** (zone × zone → อนุญาตอะไร), NAT *(Network Address Translation: แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน))*, VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*, 802.1X/NAC, port security *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)*, management plane *(ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP))* hardening
+- [ ] **QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)*:** class, DSCP *(Differentiated Services Code Point: ค่าใน IP header บอกระดับความสำคัญของ traffic)* marking, queuing/policing ที่แต่ละจุด
+- [ ] **Wireless:** SSID, security, VLAN, RF plan, AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)* placement
+- [ ] **Services:** DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*, DHCP, NTP *(Network Time Protocol: ตั้งเวลาอุปกรณ์ให้ตรงกัน)*, AAA (TACACS+/RADIUS), syslog *(มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server)*, SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)*, NetFlow *(ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร))*, backup config
 - [ ] **HA/failover behavior** ที่คาดหวัง + test plan
 - [ ] **Config templates** (หรือ link ไป Git/NetBox)
 - [ ] **Migration/cutover plan** + rollback (Level 95)
@@ -180,8 +265,8 @@ DC ใหม่ 20 rack, spine-leaf, ต้องการ EVPN-VXLAN, ทีม
 - requirement ทุกข้อถูกตอบหรือมีเหตุผลที่ไม่ตอบ?
 - **single point of failure** ที่เหลือ? (Level 93)
 - failure domain/blast radius เมื่อ X ล่ม?
-- security: zone ครบ? management plane แยก? least privilege?
-- scale 3–5 ปี? IP plan เผื่อพอ?
+- security: zone ครบ? management plane *(ส่วนที่ใช้จัดการอุปกรณ์ (SSH, SNMP))* แยก? least privilege *(ให้สิทธิ์เท่าที่จำเป็นเท่านั้น)*?
+- scale 3–5 ปี? IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* plan เผื่อพอ?
 - ทีมดูแลได้? automation-ready? monitoring ครอบคลุม?
 - ค่าใช้จ่ายรวม (TCO)? lead time อุปกรณ์?
 - migration มีแผน rollback ทุกขั้น?
@@ -235,26 +320,26 @@ Design review checklist + pre-mortem
 1. Top-down design คืออะไร ทำไมดีกว่าเริ่มจากอุปกรณ์
 2. Requirement 3 กลุ่มคืออะไร ยกตัวอย่างกลุ่มละ 1
 3. เขียน requirement "เครือข่ายต้องเสถียร" ใหม่ให้วัดได้
-4. HLD กับ LLD ต่างกันอย่างไร
+4. HLD *(High-Level Design: เอกสารออกแบบภาพรวม (ทำอะไร/ทำไม))* กับ LLD *(Low-Level Design: เอกสารออกแบบรายละเอียด (IP, พอร์ต, config))* ต่างกันอย่างไร
 5. ทำไม "complexity is the enemy of availability"
 6. Single-vendor กับ multi-vendor มีข้อดีข้อเสียอย่างไร
-7. ADR ประกอบด้วยอะไร และมีประโยชน์อย่างไร
-8. Firewall policy matrix คืออะไร
+7. ADR *(Architecture Decision Record: บันทึกการตัดสินใจทางสถาปัตยกรรมพร้อมเหตุผล)* ประกอบด้วยอะไร และมีประโยชน์อย่างไร
+8. Firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* policy matrix คืออะไร
 9. Pre-mortem คืออะไร
 10. ระบุ 5 เอกสาร/หัวข้อที่ต้องมีใน LLD
 
 <details><summary><b>เฉลย</b></summary>
 
 1. เริ่มจากความต้องการธุรกิจและแอปลงไปหาเทคโนโลยีและอุปกรณ์ — ทำให้ design ตอบโจทย์จริง ไม่ใช่ปรับธุรกิจให้เข้ากับอุปกรณ์
-2. Business (เป้าหมายธุรกิจ, compliance), technical (จำนวนผู้ใช้, SLA, latency), constraints (งบ, เวลา, ทักษะทีม)
-3. เช่น "availability ของ core/WAN HQ ≥ 99.95% ต่อเดือน ไม่มี SPOF และ failover ≤ 3 วินาที"
-4. HLD บอกสถาปัตยกรรมและเหตุผล (อะไร/ทำไม) สำหรับผู้อนุมัติ; LLD บอกรายละเอียดติดตั้ง (IP, VLAN, port, policy, config) สำหรับวิศวกร
+2. Business (เป้าหมายธุรกิจ, compliance), technical (จำนวนผู้ใช้, SLA *(Service Level Agreement: ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน)*, latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)*), constraints (งบ, เวลา, ทักษะทีม)
+3. เช่น "availability ของ core/WAN HQ ≥ 99.95% ต่อเดือน ไม่มี SPOF *(Single Point of Failure: จุดเดียวที่ถ้าเสียทั้งระบบล่ม)* และ failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* ≤ 3 วินาที"
+4. HLD บอกสถาปัตยกรรมและเหตุผล (อะไร/ทำไม) สำหรับผู้อนุมัติ; LLD บอกรายละเอียดติดตั้ง (IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*, VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*, port, policy, config) สำหรับวิศวกร
 5. ความซับซ้อนเพิ่มจุดเสีย ทำให้เข้าใจยาก change ผิดพลาดง่าย และแก้ปัญหาช้า
 6. Single: บูรณาการดี ทีมเรียนชุดเดียว แต่ผูกขาด/ต่อรองยาก; multi: ต่อรองราคา ลดความเสี่ยงช่องโหว่ร่วม แต่ interop และทักษะหลายแบบ
 7. Context, options, decision, rationale, consequences (+status/วันที่) — บันทึกเหตุผลให้คนในอนาคตเข้าใจและไม่ถกเถียงซ้ำ
 8. ตาราง zone ต้นทาง × zone ปลายทาง ระบุ traffic ที่อนุญาต ใช้เป็นข้อกำหนดของ firewall rule และทดสอบอัตโนมัติได้
 9. สมมติว่าโปรเจคล้มเหลวในอนาคตแล้วหาสาเหตุที่เป็นไปได้ เพื่อแก้ไขตั้งแต่ช่วงออกแบบ
-10. IP plan, VLAN/VRF plan, naming, routing design, firewall policy matrix, QoS, wireless, services (DNS/DHCP/NTP/AAA/logging), cable schedule/rack, migration plan
+10. IP plan, VLAN/VRF plan, naming, routing design, firewall policy matrix, QoS *(การจัดลำดับความสำคัญของ traffic)*, wireless, services (DNS/DHCP/NTP/AAA/logging), cable schedule/rack, migration plan
 </details>
 
 ---

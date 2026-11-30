@@ -2,6 +2,52 @@
 
 > อ่านจบแล้วจะ: เข้าใจวิวัฒนาการของ firewall · การทำงานแบบ stateful (session table) · zone และ policy · ลำดับการประมวลผล (NAT/route/policy) · ความสามารถของ NGFW · HA · ตั้ง nftables บน Linux · ดูแล rule base ให้สะอาด (rule hygiene)
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **OT** | Operational Technology | ระบบควบคุมเครื่องจักร/โรงงาน |
+| **Segmentation** | — | การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Security Group** | — | firewall ระดับเครื่องบน cloud |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **L7** | Layer 7 (Application) | ชั้นแอปพลิเคชัน เช่น HTTP, DNS |
+| **IPS** | Intrusion Prevention System | ระบบป้องกันการบุกรุก (ตรวจและบล็อก) |
+| **URL** | Uniform Resource Locator | ที่อยู่ของหน้าเว็บ/ทรัพยากร |
+| **SSL** | Secure Sockets Layer | ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว) |
+| **WAF** | Web Application Firewall | firewall สำหรับป้องกันการโจมตีเว็บ (L7) |
+| **OWASP** | — | องค์กรที่เผยแพร่รายการช่องโหว่เว็บยอดนิยม |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **DDoS** | Distributed Denial of Service | การโจมตีด้วย traffic มหาศาลจนบริการล่ม |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **VIP** | Virtual IP | IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer) |
+| **Phishing** | — | การหลอกให้กรอกข้อมูล/คลิกลิงก์อันตราย |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **DLP** | Data Loss Prevention | ระบบป้องกันข้อมูลสำคัญรั่วไหล |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **Throughput** | — | ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **Next-hop** | — | router ตัวถัดไปที่จะส่งข้อมูลให้ |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Firewall คืออะไร
@@ -10,9 +56,9 @@
 
 **วางไว้ที่**
 - **Perimeter (ขอบเครือข่าย)** — ระหว่างอินเทอร์เน็ตกับภายใน
-- **ระหว่าง zone ภายใน** — user ↔ server, DMZ, OT, Guest (internal segmentation firewall)
+- **ระหว่าง zone ภายใน** — user ↔ server, DMZ *(Demilitarized Zone: โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง)*, OT *(Operational Technology: ระบบควบคุมเครื่องจักร/โรงงาน)*, Guest (internal segmentation *(การแบ่งเครือข่ายเป็นโซนเพื่อจำกัดการเข้าถึง)* firewall)
 - **Data center** — east-west ระหว่างแอป
-- **Cloud** — security group, cloud firewall, NGFW VM
+- **Cloud** *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* — security group *(firewall ระดับเครื่องบน cloud)*, cloud firewall, NGFW *(Next-Generation Firewall: firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter)* VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)*
 - **บนเครื่อง (host firewall)** — Windows Defender Firewall, nftables
 
 ---
@@ -42,9 +88,9 @@
  ④ FIN/RST หรือ idle เกิน timeout → ลบ session
 ```
 - **ไม่มี rule ขาเข้าจากอินเทอร์เน็ต** แต่ผู้ใช้ภายในเปิดเว็บได้ เพราะขากลับตรงกับ session ที่ภายในเป็นฝ่ายเริ่ม
-- packet ขาเข้าที่ไม่ตรงกับ session ใด และไม่มี rule อนุญาต → **drop**
-- **Session timeout:** TCP established มักนาน (ชั่วโมง), UDP/ICMP สั้น (วินาที) — แอปที่เงียบนานอาจถูกตัด ต้องใช้ keepalive
-- **Session table มีขนาดจำกัด** → เป็นค่าสำคัญตอน sizing (concurrent sessions, new sessions/second) และเป็นเป้าของ DDoS แบบ state exhaustion
+- packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ขาเข้าที่ไม่ตรงกับ session ใด และไม่มี rule อนุญาต → **drop**
+- **Session timeout:** TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* established มักนาน (ชั่วโมง), UDP/ICMP สั้น (วินาที) — แอปที่เงียบนานอาจถูกตัด ต้องใช้ keepalive
+- **Session table มีขนาดจำกัด** → เป็นค่าสำคัญตอน sizing (concurrent sessions, new sessions/second) และเป็นเป้าของ DDoS *(Distributed Denial of Service: การโจมตีด้วย traffic มหาศาลจนบริการล่ม)* แบบ state exhaustion
 
 ---
 
@@ -72,9 +118,9 @@
  last  | Deny-All             | any      | any         | any      | any            | any              | deny   | ✅  |
 ```
 **หลักการ**
-- **ประมวลผลบนลงล่าง first match** (เหมือน ACL) — rule เจาะจงไว้บน
+- **ประมวลผลบนลงล่าง first match** (เหมือน ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)*) — rule เจาะจงไว้บน
 - **Implicit deny** ท้ายสุด (ใส่ rule deny + log ให้ชัดเจน เพื่อเห็นสิ่งที่ถูกบล็อก)
-- ใช้ **object/group** (address, service, user group) แทน IP ดิบ — อ่านง่ายและแก้ที่เดียว
+- ใช้ **object/group** (address, service, user group) แทน IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ดิบ — อ่านง่ายและแก้ที่เดียว
 - **ทุก rule มี log** และเปิด **security profile** ที่เหมาะสม
 - **Intra-zone:** traffic ภายใน zone เดียวกันมักอนุญาตเป็นค่าเริ่มต้น (ตรวจของแต่ละยี่ห้อ)
 
@@ -89,7 +135,7 @@
  ⑤ Security policy lookup → ⑥ Source NAT → ⑦ Security profile (IPS/AV/URL…) → ⑧ ส่งออก
 ```
 **ประเด็นที่มักพลาด**
-- **Palo Alto:** security policy ใช้ **IP ก่อน NAT (pre-NAT) แต่ zone หลัง NAT (post-NAT zone)** สำหรับ destination NAT
+- **Palo Alto:** security policy ใช้ **IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ก่อน NAT (pre-NAT) แต่ zone หลัง NAT (post-NAT zone)** สำหรับ destination NAT
 - **FortiGate:** ใช้ IP ของ VIP (mapped) ใน policy ตามโหมดที่ใช้ (VIP object ใน destination)
 - ถ้า **ไม่มี route** ไปยังปลายทาง (หรือ route ออกผิด interface) → policy ไม่ match ตามที่คิด
 
@@ -110,7 +156,7 @@
 | **File blocking / DLP** | บล็อกชนิดไฟล์/ข้อมูลอ่อนไหว |
 | VPN, SD-WAN, NAT, routing | ในกล่องเดียว |
 
-> 🔑 **การ sizing NGFW:** ดู **threat protection / NGFW throughput** (เปิด IPS+AV+App-ID) และ **SSL inspection throughput** — ไม่ใช่ "firewall throughput" ที่วัดแบบไม่เปิดอะไรเลย ตัวเลขอาจต่างกันหลายเท่า
+> 🔑 **การ sizing NGFW:** ดู **threat protection / NGFW throughput** (เปิด IPS+AV+App-ID) และ **SSL *(Secure Sockets Layer: ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection throughput** — ไม่ใช่ "firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* throughput" ที่วัดแบบไม่เปิดอะไรเลย ตัวเลขอาจต่างกันหลายเท่า
 
 ---
 
@@ -122,7 +168,7 @@
 | **Active/Active** | ทั้งสองทำงานพร้อมกัน · ซับซ้อน (asymmetric traffic) · ต้องคิดเรื่องโหลดรวมเมื่ออีกตัวล่ม (แต่ละตัวต้องรับได้ 100%) |
 | **Cluster (หลายตัว)** | ในรุ่นใหญ่/data center |
 
-**องค์ประกอบ:** heartbeat/HA link (ควร 2 เส้น), config sync, session sync, **link/path monitoring** (failover เมื่อ interface สำคัญหรือ next-hop ล่ม), preempt (ตามความเหมาะสม)
+**องค์ประกอบ:** heartbeat/HA link (ควร 2 เส้น), config sync, session sync, **link/path monitoring** (failover เมื่อ interface สำคัญหรือ next-hop *(router ตัวถัดไปที่จะส่งข้อมูลให้)* ล่ม), preempt (ตามความเหมาะสม)
 ผลิตภัณฑ์: FortiGate FGCP, Palo Alto HA (HA1/HA2), Check Point ClusterXL, Cisco FTD HA
 
 ---
@@ -150,10 +196,10 @@ table inet filter {
 ```bash
 sudo nft -f /etc/nftables.conf ; sudo nft list ruleset ; sudo systemctl enable --now nftables
 ```
-- `ct state` = **connection tracking (conntrack)** — ทำให้ Linux เป็น stateful firewall
+- `ct state` = **connection tracking (conntrack)** — ทำให้ Linux เป็น stateful *(firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ)* firewall
 - Front-end: **ufw** (Ubuntu), **firewalld** (RHEL) · ระบบ firewall แบบ appliance บน open source: **pfSense, OPNsense**
 
-> ⚠️ ตั้ง `policy drop` ที่ input ผ่าน SSH → ต้องมี rule อนุญาต SSH และ `established` **ก่อน** apply ไม่เช่นนั้นจะตัดตัวเองออก
+> ⚠️ ตั้ง `policy drop` ที่ input ผ่าน SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* → ต้องมี rule อนุญาต SSH และ `established` **ก่อน** apply ไม่เช่นนั้นจะตัดตัวเองออก
 
 ---
 
@@ -223,13 +269,13 @@ Rule hygiene: any-any · shadowed · unused (hit 0) · ไม่มี log · ow
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. Stateless packet filter ต่างจาก stateful firewall อย่างไร
+1. Stateless packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* filter ต่างจาก stateful *(firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ)* firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* อย่างไร
 2. ทำไม stateful firewall ไม่ต้องมี rule ขาเข้าเพื่อให้ผู้ใช้เปิดเว็บได้
 3. Zone-based policy คืออะไร
 4. ทำไม rule ที่เจาะจงต้องอยู่เหนือ rule ที่กว้าง
-5. NGFW เพิ่มความสามารถอะไรจาก stateful firewall (5 อย่าง)
-6. ทำไม sizing NGFW ต้องดู threat protection throughput
-7. HA แบบ active/passive ต้อง sync อะไรบ้าง และ link monitoring มีไว้ทำไม
+5. NGFW *(firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter)* เพิ่มความสามารถอะไรจาก stateful firewall (5 อย่าง)
+6. ทำไม sizing NGFW ต้องดู threat protection throughput *(ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที)*
+7. HA *(High Availability: การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย)* แบบ active/passive ต้อง sync อะไรบ้าง และ link monitoring มีไว้ทำไม
 8. ใน nftables บรรทัด `ct state established,related accept` มีหน้าที่อะไร
 9. ยกตัวอย่างปัญหาใน rule base ที่ต้องทำความสะอาด (4 อย่าง)
 10. Asymmetric routing ทำให้เกิดปัญหาอะไรกับ stateful firewall
@@ -240,9 +286,9 @@ Rule hygiene: any-any · shadowed · unused (hit 0) · ไม่มี log · ow
 2. Traffic ขากลับตรงกับ session ที่ผู้ใช้ภายในเป็นผู้เริ่ม firewall จึงอนุญาตจาก session table
 3. จัด interface เป็นกลุ่มตามระดับความเชื่อถือ แล้วเขียน policy ระหว่าง zone
 4. Firewall ประมวลผลแบบ first match — rule กว้างที่อยู่ข้างบนจะจับ traffic ไปก่อน rule เจาะจงไม่มีวันถูกใช้
-5. Application ID, User ID, IPS, AV/anti-malware, URL filtering, SSL inspection, sandbox, DNS security
+5. Application ID, User ID, IPS *(Intrusion Prevention System: ระบบป้องกันการบุกรุก (ตรวจและบล็อก))*, AV/anti-malware, URL *(Uniform Resource Locator: ที่อยู่ของหน้าเว็บ/ทรัพยากร)* filtering, SSL *(ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection, sandbox, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* security
 6. เมื่อเปิด IPS/AV/App-ID/SSL inspection throughput ลดลงมากจากค่า firewall throughput
-7. Config และ session (และสถานะ) — link monitoring ทำให้ failover เมื่อ interface/ลิงก์สำคัญของตัว active ล่ม แม้ตัวเครื่องยังทำงาน
+7. Config และ session (และสถานะ) — link monitoring ทำให้ failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* เมื่อ interface/ลิงก์สำคัญของตัว active ล่ม แม้ตัวเครื่องยังทำงาน
 8. อนุญาต packet ที่เป็นส่วนหนึ่งของการเชื่อมต่อที่มีอยู่แล้ว (ขากลับ) — ทำให้เป็น stateful
 9. Any-any rule, shadowed rule, rule ที่ไม่มีการใช้งาน (hit 0), rule ที่ไม่มี log/profile, rule ชั่วคราวที่ไม่ถูกลบ, rule ซ้ำ
 10. Firewall ที่เห็นแค่ขากลับไม่มี session ของการเชื่อมต่อนั้นจึง drop

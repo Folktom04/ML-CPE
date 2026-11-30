@@ -2,6 +2,58 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่า load balancer แก้ปัญหาอะไร · L4 vs L7 · อัลกอริทึมกระจายโหลด · health check · session persistence · SSL offload/re-encryption · SNAT vs DSR · X-Forwarded-For/PROXY protocol · GSLB · ทำ HA ของ load balancer · ตั้ง HAProxy/Nginx ได้
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Load Balancer** | — | อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว |
+| **L4** | Layer 4 (Transport) | ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป |
+| **L7** | Layer 7 (Application) | ชั้นแอปพลิเคชัน เช่น HTTP, DNS |
+| **Health check** | — | การตรวจเป็นระยะว่า server ยังพร้อมให้บริการ |
+| **SSL** | Secure Sockets Layer | ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว) |
+| **SNAT** | Source NAT | แปลง IP ต้นทาง |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **GSLB** | Global Server Load Balancing | กระจายผู้ใช้ไปหลาย data center ด้วย DNS |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **WAF** | Web Application Firewall | firewall สำหรับป้องกันการโจมตีเว็บ (L7) |
+| **DDoS** | Distributed Denial of Service | การโจมตีด้วย traffic มหาศาลจนบริการล่ม |
+| **VIP** | Virtual IP | IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer) |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **URL** | Uniform Resource Locator | ที่อยู่ของหน้าเว็บ/ทรัพยากร |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **Throughput** | — | ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **OCSP** | Online Certificate Status Protocol | ตรวจว่าใบรับรองถูกเพิกถอนหรือไม่ |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **Loopback** | — | interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์ |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **VRRP** | Virtual Router Redundancy Protocol | gateway สำรองแบบมาตรฐาน |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **GCP** | Google Cloud Platform | ผู้ให้บริการ cloud ของ Google |
+| **AZ** | Availability Zone | ศูนย์ข้อมูลแยกกันภายในภูมิภาคเดียวของ cloud |
+| **Failover** | — | การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **Resolver** | — | DNS server ที่ไล่ถามแทนเครื่องผู้ใช้ |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Reverse proxy** | — | ตัวกลางหน้า server รับ request จากภายนอกแทน server |
+| **CDN** | Content Delivery Network | เครือข่าย server กระจายทั่วโลก cache เนื้อหาใกล้ผู้ใช้ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Load Balancer แก้ปัญหาอะไร
@@ -23,7 +75,7 @@
 | **Security** | ซ่อน server จริง, WAF, rate limit, DDoS บางระดับ |
 | **Traffic management** | routing ตาม URL/host, blue-green/canary deployment |
 
-**ศัพท์:** **VIP (Virtual IP)** = IP ที่ผู้ใช้เชื่อมต่อ · **Pool/Backend/Server farm** = กลุ่ม server จริง · **Member/Real server** · **Listener/Frontend**
+**ศัพท์:** **VIP (Virtual IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*)** = IP ที่ผู้ใช้เชื่อมต่อ · **Pool/Backend/Server farm** = กลุ่ม server จริง · **Member/Real server** · **Listener/Frontend**
 
 ---
 
@@ -64,7 +116,7 @@
 
 ## 4. Health Check
 
-LB ต้องรู้ว่า server ตัวไหนพร้อม — ส่ง probe เป็นระยะ
+LB *(อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว)* ต้องรู้ว่า server ตัวไหนพร้อม — ส่ง probe เป็นระยะ
 
 | ระดับ | ตรวจ | ข้อจำกัด |
 |---|---|---|
@@ -102,7 +154,7 @@ LB ต้องรู้ว่า server ตัวไหนพร้อม — �
 | **SSL Offload/Termination** | LB ถอดรหัส แล้วส่ง HTTP ธรรมดาไป server | server เบา, L7 routing/WAF ได้, จัดการ cert ที่เดียว | ช่วง LB → server ไม่เข้ารหัส (ยอมรับได้เฉพาะเครือข่ายที่ควบคุมได้) |
 | **SSL Bridging/Re-encryption** | ถอดที่ LB ตรวจ แล้วเข้ารหัสใหม่ไป server | ได้ทั้ง L7 และเข้ารหัสตลอดทาง (นิยมใน zero trust/compliance) | ใช้ทรัพยากรมากที่สุด |
 
-LB รุ่นใหม่ยังทำ **HTTP/2, HTTP/3**, TLS 1.3, OCSP stapling, HSTS ให้ได้
+LB รุ่นใหม่ยังทำ **HTTP/2, HTTP/3**, TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* 1.3, OCSP *(Online Certificate Status Protocol: ตรวจว่าใบรับรองถูกเพิกถอนหรือไม่)* stapling, HSTS ให้ได้
 
 ---
 
@@ -113,33 +165,33 @@ LB รุ่นใหม่ยังทำ **HTTP/2, HTTP/3**, TLS 1.3, OCSP sta
  Client 1.2.3.4 → VIP 203.0.113.10 → LB เปลี่ยน src เป็น IP ของ LB (10.0.1.5) → Web1
  Web1 ตอบกลับไปหา 10.0.1.5 (LB) → LB ส่งกลับ client
 ```
-- ✅ server ไม่ต้องตั้งอะไรพิเศษ, ทางกลับผ่าน LB แน่นอน
-- ❌ **server เห็น IP ของ LB แทน IP จริงของผู้ใช้** → แก้ด้วย:
-  - **X-Forwarded-For** (HTTP header ที่ L7 LB แทรก IP จริง) — server/แอปต้องอ่าน header นี้ (และเชื่อเฉพาะเมื่อมาจาก LB ของเรา)
+- ✅ server ไม่ต้องตั้งอะไรพิเศษ, ทางกลับผ่าน LB *(อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว)* แน่นอน
+- ❌ **server เห็น IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ LB แทน IP จริงของผู้ใช้** → แก้ด้วย:
+  - **X-Forwarded-For** (HTTP *(HyperText Transfer Protocol: protocol ของเว็บ)* header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* ที่ L7 *(Layer 7 (Application): ชั้นแอปพลิเคชัน เช่น HTTP, DNS)* LB แทรก IP จริง) — server/แอปต้องอ่าน header นี้ (และเชื่อเฉพาะเมื่อมาจาก LB ของเรา)
   - **PROXY protocol** (สำหรับ L4/TCP — LB ส่งข้อมูล IP จริงนำหน้า connection, server ต้องรองรับ)
 
 ### DSR (Direct Server Return)
 ```
  Client → LB → server · server ตอบกลับหา client **โดยตรง** (ไม่ผ่าน LB)
 ```
-- ✅ LB รับแค่ขาเข้า (ซึ่งมักเล็ก) → รองรับ throughput ขาออกสูงมาก (video, download)
-- ❌ ตั้งค่าซับซ้อน (server ต้องมี VIP บน loopback และปิด ARP ของ VIP), L7 ทำไม่ได้, ตรวจปัญหายาก
+- ✅ LB รับแค่ขาเข้า (ซึ่งมักเล็ก) → รองรับ throughput *(ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที)* ขาออกสูงมาก (video, download)
+- ❌ ตั้งค่าซับซ้อน (server ต้องมี VIP *(Virtual IP: IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer))* บน loopback *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* และปิด ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* ของ VIP), L7 ทำไม่ได้, ตรวจปัญหายาก
 
 ---
 
 ## 8. HA ของ Load Balancer เอง
 
 LB เป็นจุดศูนย์กลาง ถ้าล่มบริการล่มทั้งหมด → ต้องมี **2 ตัวขึ้นไป**
-- **Active/Standby + VRRP** (เช่น HAProxy + **keepalived**) — VIP ย้ายไปตัวสำรอง (Level 50)
-- **Active/Active** + ECMP/anycast หรือ DNS
+- **Active/Standby + VRRP** (เช่น HAProxy + **keepalived**) — VIP *(IP เสมือนที่ผู้ใช้เชื่อมต่อ (เช่น บน load balancer))* ย้ายไปตัวสำรอง (Level 50)
+- **Active/Active** + ECMP/anycast หรือ DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)*
 - LB เชิงพาณิชย์ (F5, Citrix, FortiADC) มี HA ในตัว + sync config/session
-- **Cloud LB** (AWS ELB, Azure LB, GCP LB) เป็นบริการ HA ในตัว (กระจายหลาย AZ)
+- **Cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* LB** (AWS *(Amazon Web Services: ผู้ให้บริการ cloud ของ Amazon)* ELB, Azure *(ผู้ให้บริการ cloud ของ Microsoft)* LB, GCP *(Google Cloud Platform: ผู้ให้บริการ cloud ของ Google)* LB) เป็นบริการ HA ในตัว (กระจายหลาย AZ *(Availability Zone: ศูนย์ข้อมูลแยกกันภายในภูมิภาคเดียวของ cloud)*)
 
 ---
 
 ## 9. GSLB — Global Server Load Balancing
 
-กระจายผู้ใช้ไป **หลาย data center/region** โดยใช้ **DNS**
+กระจายผู้ใช้ไป **หลาย data center/region** โดยใช้ **DNS** *(ระบบแปลงชื่อโดเมนเป็น IP)*
 ```
  ผู้ใช้ถาม www.example.com
  GSLB (authoritative DNS อัจฉริยะ) ตอบ IP ของ DC ที่:
@@ -147,9 +199,9 @@ LB เป็นจุดศูนย์กลาง ถ้าล่มบริ�
    - ใกล้ผู้ใช้ที่สุด (geo/latency)
    - หรือตามนโยบาย active/standby (DC หลัก / DR)
 ```
-- ใช้ทำ **DR site failover อัตโนมัติ** และ active-active ข้ามภูมิภาค
-- ข้อจำกัด: ขึ้นกับ **DNS TTL** และ resolver ที่ cache (ตั้ง TTL สั้น เช่น 30–60 วินาที), ผู้ใช้เห็น IP ของ resolver ไม่ใช่ของตัวเอง (EDNS Client Subnet ช่วยได้)
-- ผลิตภัณฑ์: F5 DNS (GTM), Citrix ADC GSLB, Route 53 (health check + routing policy), Cloudflare Load Balancing, NS1, Azure Traffic Manager
+- ใช้ทำ **DR site failover *(การสลับไปใช้ตัวสำรองอัตโนมัติเมื่อตัวหลักเสีย)* อัตโนมัติ** และ active-active ข้ามภูมิภาค
+- ข้อจำกัด: ขึ้นกับ **DNS TTL** *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* และ resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)* ที่ cache (ตั้ง TTL สั้น เช่น 30–60 วินาที), ผู้ใช้เห็น IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ resolver ไม่ใช่ของตัวเอง (EDNS Client Subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* ช่วยได้)
+- ผลิตภัณฑ์: F5 DNS (GTM), Citrix ADC GSLB, Route 53 (health check *(การตรวจเป็นระยะว่า server ยังพร้อมให้บริการ)* + routing policy), Cloudflare Load Balancing, NS1, Azure *(ผู้ให้บริการ cloud ของ Microsoft)* Traffic Manager
 
 ---
 
@@ -251,28 +303,28 @@ Blue-green · canary · rolling
 
 ## 15. แบบทดสอบ 10 ข้อ
 
-1. Load balancer ให้ประโยชน์อะไรบ้าง (4 ข้อ)
-2. L4 กับ L7 load balancing ต่างกันอย่างไร ยกตัวอย่างงานที่เหมาะกับแต่ละแบบ
+1. Load balancer *(อุปกรณ์กระจายผู้ใช้ไปยัง server หลายตัว)* ให้ประโยชน์อะไรบ้าง (4 ข้อ)
+2. L4 *(Layer 4 (Transport): ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป)* กับ L7 *(ชั้นแอปพลิเคชัน เช่น HTTP, DNS)* load balancing ต่างกันอย่างไร ยกตัวอย่างงานที่เหมาะกับแต่ละแบบ
 3. Least connections เหมาะกับงานแบบใด
-4. Health check แบบ HTTP ดีกว่า TCP connect อย่างไร
+4. Health check *(การตรวจเป็นระยะว่า server ยังพร้อมให้บริการ)* แบบ HTTP *(protocol ของเว็บ)* ดีกว่า TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* connect อย่างไร
 5. Sticky session มีข้อเสียอะไร และทางเลือกที่ดีกว่าคืออะไร
-6. SSL passthrough, offload และ re-encryption ต่างกันอย่างไร
-7. ทำไม web server หลัง LB เห็นแต่ IP ของ LB และแก้อย่างไร
+6. SSL *(Secure Sockets Layer: ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* passthrough, offload และ re-encryption ต่างกันอย่างไร
+7. ทำไม web server หลัง LB เห็นแต่ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ LB และแก้อย่างไร
 8. DSR ข้อดีและข้อจำกัด
-9. GSLB ทำงานอย่างไร มีข้อจำกัดอะไร
+9. GSLB *(Global Server Load Balancing: กระจายผู้ใช้ไปหลาย data center ด้วย DNS)* ทำงานอย่างไร มีข้อจำกัดอะไร
 10. ผู้ใช้ได้ 503 จาก LB ควรตรวจอะไรเป็นอย่างแรก
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Scale out, high availability (ถอด server ที่ล่มอัตโนมัติ), maintenance โดยไม่มี downtime, SSL offload, ซ่อน server/WAF, routing ตามเนื้อหา
-2. L4 ตัดสินจาก IP/port (เร็ว — DB, protocol ที่ไม่ใช่ HTTP); L7 อ่าน HTTP (host/path/header/cookie) — เว็บ/API/microservices
+2. L4 ตัดสินจาก IP/port (เร็ว — DB, protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* ที่ไม่ใช่ HTTP); L7 อ่าน HTTP (host/path/header/cookie) — เว็บ/API/microservices
 3. Session ยาวและไม่เท่ากัน เช่น WebSocket, connection ฐานข้อมูล
 4. ตรวจว่าแอปตอบได้จริง (เช่น ได้ 200) ไม่ใช่แค่ port เปิด
 5. โหลดไม่สมดุลและ session หายเมื่อ server ล่ม — ออกแบบแอป stateless เก็บ session ใน Redis/DB กลางหรือใช้ token
 6. Passthrough ไม่ถอดรหัส (L4); offload ถอดที่ LB แล้วส่ง HTTP ธรรมดา; re-encryption ถอดที่ LB แล้วเข้ารหัสใหม่ไป server
-7. LB ทำ SNAT — แก้ด้วย X-Forwarded-For (HTTP) หรือ PROXY protocol (TCP) และให้แอปอ่านค่านั้น
-8. Server ตอบกลับหา client ตรง ทำให้รองรับ throughput ขาออกสูง — แต่ตั้งค่าซับซ้อน ทำ L7 ไม่ได้ แก้ปัญหายาก
-9. ใช้ DNS ตอบ IP ของ DC ที่ยังทำงาน/ใกล้ผู้ใช้/ตามนโยบาย — ขึ้นกับ TTL และ cache ของ resolver
+7. LB ทำ SNAT *(Source NAT: แปลง IP ต้นทาง)* — แก้ด้วย X-Forwarded-For (HTTP) หรือ PROXY *(ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย)* protocol (TCP) และให้แอปอ่านค่านั้น
+8. Server ตอบกลับหา client ตรง ทำให้รองรับ throughput *(ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที)* ขาออกสูง — แต่ตั้งค่าซับซ้อน ทำ L7 ไม่ได้ แก้ปัญหายาก
+9. ใช้ DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* ตอบ IP ของ DC ที่ยังทำงาน/ใกล้ผู้ใช้/ตามนโยบาย — ขึ้นกับ TTL *(ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* และ cache ของ resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)*
 10. ดูว่า pool มี server ที่ผ่าน health check หรือไม่ (ทุกตัว down?) และสาเหตุที่ health check ล้มเหลว
 </details>
 

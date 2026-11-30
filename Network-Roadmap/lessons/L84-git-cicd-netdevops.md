@@ -2,6 +2,43 @@
 
 > อ่านจบแล้วจะ: ใช้ Git ได้คล่อง (commit, branch, merge, pull request, revert) · เข้าใจแนวคิด config as code และ NetDevOps · ออกแบบ pipeline CI (lint → render → validate ด้วย Batfish → test ใน containerlab) และ CD (approval, canary, rollback) · ทำ pre/post check ด้วย pyATS/SuzieQ · เขียน GitHub Actions ตัวอย่าง · เข้าใจ GitOps
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **CI/CD** | Continuous Integration / Continuous Delivery | การทดสอบและนำขึ้นระบบอัตโนมัติ |
+| **Batfish** | — | เครื่องมือวิเคราะห์ config เครือข่ายแบบออฟไลน์ |
+| **Containerlab** | — | เครื่องมือสร้าง lab เครือข่ายด้วย container |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **PSK** | Pre-Shared Key | รหัสผ่านร่วมที่ทุกคนใช้เหมือนกัน |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **YAML** | — | รูปแบบไฟล์ข้อมูลที่อ่านง่าย ใช้กับ Ansible/config |
+| **Python** | — | ภาษาโปรแกรมที่นิยมใช้ทำ network automation |
+| **JSON** | JavaScript Object Notation | รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **NAPALM** | — | ไลบรารี Python จัดการอุปกรณ์หลายยี่ห้อด้วยคำสั่งเดียวกัน |
+| **Nornir** | — | framework Python รัน automation กับอุปกรณ์จำนวนมาก |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Kubernetes** | — | ระบบจัดการ container จำนวนมากอัตโนมัติ |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Terraform** | — | เครื่องมือสร้างโครงสร้างพื้นฐานจากโค้ด (IaC) |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. NetDevOps คืออะไร
@@ -64,7 +101,7 @@ Change: CHG0012345
 ```
 
 ### ห้าม commit อะไรลง Git ⚠️
-**รหัสผ่าน, private key, API token, SNMP community, PSK ของ VPN** → ใช้ `.gitignore`, vault, secret scanning (gitleaks, GitHub secret scanning) — ถ้าเผลอ commit ให้ถือว่ารั่วแล้ว **เปลี่ยน credential ทันที** (ลบจากประวัติอย่างเดียวไม่พอ)
+**รหัสผ่าน, private key, API *(Application Programming Interface: ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)* token, SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)* community, PSK *(Pre-Shared Key: รหัสผ่านร่วมที่ทุกคนใช้เหมือนกัน)* ของ VPN** *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* → ใช้ `.gitignore`, vault, secret scanning (gitleaks, GitHub secret scanning) — ถ้าเผลอ commit ให้ถือว่ารั่วแล้ว **เปลี่ยน credential ทันที** (ลบจากประวัติอย่างเดียวไม่พอ)
 
 ---
 
@@ -85,7 +122,7 @@ netconfig/
 ├── playbooks/ (หรือ nornir/)
 └── .github/workflows/ci.yml
 ```
-**หลักการ:** "ข้อมูล" แยกจาก "template" — เปลี่ยน VLAN แก้แค่ YAML, เปลี่ยนมาตรฐานแก้แค่ template
+**หลักการ:** "ข้อมูล" แยกจาก "template" — เปลี่ยน VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* แก้แค่ YAML *(รูปแบบไฟล์ข้อมูลที่อ่านง่าย ใช้กับ Ansible/config)*, เปลี่ยนมาตรฐานแก้แค่ template
 
 ```python
 # render.py — ข้อมูล + template = intended config
@@ -108,7 +145,7 @@ open("rendered/sw-acc-01.cfg", "w").write(cfg)
             ansible-lint             policy checks          ping mesh/BGP
 ```
 ### ① Lint
-`yamllint`, `ansible-lint`, `ruff`/`black` (Python), ตรวจ schema ของข้อมูล (JSON Schema/pydantic: VLAN 2–4094, IP ถูกรูปแบบ, ไม่ซ้ำ)
+`yamllint`, `ansible-lint`, `ruff`/`black` (Python), ตรวจ schema ของข้อมูล (JSON *(JavaScript Object Notation: รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้)* Schema/pydantic: VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* 2–4094, IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ถูกรูปแบบ, ไม่ซ้ำ)
 
 ### ② Render + Diff
 generate intended config แล้วแสดง **diff เทียบ config ปัจจุบัน** ใน PR → reviewer เห็นผลกระทบจริง
@@ -116,8 +153,8 @@ generate intended config แล้วแสดง **diff เทียบ config 
 ### ③ Batfish — วิเคราะห์ config แบบ Offline ⭐
 Batfish อ่านไฟล์ config ของทั้งเครือข่าย **สร้างแบบจำลอง** แล้วตอบคำถามได้โดยไม่ต้องมีอุปกรณ์จริง:
 - ACL/firewall นี้อนุญาต flow X ไหม · มี rule ที่ไม่มีวันถูกใช้ (unreachable) ไหม
-- ทุก subnet ไปถึง DNS ได้ไหม · Guest ห้ามถึง Server จริงไหม
-- BGP session จะขึ้นไหม (ASN/IP ตรง), IP ซ้ำ, MTU ไม่ตรง, undefined reference
+- ทุก subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* ไปถึง DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* ได้ไหม · Guest ห้ามถึง Server จริงไหม
+- BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* session จะขึ้นไหม (ASN/IP ตรง), IP ซ้ำ, MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* ไม่ตรง, undefined reference
 ```python
 from pybatfish.client.session import Session
 from pybatfish.datamodel.flow import HeaderConstraints
@@ -140,7 +177,7 @@ def test_bgp_sessions_compatible():
 ```
 
 ### ④ Lab test ด้วย containerlab
-สร้าง topology เสมือน (Arista cEOS, Nokia SR Linux, FRR, Cisco IOL/XRd บางรุ่น) → deploy config ที่ render → ทดสอบ → ทำลาย
+สร้าง topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* เสมือน (Arista cEOS, Nokia SR Linux, FRR, Cisco IOL/XRd บางรุ่น) → deploy config ที่ render → ทดสอบ → ทำลาย
 ```yaml
 # tests/lab/topology.clab.yml
 name: ci-lab
@@ -191,7 +228,7 @@ pyats learn ospf bgp interface routing --testbed-file testbed.yml --output pre/
 pyats learn ospf bgp interface routing --testbed-file testbed.yml --output post/
 pyats diff pre/ post/          # แสดงเฉพาะสิ่งที่เปลี่ยน เช่น neighbor หาย, route หาย
 ```
-**ตรวจอะไร:** interface up/down, error counters, OSPF/BGP neighbor + จำนวน prefix, routing table ขนาด, ARP/MAC count, reachability (ping จุดสำคัญ), CPU
+**ตรวจอะไร:** interface up/down, error counters, OSPF/BGP neighbor + จำนวน prefix, routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* ขนาด, ARP/MAC count, reachability (ping จุดสำคัญ), CPU
 
 ---
 
@@ -227,7 +264,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: rendered, path: rendered/ }
 ```
-- Deploy ไปยังอุปกรณ์จริงมักใช้ **self-hosted runner ภายในเครือข่าย** (cloud runner เข้าถึง management network ไม่ได้และไม่ควรได้)
+- Deploy ไปยังอุปกรณ์จริงมักใช้ **self-hosted runner ภายในเครือข่าย** (cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* runner เข้าถึง management network ไม่ได้และไม่ควรได้)
 - เก็บ credential ใน **secrets ของ CI/vault** ไม่ใช่ใน repo · จำกัดสิทธิ์ของ runner
 - **Branch protection:** ห้าม push ตรงเข้า main, ต้องมี review + CI ผ่าน
 
@@ -235,7 +272,7 @@ jobs:
 
 ## 8. GitOps และ Drift
 
-**GitOps:** Git = สถานะที่ต้องการ (desired state) → ระบบ reconcile ให้ของจริงตรงกับ Git อัตโนมัติ (ชัดเจนในโลก Kubernetes — Argo CD/Flux)
+**GitOps:** Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)* = สถานะที่ต้องการ (desired state) → ระบบ reconcile ให้ของจริงตรงกับ Git อัตโนมัติ (ชัดเจนในโลก Kubernetes *(ระบบจัดการ container จำนวนมากอัตโนมัติ)* — Argo CD/Flux)
 **Drift:** มีคนแก้อุปกรณ์ด้วยมือจนต่างจาก Git → ตรวจจับด้วยงานประจำ (backup config → diff กับ intended) → แจ้งเตือน/สร้าง PR/แก้กลับ
 - วัฒนธรรมสำคัญกว่าเครื่องมือ: **ตกลงกันว่าแก้ผ่าน pipeline เท่านั้น** (ยกเว้น emergency ที่ต้องบันทึกย้อนหลังใน Git)
 
@@ -245,8 +282,8 @@ jobs:
 
 1. **Backup config อัตโนมัติลง Git** (เห็น diff รายวัน — ได้ประโยชน์ทันที เสี่ยงต่ำ)
 2. เขียน **template + data** สำหรับมาตรฐาน (baseline) แล้ว **ตรวจ compliance** (ยังไม่ deploy)
-3. เพิ่ม **CI**: lint + render + Batfish ใน PR
-4. Deploy อัตโนมัติสำหรับ **งานความเสี่ยงต่ำ** (description, VLAN บน access) พร้อม pre/post check
+3. เพิ่ม **CI**: lint + render + Batfish *(เครื่องมือวิเคราะห์ config เครือข่ายแบบออฟไลน์)* ใน PR
+4. Deploy อัตโนมัติสำหรับ **งานความเสี่ยงต่ำ** (description, VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* บน access) พร้อม pre/post check
 5. ขยายไปงานที่ซับซ้อนขึ้น + lab test + GitOps
 
 ---
@@ -285,23 +322,23 @@ GitOps = Git คือ desired state + reconcile · drift detection
 3. `git revert` ต่างจาก `git reset --hard` อย่างไร
 4. ถ้าเผลอ commit รหัสผ่านขึ้น repo ต้องทำอะไร
 5. ทำไมแยก "data" กับ "template"
-6. Batfish ทำอะไรได้บ้าง ยกตัวอย่าง 3 อย่าง
-7. containerlab ใช้ทำอะไรใน pipeline
+6. Batfish *(เครื่องมือวิเคราะห์ config เครือข่ายแบบออฟไลน์)* ทำอะไรได้บ้าง ยกตัวอย่าง 3 อย่าง
+7. containerlab *(เครื่องมือสร้าง lab เครือข่ายด้วย container)* ใช้ทำอะไรใน pipeline
 8. Pre/post check ตรวจอะไรบ้าง
 9. ทำไม deploy ไปอุปกรณ์จริงมักใช้ self-hosted runner
 10. ทีมที่ยังไม่เคยทำ automation ควรเริ่ม NetDevOps อย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. Config generate จาก template+data, ทุกการเปลี่ยนอยู่ใน Git มีประวัติ, review ผ่าน PR, ทดสอบอัตโนมัติก่อน deploy, rollback ด้วย revert
+1. Config generate จาก template+data, ทุกการเปลี่ยนอยู่ใน Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)* มีประวัติ, review ผ่าน PR, ทดสอบอัตโนมัติก่อน deploy, rollback ด้วย revert
 2. มี peer review เห็น diff จริง, CI ทดสอบอัตโนมัติก่อน merge, มีประวัติและลิงก์กับ change ticket
 3. Revert สร้าง commit ใหม่ที่ย้อนผล (ประวัติยังอยู่ ปลอดภัยกับ branch ที่แชร์); reset --hard ลบประวัติ/การแก้ใน local (อันตราย)
 4. ถือว่ารั่วแล้ว — เปลี่ยน credential ทันที แล้วจึงลบออกจากประวัติ และตั้ง secret scanning/vault
 5. เปลี่ยนค่า (VLAN/IP) แก้แค่ข้อมูล; เปลี่ยนมาตรฐานแก้แค่ template — ลดความผิดพลาดและทำซ้ำได้
-6. ตรวจ reachability/ACL (Guest ห้ามถึง Server), undefined references, BGP session compatibility, IP ซ้ำ, unreachable ACL lines
+6. ตรวจ reachability/ACL (Guest ห้ามถึง Server), undefined references, BGP *(routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* session compatibility, IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ซ้ำ, unreachable ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* lines
 7. สร้าง lab เสมือนจาก config ที่ render แล้วทดสอบการทำงานจริง (neighbor, route, ping) ก่อน deploy แล้วทำลายทิ้ง
-8. Interface status/errors, OSPF/BGP neighbors และจำนวน prefix, routing table, ARP/MAC, reachability ของจุดสำคัญ, CPU
-9. Runner ต้องเข้าถึง management network ภายในได้ ซึ่ง cloud runner ไม่ควรเข้าถึง และเพื่อควบคุม credential/ความปลอดภัย
+8. Interface status/errors, OSPF/BGP neighbors และจำนวน prefix, routing table *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)*, ARP/MAC, reachability ของจุดสำคัญ, CPU
+9. Runner ต้องเข้าถึง management network ภายในได้ ซึ่ง cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)* runner ไม่ควรเข้าถึง และเพื่อควบคุม credential/ความปลอดภัย
 10. เริ่มจาก backup config ลง Git อัตโนมัติ → compliance check ด้วย template → เพิ่ม CI (lint/render/Batfish) → deploy อัตโนมัติสำหรับงานเสี่ยงต่ำพร้อม pre/post check → ขยาย
 </details>
 

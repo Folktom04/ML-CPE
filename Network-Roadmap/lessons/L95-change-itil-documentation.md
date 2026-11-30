@@ -2,6 +2,37 @@
 
 > อ่านจบแล้วจะ: เข้าใจ ITIL 4 practices ที่ network engineer ใช้ทุกวัน (Incident, Problem, Change, Service Request, Configuration/CMDB) · แยกประเภท change (Standard/Normal/Emergency) · เขียน change plan ที่ครบ (โดยเฉพาะ rollback + verification) · ใช้กลไกป้องกันตัวเอง (`reload in`, `commit confirmed`, `configure replace`) · ทำ maintenance window และสื่อสาร · เขียนเอกสารที่ทีมใช้ได้จริง (diagram, runbook, SOP, as-built) · วัฒนธรรม blameless postmortem
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **ITIL** | — | กรอบแนวปฏิบัติการบริหารบริการ IT |
+| **Runbook** | — | คู่มือขั้นตอนปฏิบัติสำหรับงาน/เหตุการณ์เฉพาะ |
+| **Post-mortem** | — | การทบทวนเหตุการณ์หลังแก้ไขเพื่อป้องกันเกิดซ้ำ |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **CMDB** | Configuration Management Database | ฐานข้อมูลรายการอุปกรณ์/ระบบและความสัมพันธ์ |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **CAB** | Change Advisory Board | คณะพิจารณาอนุมัติการเปลี่ยนแปลงระบบ |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **IOS** | Cisco Internetwork Operating System | ระบบปฏิบัติการของอุปกรณ์ Cisco |
+| **NETCONF** | — | protocol จัดการ config อุปกรณ์ผ่าน XML/SSH |
+| **L1** | Layer 1 (Physical) | ชั้นสายสัญญาณ แสง คลื่นวิทยุ |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **IPAM** | IP Address Management | ระบบจัดการและจองการใช้ IP |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **NOC** | Network Operations Center | ศูนย์เฝ้าระวังและดูแลเครือข่าย |
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องมีกระบวนการ
@@ -152,7 +183,7 @@
 ```
 ### หลักการเขียนเอกสาร
 - **เขียนให้คนที่ไม่เคยเห็นระบบอ่านแล้วทำได้** (คนใหม่, ตัวเองในอีก 1 ปี)
-- **อยู่ใกล้งาน:** docs-as-code (Markdown ใน Git — MkDocs/Docusaurus), wiki (Confluence/BookStack), diagram as code (draw.io ใน Git, Mermaid, netbox-topology-views)
+- **อยู่ใกล้งาน:** docs-as-code (Markdown ใน Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)* — MkDocs/Docusaurus), wiki (Confluence/BookStack), diagram as code (draw.io ใน Git, Mermaid, netbox-topology-views)
 - **มีเจ้าของและวันที่ทบทวน** — เอกสารเก่าผิด อันตรายกว่าไม่มี
 - **อัปเดตเป็นส่วนหนึ่งของ change** (definition of done) ไม่ใช่ "ไว้ทีหลัง"
 - เก็บสำเนาที่เข้าถึงได้เมื่อระบบล่ม (offline/printed สำหรับ runbook สำคัญ)
@@ -218,9 +249,9 @@ Blameless: แก้ที่ระบบ ไม่ใช่โทษคน
 5. `reload in 10` ทำงานอย่างไร และต้องระวังอะไร
 6. Junos `commit confirmed` ช่วยอะไร
 7. Go/no-go time คืออะไร
-8. Runbook ที่ดีมีลักษณะอย่างไร
+8. Runbook *(คู่มือขั้นตอนปฏิบัติสำหรับงาน/เหตุการณ์เฉพาะ)* ที่ดีมีลักษณะอย่างไร
 9. As-built document คืออะไร ต่างจาก design อย่างไร
-10. Blameless postmortem คืออะไร ทำไมสำคัญ
+10. Blameless postmortem *(การทบทวนเหตุการณ์หลังแก้ไขเพื่อป้องกันเกิดซ้ำ)* คืออะไร ทำไมสำคัญ
 
 <details><summary><b>เฉลย</b></summary>
 

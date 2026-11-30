@@ -2,6 +2,42 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่า Ansible ทำงานกับอุปกรณ์ network อย่างไร (agentless, network_cli) · เขียน inventory, group_vars/host_vars · playbook, task, module, handler · resource modules และ state · Jinja2 template · idempotency, `--check --diff` · ansible-vault · role และโครงสร้างโปรเจค · AWX/AAP · pattern งานจริง (baseline, backup, compliance)
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Ansible** | — | เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML |
+| **Playbook** | — | ไฟล์ขั้นตอนการทำงานของ Ansible |
+| **YAML** | — | รูปแบบไฟล์ข้อมูลที่อ่านง่าย ใช้กับ Ansible/config |
+| **Idempotent** | — | รันซ้ำกี่ครั้งก็ได้ผลเหมือนเดิม |
+| **Python** | — | ภาษาโปรแกรมที่นิยมใช้ทำ network automation |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **CLI** | Command Line Interface | การสั่งงานด้วยการพิมพ์คำสั่ง |
+| **IOS** | Cisco Internetwork Operating System | ระบบปฏิบัติการของอุปกรณ์ Cisco |
+| **NETCONF** | — | protocol จัดการ config อุปกรณ์ผ่าน XML/SSH |
+| **REST** | — | รูปแบบ API ผ่าน HTTP ที่นิยมที่สุด |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **RBAC** | Role-Based Access Control | กำหนดสิทธิ์ตามบทบาท |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Terraform** | — | เครื่องมือสร้างโครงสร้างพื้นฐานจากโค้ด (IaC) |
+| **Nornir** | — | framework Python รัน automation กับอุปกรณ์จำนวนมาก |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **RESTCONF** | — | protocol จัดการ config อุปกรณ์แบบ REST |
+| **YANG** | — | ภาษาอธิบายโครงสร้างข้อมูล config ของอุปกรณ์ |
+| **gNMI** | — | protocol จัดการและดึง telemetry ผ่าน gRPC |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Ansible คืออะไร
@@ -16,7 +52,7 @@
 | **Multi-vendor** | collections ของ Cisco, Arista, Juniper, Fortinet, Palo Alto, F5, ฯลฯ |
 
 ### การทำงานกับอุปกรณ์ network ต่างจาก server
-- Server: Ansible copy โค้ด Python ไปรันบนเครื่องปลายทาง
+- Server: Ansible copy โค้ด Python *(ภาษาโปรแกรมที่นิยมใช้ทำ network automation)* ไปรันบนเครื่องปลายทาง
 - **Network: module รันบน control node** แล้วคุยกับอุปกรณ์ผ่าน connection plugin:
 
 | connection | ใช้กับ |
@@ -191,7 +227,7 @@ ansible-playbook playbooks/baseline.yml --diff --limit sw-acc-01    # ทดส�
 ansible-playbook playbooks/baseline.yml                    # ทั้งหมด
 ```
 ผลลัพธ์: `ok` (ตรงอยู่แล้ว ไม่แก้) · `changed` (แก้) · `failed` · `skipped`
-- **รันครั้งที่สองต้องได้ changed=0** — ถ้าไม่ใช่ แสดงว่า playbook ไม่ idempotent (มักเกิดจากใช้ `ios_command` ส่งคำสั่ง config หรือรูปแบบ config ที่อุปกรณ์แปลงต่างไป)
+- **รันครั้งที่สองต้องได้ changed=0** — ถ้าไม่ใช่ แสดงว่า playbook *(ไฟล์ขั้นตอนการทำงานของ Ansible)* ไม่ idempotent (มักเกิดจากใช้ `ios_command` ส่งคำสั่ง config หรือรูปแบบ config ที่อุปกรณ์แปลงต่างไป)
 - **ใช้ `ios_config` / `ios_command` เท่าที่จำเป็น** — resource modules ดีกว่า
 
 ### ios_config + Jinja2 (เมื่อไม่มี resource module)
@@ -297,8 +333,8 @@ ansible-playbook site.yml --tags vlans        # เฉพาะบางส่�
 
 ## 10. AWX / Ansible Automation Platform
 
-- **Web UI + REST API** สำหรับ Ansible: จัดเก็บ inventory (sync จาก NetBox — Level 89), **credential ที่เข้ารหัส** (ผู้ใช้ไม่เห็นรหัสผ่าน), **RBAC** (helpdesk รันได้เฉพาะ job ที่อนุญาต), **schedule**, log ทุกการรัน (audit)
-- **Job template + Survey:** ฟอร์มให้ helpdesk กรอก "switch / port / VLAN" แล้วรัน playbook ที่ผ่าน review แล้ว → **self-service ที่ควบคุมได้**
+- **Web UI + REST *(รูปแบบ API ผ่าน HTTP ที่นิยมที่สุด)* API** *(Application Programming Interface: ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)* สำหรับ Ansible: จัดเก็บ inventory (sync จาก NetBox *(ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง)* — Level 89), **credential ที่เข้ารหัส** (ผู้ใช้ไม่เห็นรหัสผ่าน), **RBAC** (helpdesk รันได้เฉพาะ job ที่อนุญาต), **schedule**, log ทุกการรัน (audit)
+- **Job template + Survey:** ฟอร์มให้ helpdesk กรอก "switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* / port / VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*" แล้วรัน playbook *(ไฟล์ขั้นตอนการทำงานของ Ansible)* ที่ผ่าน review แล้ว → **self-service ที่ควบคุมได้**
 - **Workflow:** backup → change → verify → แจ้ง Teams/Slack
 - รุ่นเชิงพาณิชย์: Red Hat AAP (+ Event-Driven Ansible ทำงานตาม event เช่น alert)
 
@@ -357,29 +393,29 @@ roles + handlers · AWX/AAP: RBAC, credentials, survey, schedule, workflow
 
 ## 15. แบบทดสอบ 10 ข้อ
 
-1. Ansible ทำงานกับอุปกรณ์ network ต่างจาก server อย่างไร
-2. ตั้งตัวแปรอะไรเพื่อให้ Ansible คุยกับ Cisco IOS ผ่าน SSH
+1. Ansible *(เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML)* ทำงานกับอุปกรณ์ network ต่างจาก server อย่างไร
+2. ตั้งตัวแปรอะไรเพื่อให้ Ansible คุยกับ Cisco IOS *(Cisco Internetwork Operating System: ระบบปฏิบัติการของอุปกรณ์ Cisco)* ผ่าน SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*
 3. group_vars กับ host_vars ใช้ต่างกันอย่างไร
 4. state merged, replaced, overridden ต่างกันอย่างไร
-5. Idempotent คืออะไร ตรวจอย่างไร
+5. Idempotent *(รันซ้ำกี่ครั้งก็ได้ผลเหมือนเดิม)* คืออะไร ตรวจอย่างไร
 6. ทำไมไม่ควรใช้ `ios_command` สำหรับ config
 7. `--check --diff` และ `--limit` ใช้ทำอะไร
 8. เก็บรหัสผ่านอุปกรณ์อย่างไรในโปรเจค Ansible
 9. ใช้ assert ทำอะไรหลัง change
-10. AWX ช่วยให้ helpdesk เปลี่ยน VLAN ได้อย่างปลอดภัยอย่างไร
+10. AWX ช่วยให้ helpdesk เปลี่ยน VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ได้อย่างปลอดภัยอย่างไร
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Module รันบน control node แล้วคุยกับอุปกรณ์ผ่าน connection plugin (network_cli/netconf/httpapi) ไม่ได้ copy โค้ดไปรันบนอุปกรณ์
 2. `ansible_connection: ansible.netcommon.network_cli`, `ansible_network_os: cisco.ios.ios`, user/password (และ become: enable)
-3. group_vars เป็นค่าร่วมของกลุ่ม (เช่น NTP ของทุกเครื่อง); host_vars เป็นค่าเฉพาะเครื่อง (VLAN/พอร์ตของเครื่องนั้น)
+3. group_vars เป็นค่าร่วมของกลุ่ม (เช่น NTP *(Network Time Protocol: ตั้งเวลาอุปกรณ์ให้ตรงกัน)* ของทุกเครื่อง); host_vars เป็นค่าเฉพาะเครื่อง (VLAN/พอร์ตของเครื่องนั้น)
 4. merged เพิ่ม/แก้โดยไม่ลบ; replaced แทนที่ config ของทรัพยากรที่ระบุ; overridden ทำให้ทั้งหมดตรงตามที่ระบุและลบส่วนที่ไม่ได้ระบุ
 5. รันซ้ำแล้วผลเหมือนเดิม ไม่เปลี่ยนสิ่งที่ตรงอยู่แล้ว — รันครั้งที่สองต้องได้ changed=0
 6. ไม่ idempotent ไม่มี diff/check mode ที่มีความหมาย และไม่รู้สถานะปัจจุบัน
 7. --check --diff = dry-run แสดงการเปลี่ยนแปลง; --limit = จำกัดเครื่อง/กลุ่ม (เช่นทดสอบ canary)
 8. ansible-vault เข้ารหัสไฟล์ตัวแปร หรือ credential ของ AWX/secret manager — ไม่เก็บแบบ plain text
-9. ตรวจสถานะหลัง change (เช่น OSPF neighbor FULL, interface up) และทำให้ job ล้มเหลวพร้อมข้อความหากไม่ผ่าน
-10. Job template ที่ผ่าน review + survey form จำกัดสิ่งที่กรอก, RBAC ให้รันเฉพาะ job ที่อนุญาต, ผู้ใช้ไม่เห็น credential และมี log การรันทุกครั้ง
+9. ตรวจสถานะหลัง change (เช่น OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* neighbor FULL, interface up) และทำให้ job ล้มเหลวพร้อมข้อความหากไม่ผ่าน
+10. Job template ที่ผ่าน review + survey form จำกัดสิ่งที่กรอก, RBAC *(Role-Based Access Control: กำหนดสิทธิ์ตามบทบาท)* ให้รันเฉพาะ job ที่อนุญาต, ผู้ใช้ไม่เห็น credential และมี log การรันทุกครั้ง
 </details>
 
 ---

@@ -10,6 +10,8 @@
 
 > 📖 **บทเรียนฉบับละเอียดทุก Level (1–100):** ดู **[สารบัญบทเรียน](lessons/README.md)**: อธิบายเนื้อหาแบบเข้าใจง่าย มีตัวอย่าง config, ข้อผิดพลาดที่พบบ่อย, cheat sheet และแบบทดสอบ 10 ข้อต่อบท (ในไฟล์ Tier แต่ละ Level ก็มีลิงก์ไปบทเรียนของ Level นั้น)
 
+> 📚 **อภิธานศัพท์ A–Z:** ดู **[GLOSSARY.md](GLOSSARY.md)** — ศัพท์เฉพาะทุกคำในบทเรียนพร้อมชื่อเต็มและความหมายภาษาไทย (ในบทเรียนมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ)
+
 > 🧰 **รวมคำสั่งตรวจเช็ค (Ping/Traceroute/Route, Cisco, FortiGate, Palo Alto, Check Point):** ดู **[Cheat Sheets](cheatsheets/README.md)** พร้อมวิธีอ่านผลและลำดับการไล่ปัญหา
 
 > 🐍 **เครื่องมือ Python กวาดข้อมูลอุปกรณ์ทั้งหมดในครั้งเดียว (Cisco SSH, FortiGate/Palo Alto API, REST API, probe):** ดู **[tools/netcollect](tools/netcollect/README.md)** — ลองได้ทันทีด้วย `--mock`

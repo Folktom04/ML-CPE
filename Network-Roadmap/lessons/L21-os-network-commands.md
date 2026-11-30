@@ -2,11 +2,38 @@
 
 > อ่านจบแล้วจะ: ใช้คำสั่งดู IP, route, ARP, DNS, socket, interface error บน Windows / Linux / macOS ได้คล่อง · อ่านผลลัพธ์และรู้ว่าแต่ละค่าบอกอะไร · มีชุดคำสั่ง "ตรวจสุขภาพเครือข่าย" ไว้ใช้ทันที
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **Socket** | — | จุดเชื่อมต่อ = IP + port |
+| **GUI** | Graphical User Interface | หน้าจอแบบกราฟิกให้คลิกใช้งาน |
+| **PowerShell** | — | shell/ภาษา script ของ Windows |
+| **Default gateway** | — | ประตูออกนอกวง (มักเป็น IP ของ router) |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Health check** | — | การตรวจเป็นระยะว่า server ยังพร้อมให้บริการ |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Wireshark** | — | โปรแกรมจับและวิเคราะห์ packet |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องคล่องคำสั่ง
 
-ในงานจริง วิศวกรต้องเข้าเครื่องผู้ใช้/เซิร์ฟเวอร์ผ่าน remote แล้วหาสาเหตุให้เร็ว GUI แต่ละเวอร์ชันต่างกันและช้า ส่วน **command line เหมือนกันทุกเครื่อง เร็ว คัดลอกผลส่งต่อได้ และเขียนเป็นสคริปต์อัตโนมัติได้**
+ในงานจริง วิศวกรต้องเข้าเครื่องผู้ใช้/เซิร์ฟเวอร์ผ่าน remote แล้วหาสาเหตุให้เร็ว GUI *(Graphical User Interface: หน้าจอแบบกราฟิกให้คลิกใช้งาน)* แต่ละเวอร์ชันต่างกันและช้า ส่วน **command line เหมือนกันทุกเครื่อง เร็ว คัดลอกผลส่งต่อได้ และเขียนเป็นสคริปต์อัตโนมัติได้**
 
 ---
 
@@ -49,7 +76,7 @@ Ethernet adapter Ethernet:
    DNS Servers . . . . . . . . . . . : 10.0.0.53
    Connection-specific DNS Suffix  . : corp.local
 ```
-**สิ่งที่ต้องดูทุกครั้ง:** IP อยู่วงที่ถูกต้อง? (ไม่ใช่ 169.254.x.x) · mask ถูก? · gateway อยู่วงเดียวกัน? · DNS ถูก (เครื่องในโดเมนต้องเป็น DNS ของ AD)? · DHCP server เป็นของเราจริง?
+**สิ่งที่ต้องดูทุกครั้ง:** IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* อยู่วงที่ถูกต้อง? (ไม่ใช่ 169.254.x.x) · mask ถูก? · gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* อยู่วงเดียวกัน? · DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* ถูก (เครื่องในโดเมนต้องเป็น DNS ของ AD)? · DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* server เป็นของเราจริง?
 
 ## 4. อ่านผล `ip a` และ `ip r` (Linux)
 
@@ -60,7 +87,7 @@ Ethernet adapter Ethernet:
     inet6 fe80::5054:ff:fe12:3456/64 scope link
 ```
 - **UP** = เปิดใช้งาน (admin), **LOWER_UP** = มีสัญญาณ (สายเสียบ/link ขึ้น) ถ้ามี UP แต่ไม่มี LOWER_UP = สาย/อีกฝั่งมีปัญหา
-- **mtu**, **state UP/DOWN**, **dynamic** = ได้จาก DHCP
+- **mtu**, **state UP/DOWN**, **dynamic** = ได้จาก DHCP *(แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)*
 
 ```
 $ ip r
@@ -107,7 +134,7 @@ Test-NetConnection 10.0.0.5 -Port 3389            # TcpTestSucceeded : True/Fals
 Test-NetConnection google.com -TraceRoute
 Test-NetConnection -ComputerName sql01 -Port 1433 -InformationLevel Detailed
 ```
-`TcpTestSucceeded : False` + `PingSucceeded : True` → เครื่องปลายทางอยู่ แต่ port ปิด/ถูก firewall บล็อก
+`TcpTestSucceeded : False` + `PingSucceeded : True` → เครื่องปลายทางอยู่ แต่ port ปิด/ถูก firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* บล็อก
 
 ---
 
@@ -129,7 +156,7 @@ ping -c 3 8.8.8.8
 dig +short google.com
 curl -sI https://google.com | head -1
 ```
-ผลแต่ละบรรทัดบอกได้ทันทีว่าปัญหาอยู่ที่ชั้นไหน (IP → gateway → อินเทอร์เน็ต → DNS → แอป)
+ผลแต่ละบรรทัดบอกได้ทันทีว่าปัญหาอยู่ที่ชั้นไหน (IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* → gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* → อินเทอร์เน็ต → DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* → แอป)
 
 ---
 
@@ -167,12 +194,12 @@ macOS:   ifconfig · netstat -rn · arp -a · lsof -i -P · scutil --dns
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. คำสั่ง Windows ที่แสดง DNS server และ DHCP server ของเครื่อง
-2. คำสั่ง Linux ดู default gateway
-3. ต้องการรู้ว่า packet ไป 8.8.8.8 จะออก interface ไหนบน Linux ใช้คำสั่งอะไร
+1. คำสั่ง Windows ที่แสดง DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* server และ DHCP *(แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* server ของเครื่อง
+2. คำสั่ง Linux ดู default gateway *(ประตูออกนอกวง (มักเป็น IP ของ router))*
+3. ต้องการรู้ว่า packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ไป 8.8.8.8 จะออก interface ไหนบน Linux ใช้คำสั่งอะไร
 4. คำสั่งดูว่าโปรแกรมไหนใช้ port 8080 บน Linux และบน Windows
 5. ผล `ip a` แสดง `<UP>` แต่ไม่มี `LOWER_UP` หมายความว่าอะไร
-6. คำสั่ง PowerShell ทดสอบว่าเข้าพอร์ต 1433 ของ sql01 ได้หรือไม่
+6. คำสั่ง PowerShell *(shell/ภาษา script ของ Windows)* ทดสอบว่าเข้าพอร์ต 1433 ของ sql01 ได้หรือไม่
 7. `PingSucceeded : True` แต่ `TcpTestSucceeded : False` หมายความว่าอะไร
 8. คำสั่งดู speed/duplex ของการ์ดเครือข่ายบน Linux
 9. RX errors เพิ่มขึ้นตลอดเวลา สงสัยอะไร
@@ -186,10 +213,10 @@ macOS:   ifconfig · netstat -rn · arp -a · lsof -i -P · scutil --dns
 4. Linux `ss -tulpn | grep 8080` (sudo); Windows `netstat -ano | findstr :8080` แล้ว `tasklist /FI "PID eq <pid>"`
 5. interface เปิดใช้งานแต่ไม่มีสัญญาณ link (สายหลุด/อีกฝั่งปิด)
 6. `Test-NetConnection sql01 -Port 1433`
-7. เครื่องปลายทางออนไลน์ แต่ port นั้นปิดหรือถูก firewall บล็อก
+7. เครื่องปลายทางออนไลน์ แต่ port นั้นปิดหรือถูก firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* บล็อก
 8. `ethtool eth0`
 9. สาย/หัวต่อ/พอร์ตเสีย สัญญาณรบกวน หรือ duplex mismatch
-10. ตรวจ IP/mask/gateway/DNS → ping gateway → ping 8.8.8.8 → ทดสอบ DNS → ทดสอบ port/HTTP ของบริการ
+10. ตรวจ IP/mask/gateway/DNS → ping gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* → ping 8.8.8.8 → ทดสอบ DNS → ทดสอบ port/HTTP ของบริการ
 </details>
 
 ---

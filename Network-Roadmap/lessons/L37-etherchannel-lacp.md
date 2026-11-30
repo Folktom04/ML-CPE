@@ -2,13 +2,52 @@
 
 > อ่านจบแล้วจะ: รวมหลายลิงก์เป็นลิงก์เดียวได้ · เลือก LACP/PAgP/static · ตั้งค่าทั้ง L2 และ L3 port-channel · เข้าใจ load-balancing hash และข้อจำกัด · รู้จัก MLAG/vPC/StackWise Virtual · แก้ปัญหา bundle ไม่ขึ้น
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **EtherChannel** | — | การรวมหลายลิงก์เป็นลิงก์เดียว |
+| **LACP** | Link Aggregation Control Protocol | protocol มาตรฐานรวมลิงก์อัตโนมัติ |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **LAG** | Link Aggregation Group | กลุ่มลิงก์ที่รวมเป็นลิงก์เดียว |
+| **NIC** | Network Interface Card | การ์ดเครือข่ายของเครื่อง |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **IEEE** | — | องค์กรกำหนดมาตรฐาน เช่น Ethernet และ Wi-Fi |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Native VLAN** | — | VLAN ที่วิ่งบน trunk แบบไม่มี tag |
+| **SPAN** | Switched Port Analyzer | การ copy traffic ของพอร์ตไปยังพอร์ตที่ต่อเครื่องจับ packet |
+| **Port security** | — | จำกัด MAC ที่อนุญาตให้ต่อพอร์ต |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **L4** | Layer 4 (Transport) | ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **MLAG** | Multi-chassis Link Aggregation | รวมลิงก์จากสอง switch ให้เครื่องเห็นเป็นลิงก์เดียว |
+| **Stacking** | — | การรวม switch หลายตัวให้ทำงานเป็นตัวเดียว |
+| **Control plane** | — | ส่วนที่คิดและตัดสินใจ (routing protocol) |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **SPOF** | Single Point of Failure | จุดเดียวที่ถ้าเสียทั้งระบบล่ม |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ปัญหาที่ EtherChannel แก้
 
-ต่อ switch 2 ตัวด้วยสาย 2 เส้นเพื่อเพิ่ม bandwidth และสำรอง → **STP จะ block เส้นหนึ่ง** (เพราะเป็นวง) ได้ใช้จริงแค่เส้นเดียว
+ต่อ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* 2 ตัวด้วยสาย 2 เส้นเพื่อเพิ่ม bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* และสำรอง → **STP *(Spanning Tree Protocol: protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* จะ block เส้นหนึ่ง** (เพราะเป็นวง) ได้ใช้จริงแค่เส้นเดียว
 
-**EtherChannel (Link Aggregation, Port-Channel, LAG, Bond, Team)** = รวมหลายพอร์ตเป็น **ลิงก์เสมือนเส้นเดียว**
+**EtherChannel (Link Aggregation, Port-Channel, LAG *(Link Aggregation Group: กลุ่มลิงก์ที่รวมเป็นลิงก์เดียว)*, Bond, Team)** = รวมหลายพอร์ตเป็น **ลิงก์เสมือนเส้นเดียว**
 - STP มองเป็น **1 ลิงก์** → ไม่ block → **ใช้ทุกเส้นพร้อมกัน**
 - เส้นใดขาด → traffic ย้ายไปเส้นที่เหลือภายในเสี้ยววินาที (ไม่ต้องรอ STP)
 
@@ -19,7 +58,7 @@
  หลัง:  [SW1]═╦═Gi1═╦═[SW2]    Port-channel 1 = 2 Gbps (รวม), สำรองกัน
               ╚═Gi2═╝
 ```
-ใช้ระหว่าง switch↔switch, switch↔server (NIC bonding/teaming), switch↔firewall, switch↔storage/hypervisor
+ใช้ระหว่าง switch↔switch, switch↔server (NIC *(Network Interface Card: การ์ดเครือข่ายของเครื่อง)* bonding/teaming), switch↔firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)*, switch↔storage/hypervisor
 
 ---
 
@@ -46,13 +85,13 @@
 ## 3. เงื่อนไข: ทุกพอร์ตใน Bundle ต้องเหมือนกัน
 
 - **Speed และ duplex** เท่ากัน
-- **Switchport mode** เดียวกัน (access ทั้งหมด หรือ trunk ทั้งหมด)
-- **Access VLAN** เดียวกัน / **allowed VLAN + native VLAN** เดียวกัน (กรณี trunk)
-- ไม่เป็น SPAN destination, ไม่ได้ตั้ง port security ต่างกัน
+- **Switchport mode** เดียวกัน (access ทั้งหมด หรือ trunk *(ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag)* ทั้งหมด)
+- **Access VLAN** *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* เดียวกัน / **allowed VLAN + native VLAN** *(VLAN ที่วิ่งบน trunk แบบไม่มี tag)* เดียวกัน (กรณี trunk)
+- ไม่เป็น SPAN *(Switched Port Analyzer: การ copy traffic ของพอร์ตไปยังพอร์ตที่ต่อเครื่องจับ packet)* destination, ไม่ได้ตั้ง port security *(จำกัด MAC ที่อนุญาตให้ต่อพอร์ต)* ต่างกัน
 
 ถ้าไม่ตรง พอร์ตนั้นจะถูก **suspended (s)** ไม่เข้า bundle
 
-> 💡 **เคล็ดลับ:** ตั้งค่า (VLAN/trunk) ที่ **interface port-channel** — ค่าจะถูกส่งลงไปยังพอร์ตสมาชิกให้ตรงกันเอง และแก้ไขภายหลังที่ port-channel เท่านั้น
+> 💡 **เคล็ดลับ:** ตั้งค่า (VLAN/trunk) ที่ **interface port-channel** *(การรวมหลายลิงก์เป็นลิงก์เดียว)* — ค่าจะถูกส่งลงไปยังพอร์ตสมาชิกให้ตรงกันเอง และแก้ไขภายหลังที่ port-channel เท่านั้น
 
 ---
 
@@ -112,7 +151,7 @@ show interfaces Port-channel1
 
 ## 5. Load Balancing — สิ่งที่ต้องเข้าใจให้ถูก
 
-EtherChannel **ไม่ได้แบ่งทีละ packet** แต่ใช้ **hash** ของข้อมูลใน header (MAC/IP/port) เลือกว่า **flow ไหนไปเส้นไหน** — packet ของ flow เดียวกันไปเส้นเดิมเสมอ (เพื่อไม่ให้ลำดับสลับ)
+EtherChannel *(การรวมหลายลิงก์เป็นลิงก์เดียว)* **ไม่ได้แบ่งทีละ packet** *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* แต่ใช้ **hash** *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ของข้อมูลใน header (MAC/IP/port) เลือกว่า **flow ไหนไปเส้นไหน** — packet ของ flow เดียวกันไปเส้นเดิมเสมอ (เพื่อไม่ให้ลำดับสลับ)
 
 ```
  hash(src-dst-ip) ของ flow A → ลิงก์ 1
@@ -122,8 +161,8 @@ EtherChannel **ไม่ได้แบ่งทีละ packet** แต่ใ�
 
 **ผลที่ตามมา**
 - 🔑 **1 flow ใช้ได้สูงสุดแค่ความเร็วของ 1 ลิงก์** (ไฟล์ใหญ่ไฟล์เดียวผ่าน 2×1G ได้แค่ ~1G)
-- bandwidth รวมได้เมื่อมี **หลาย flow** และ hash กระจายดี
-- ถ้า hash เลือกข้อมูลที่หลากหลายน้อย (เช่น src-mac ทั้งที่ traffic ทั้งหมดมาจาก router ตัวเดียว) → ทุก flow ไปเส้นเดียว (polarization)
+- bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* รวมได้เมื่อมี **หลาย flow** และ hash กระจายดี
+- ถ้า hash เลือกข้อมูลที่หลากหลายน้อย (เช่น src-mac ทั้งที่ traffic ทั้งหมดมาจาก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ตัวเดียว) → ทุก flow ไปเส้นเดียว (polarization)
 
 | วิธี | ใช้เมื่อ |
 |---|---|
@@ -143,7 +182,7 @@ port-channel load-balance src-dst-mixed-ip-port    ! (ชื่อคำสั�
 
 EtherChannel ปกติต้องจบที่ switch ตัวเดียว → switch ตัวนั้นเป็น **single point of failure**
 
-**Multi-chassis LAG** ให้ปลายด้านหนึ่งของ bundle **กระจายไป 2 switch** โดยอุปกรณ์ปลายทางยังเห็นเป็น port-channel เดียว
+**Multi-chassis LAG** *(กลุ่มลิงก์ที่รวมเป็นลิงก์เดียว)* ให้ปลายด้านหนึ่งของ bundle **กระจายไป 2 switch** โดยอุปกรณ์ปลายทางยังเห็นเป็น port-channel เดียว
 
 ```
           [CORE-1]════peer-link════[CORE-2]
@@ -180,7 +219,7 @@ EtherChannel ปกติต้องจบที่ switch ตัวเดี�
 | Windows: Switch Independent | — | พอร์ตธรรมดา |
 | Windows: LACP | LACP | LACP |
 
-> ⚠️ **ฝั่ง server กับ switch ต้องตั้งให้ตรงกัน** — server ใช้แบบ switch-independent แต่ switch ทำ port-channel (หรือกลับกัน) → MAC flapping, traffic หาย
+> ⚠️ **ฝั่ง server กับ switch ต้องตั้งให้ตรงกัน** — server ใช้แบบ switch-independent แต่ switch ทำ port-channel (หรือกลับกัน) → MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)* flapping, traffic หาย
 
 ---
 
@@ -225,27 +264,27 @@ Server teaming ต้องตรงกับ switch (LACP ↔ LACP, switch-inde
 
 ## 11. แบบทดสอบ 10 ข้อ
 
-1. ทำไมต้องใช้ EtherChannel แทนการต่อสายหลายเส้นเฉย ๆ
-2. LACP ต่างจาก PAgP และ static on อย่างไร
+1. ทำไมต้องใช้ EtherChannel *(การรวมหลายลิงก์เป็นลิงก์เดียว)* แทนการต่อสายหลายเส้นเฉย ๆ
+2. LACP *(Link Aggregation Control Protocol: protocol มาตรฐานรวมลิงก์อัตโนมัติ)* ต่างจาก PAgP และ static on อย่างไร
 3. LACP passive ทั้งสองฝั่งจะเกิด bundle หรือไม่
 4. พอร์ตใน bundle ต้องตรงกันในเรื่องใดบ้าง
 5. `show etherchannel summary` แสดง Gi1/0/52(s) หมายความว่าอะไร
 6. ทำไมการคัดลอกไฟล์เดียวผ่าน port-channel 2×10G ได้เพียง ~10G
 7. เลือก load-balance method แบบใดเมื่อ traffic ส่วนใหญ่วิ่งระหว่าง server กับ storage คู่เดียว
 8. vPC/MLAG แก้ปัญหาอะไร องค์ประกอบสำคัญคืออะไร
-9. Server Linux ใช้ bond mode 1 พอร์ต switch ควรตั้งอย่างไร
+9. Server Linux ใช้ bond mode 1 พอร์ต switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ควรตั้งอย่างไร
 10. ทำไมไม่แนะนำ static mode on
 
 <details><summary><b>เฉลย</b></summary>
 
-1. ถ้าไม่รวมเป็น bundle STP จะ block เส้นสำรอง ได้ใช้แค่เส้นเดียว; EtherChannel ใช้ทุกเส้นพร้อมกันและสำรองอัตโนมัติ
+1. ถ้าไม่รวมเป็น bundle STP *(protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2)* จะ block เส้นสำรอง ได้ใช้แค่เส้นเดียว; EtherChannel ใช้ทุกเส้นพร้อมกันและสำรองอัตโนมัติ
 2. LACP เป็นมาตรฐานเปิดและเจรจา/ตรวจสอบ; PAgP เป็นของ Cisco; static on ไม่เจรจาและไม่ตรวจอะไร
 3. ไม่เกิด
-4. Speed, duplex, switchport mode, access VLAN หรือ allowed/native VLAN (trunk)
+4. Speed, duplex, switchport mode, access VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* หรือ allowed/native VLAN (trunk)
 5. Suspended — ค่าของพอร์ตไม่ตรงกับพอร์ตอื่นใน bundle
-6. Hash ส่ง flow เดียวกันไปลิงก์เดียวเสมอ
-7. แบบที่รวม L4 port (src-dst-port / mixed-ip-port) เพื่อกระจายหลาย flow ระหว่าง IP คู่เดียวกัน
-8. ให้ bundle เดียวกระจายไป 2 switch ไม่มี SPOF และไม่ถูก STP block — peer-link และ peer-keepalive (แยกเส้นทาง)
+6. Hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ส่ง flow เดียวกันไปลิงก์เดียวเสมอ
+7. แบบที่รวม L4 *(Layer 4 (Transport): ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป)* port (src-dst-port / mixed-ip-port) เพื่อกระจายหลาย flow ระหว่าง IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* คู่เดียวกัน
+8. ให้ bundle เดียวกระจายไป 2 switch ไม่มี SPOF *(Single Point of Failure: จุดเดียวที่ถ้าเสียทั้งระบบล่ม)* และไม่ถูก STP block — peer-link และ peer-keepalive (แยกเส้นทาง)
 9. พอร์ตธรรมดา (access/trunk ตาม VLAN) ไม่ทำ port-channel
 10. ไม่ตรวจว่าอีกฝั่งพร้อม/ต่อถูก ถ้าตั้งฝั่งเดียวหรือเสียบผิดอาจเกิด loop หรือ traffic หายโดยไม่มีการเตือน
 </details>

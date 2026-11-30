@@ -2,16 +2,54 @@
 
 > อ่านจบแล้วจะ: เข้าใจการทำงานของ OSPF ทุกขั้น · Router ID · neighbor state 8 ขั้น · DR/BDR · cost และ reference bandwidth · ตั้งค่า OSPFv2/v3 ได้ · แก้ปัญหา neighbor ไม่ขึ้นได้ครบทุกสาเหตุ
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **IGP** | Interior Gateway Protocol | routing protocol ภายในองค์กร เช่น OSPF |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **OSPFv3** | — | OSPF สำหรับ IPv6 |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **LSDB** | Link-State Database | ฐานข้อมูลแผนที่เครือข่ายของ OSPF |
+| **SPF** | Shortest Path First | อัลกอริทึมคำนวณเส้นทางสั้นสุดของ OSPF |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **LSA** | Link-State Advertisement | ข้อความที่ OSPF แลกกันบอกสภาพลิงก์ |
+| **Loopback** | — | interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์ |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **BDR** | Backup Designated Router | router สำรองของ DR ใน OSPF |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Peer-to-Peer** | — | รูปแบบที่ทุกเครื่องเป็นทั้งผู้ให้และผู้ใช้บริการ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. OSPF คืออะไร
 
-**OSPF (Open Shortest Path First)** — **link-state IGP มาตรฐานเปิด** ที่นิยมที่สุดในองค์กร (OSPFv2 = IPv4 RFC 2328, **OSPFv3** = IPv6)
-- ทุก router ในวง area เดียวกันมี **แผนที่เดียวกัน (LSDB)** แล้วคำนวณเส้นทางสั้นที่สุดเองด้วย **Dijkstra (SPF)**
-- **Metric = cost** (คำนวณจาก bandwidth)
-- **AD = 110** · IP protocol **89** (ไม่ใช่ TCP/UDP)
-- Multicast: **224.0.0.5** (All OSPF routers) · **224.0.0.6** (All DR/BDR)
-- Converge เร็ว, รองรับ VLSM/summarization, แบ่ง area ได้ (Level 46), authentication, ECMP
+**OSPF (Open Shortest Path First)** — **link-state IGP *(Interior Gateway Protocol: routing protocol ภายในองค์กร เช่น OSPF)* มาตรฐานเปิด** ที่นิยมที่สุดในองค์กร (OSPFv2 = IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)* RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* 2328, **OSPFv3** *(OSPF สำหรับ IPv6)* = IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*)
+- ทุก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ในวง area เดียวกันมี **แผนที่เดียวกัน (LSDB)** แล้วคำนวณเส้นทางสั้นที่สุดเองด้วย **Dijkstra (SPF)**
+- **Metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* = cost** (คำนวณจาก bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)*)
+- **AD = 110** · IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* **89** (ไม่ใช่ TCP/UDP)
+- Multicast *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)*: **224.0.0.5** (All OSPF routers) · **224.0.0.6** (All DR/BDR)
+- Converge เร็ว, รองรับ VLSM/summarization, แบ่ง area ได้ (Level 46), authentication, ECMP *(Equal-Cost Multi-Path: ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน)*
 
 ---
 
@@ -39,10 +77,10 @@
 
 ## 3. Router ID (RID)
 
-ตัวระบุของ router ใน OSPF (เขียนแบบ IPv4 32 บิต) — **ต้องไม่ซ้ำ** ในเครือข่าย
+ตัวระบุของ router ใน OSPF (เขียนแบบ IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)* 32 บิต) — **ต้องไม่ซ้ำ** ในเครือข่าย
 **ลำดับการเลือก:**
 1. ตั้งเองด้วย `router-id` ✅ **(แนะนำเสมอ)**
-2. IP สูงสุดของ **loopback** interface ที่ up
+2. IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* สูงสุดของ **loopback** *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* interface ที่ up
 3. IP สูงสุดของ interface ที่ up
 
 > ⚠️ เปลี่ยน router-id แล้วต้อง `clear ip ospf process` จึงจะมีผล (ทำให้ neighbor reset — ทำในช่วง maintenance)
@@ -66,7 +104,7 @@
 | **Loading** | ขอ (LSR) และรับ (LSU) LSA ที่ยังขาด |
 | **Full** ✅ | LSDB ตรงกัน — adjacency สมบูรณ์ |
 
-> 📌 บน broadcast network (Ethernet ที่มีหลาย router): router ที่เป็น **DROTHER ด้วยกันจะค้างที่ 2-Way — เป็นเรื่องปกติ** (Full กับ DR/BDR เท่านั้น)
+> 📌 บน broadcast network (Ethernet ที่มีหลาย router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*): router ที่เป็น **DROTHER ด้วยกันจะค้างที่ 2-Way — เป็นเรื่องปกติ** (Full กับ DR/BDR เท่านั้น)
 
 ---
 
@@ -88,12 +126,12 @@
 ## 6. Network Types และ DR/BDR
 
 ### ปัญหาบน broadcast network
-LAN ที่มี router 5 ตัว ถ้าทุกตัว Full กับทุกตัว = n(n−1)/2 = 10 adjacency และ LSA ถูก flood ซ้ำซ้อนมาก
+LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)* ที่มี router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* 5 ตัว ถ้าทุกตัว Full กับทุกตัว = n(n−1)/2 = 10 adjacency และ LSA *(Link-State Advertisement: ข้อความที่ OSPF แลกกันบอกสภาพลิงก์)* ถูก flood ซ้ำซ้อนมาก
 
 ### DR (Designated Router) / BDR (Backup DR)
 - ทุก router (DROTHER) สร้าง Full adjacency **เฉพาะกับ DR และ BDR**
 - ส่ง LSA ไปที่ DR/BDR (224.0.0.6) → DR กระจายต่อให้ทุกตัว (224.0.0.5)
-- **เลือกจาก:** **OSPF interface priority สูงสุด** (ค่าเริ่มต้น 1, ตั้ง 0 = ไม่ร่วมเลือก) → ถ้าเท่ากัน **Router ID สูงสุด**
+- **เลือกจาก:** **OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* interface priority สูงสุด** (ค่าเริ่มต้น 1, ตั้ง 0 = ไม่ร่วมเลือก) → ถ้าเท่ากัน **Router ID สูงสุด**
 - **ไม่มี preemption:** DR ที่เลือกแล้วจะคงอยู่ แม้มี router ที่ priority สูงกว่าเข้ามาภายหลัง (ต้อง clear process)
 
 ```
@@ -110,7 +148,7 @@ interface Gi0/0
 | **Point-to-point** | ❌ | 10/40 | serial, tunnel, **ลิงก์ Ethernet ระหว่าง router 2 ตัว** |
 | NBMA / Point-to-multipoint | ขึ้นกับชนิด | 30/120 | Frame Relay/DMVPN (ของเก่าและเฉพาะทาง) |
 
-> 💡 **Best practice:** ลิงก์ Ethernet ระหว่าง router/L3 switch **2 ตัว** ให้ตั้ง `ip ospf network point-to-point` → ไม่ต้องเลือก DR, ขึ้น Full เร็วขึ้น, LSDB เล็กลง
+> 💡 **Best practice:** ลิงก์ Ethernet ระหว่าง router/L3 switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* **2 ตัว** ให้ตั้ง `ip ospf network point-to-point` → ไม่ต้องเลือก DR, ขึ้น Full เร็วขึ้น, LSDB *(Link-State Database: ฐานข้อมูลแผนที่เครือข่ายของ OSPF)* เล็กลง
 
 ---
 
@@ -124,7 +162,7 @@ router ospf 1
  auto-cost reference-bandwidth 100000     ! หน่วย Mbps = 100 Gbps
 ! → 100G = 1 · 40G = 2 · 10G = 10 · 1G = 100 · 100M = 1000
 ```
-> ⚠️ ต้องตั้งค่า reference bandwidth **เหมือนกันทุก router** ใน OSPF domain ไม่เช่นนั้น cost จะไม่สอดคล้องกัน
+> ⚠️ ต้องตั้งค่า reference bandwidth **เหมือนกันทุก router** *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ใน OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* domain ไม่เช่นนั้น cost จะไม่สอดคล้องกัน
 
 **ปรับ cost ด้วยมือ** (traffic engineering)
 ```
@@ -166,8 +204,8 @@ router ospf 1
  network 10.0.10.0 0.0.0.255 area 0
  network 0.0.0.0 255.255.255.255 area 0   ! ทุก interface (สะดวกแต่ควรระวัง)
 ```
-> คำสั่ง `network` **ไม่ได้ประกาศ prefix ตามที่พิมพ์** แต่เป็นการเลือก interface ที่จะเปิด OSPF แล้ว OSPF ประกาศวงของ interface นั้น
-> "1" ใน `router ospf 1` คือ **process ID** มีความหมายเฉพาะในเครื่อง **ไม่จำเป็นต้องตรงกัน** ระหว่าง router
+> คำสั่ง `network` **ไม่ได้ประกาศ prefix ตามที่พิมพ์** แต่เป็นการเลือก interface ที่จะเปิด OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* แล้ว OSPF ประกาศวงของ interface นั้น
+> "1" ใน `router ospf 1` คือ **process ID** มีความหมายเฉพาะในเครื่อง **ไม่จำเป็นต้องตรงกัน** ระหว่าง router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*
 
 ### Authentication
 ```
@@ -253,23 +291,23 @@ show ip ospf neighbor / interface brief / database · show ip route ospf
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. OSPF ใช้อัลกอริทึมใด และ metric คืออะไร
-2. Router ID เลือกจากอะไรตามลำดับ
+1. OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* ใช้อัลกอริทึมใด และ metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* คืออะไร
+2. Router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ID เลือกจากอะไรตามลำดับ
 3. เรียง neighbor state ทั้งหมด
 4. Neighbor ค้างที่ ExStart/Exchange สาเหตุที่พบบ่อยที่สุดคืออะไร
 5. สิ่งที่ต้องตรงกันจึงเป็น neighbor ได้ (5 ข้อ)
 6. DR/BDR เลือกอย่างไร มี preemption หรือไม่
 7. ทำไมควรตั้ง `ip ospf network point-to-point` บนลิงก์ Ethernet ระหว่าง router 2 ตัว
-8. ค่าเริ่มต้น reference bandwidth เท่าไร มีปัญหาอะไร
+8. ค่าเริ่มต้น reference bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* เท่าไร มีปัญหาอะไร
 9. ตั้ง reference 100000 แล้ว cost ของลิงก์ 10G และ 1G เป็นเท่าไร
 10. Process ID ใน `router ospf 10` ต้องตรงกันกับ neighbor หรือไม่
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Dijkstra (SPF); metric = cost
-2. ตั้งเองด้วย router-id → IP สูงสุดของ loopback ที่ up → IP สูงสุดของ interface ที่ up
+2. ตั้งเองด้วย router-id → IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* สูงสุดของ loopback *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* ที่ up → IP สูงสุดของ interface ที่ up
 3. Down → Init → 2-Way → ExStart → Exchange → Loading → Full
-4. MTU mismatch
+4. MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* mismatch
 5. Area ID, subnet/mask, hello/dead interval, authentication, stub flag (+ MTU, RID ไม่ซ้ำ)
 6. Interface priority สูงสุด ถ้าเท่ากัน Router ID สูงสุด — ไม่มี preemption
 7. ไม่ต้องเลือก DR/BDR ขึ้น Full เร็วขึ้น และลด LSA (type 2)

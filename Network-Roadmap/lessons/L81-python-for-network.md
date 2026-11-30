@@ -2,6 +2,39 @@
 
 > อ่านจบแล้วจะ: ตั้ง environment Python ได้ถูกวิธี (venv) · ใช้ data type ที่จำเป็นกับงาน network · อ่าน/เขียน YAML/JSON/CSV · ใช้ Netmiko, NAPALM, Scrapli, Nornir · แปลง output เป็นข้อมูลด้วย TextFSM/TTP/Genie · ใช้ library `ipaddress` · จัดการ credential ปลอดภัย · ทำงานพร้อมกันหลายร้อยอุปกรณ์ · เขียนสคริปต์ที่ปลอดภัยต่อการรันในระบบจริง
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Python** | — | ภาษาโปรแกรมที่นิยมใช้ทำ network automation |
+| **Netmiko** | — | ไลบรารี Python สำหรับ SSH เข้าอุปกรณ์เครือข่าย |
+| **NAPALM** | — | ไลบรารี Python จัดการอุปกรณ์หลายยี่ห้อด้วยคำสั่งเดียวกัน |
+| **Nornir** | — | framework Python รัน automation กับอุปกรณ์จำนวนมาก |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **Containerlab** | — | เครื่องมือสร้าง lab เครือข่ายด้วย container |
+| **CLI** | Command Line Interface | การสั่งงานด้วยการพิมพ์คำสั่ง |
+| **YAML** | — | รูปแบบไฟล์ข้อมูลที่อ่านง่าย ใช้กับ Ansible/config |
+| **JSON** | JavaScript Object Notation | รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้ |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **TextFSM** | — | ตัวแปลง output คำสั่งให้เป็นข้อมูลมีโครงสร้าง |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **NETCONF** | — | protocol จัดการ config อุปกรณ์ผ่าน XML/SSH |
+| **Idempotent** | — | รันซ้ำกี่ครั้งก็ได้ผลเหมือนเดิม |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Ansible** | — | เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไม Network Engineer ต้องเขียน Python
@@ -28,8 +61,8 @@ source .venv/bin/activate               # Windows: .venv\Scripts\activate
 pip install netmiko napalm nornir nornir-netmiko nornir-utils ntc-templates ttp pyyaml rich openpyxl
 pip freeze > requirements.txt           # บันทึก version ไว้ติดตั้งซ้ำ
 ```
-- **ไม่ติดตั้ง library ลง Python ของระบบ** (อาจทำ OS พัง) — ใช้ venv ทุกครั้ง (หรือ `uv`/`pipx`)
-- Editor: VS Code + Python extension, ใช้ Git ตั้งแต่วันแรก (Level 84)
+- **ไม่ติดตั้ง library ลง Python *(ภาษาโปรแกรมที่นิยมใช้ทำ network automation)* ของระบบ** (อาจทำ OS *(Operating System: ระบบปฏิบัติการ)* พัง) — ใช้ venv ทุกครั้ง (หรือ `uv`/`pipx`)
+- Editor: VS Code + Python extension, ใช้ Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)* ตั้งแต่วันแรก (Level 84)
 - **Lab:** Cisco DevNet Sandbox (ฟรี), containerlab (Arista cEOS, Nokia SR Linux, FRR), EVE-NG/GNS3/CML — **ห้ามทดลองบนอุปกรณ์ production**
 
 ---
@@ -161,7 +194,7 @@ except (NetmikoTimeoutException, NetmikoAuthenticationException) as e:
 
 ## 7. Parse Output — จาก Text เป็นข้อมูล
 
-Output ของ CLI เป็นข้อความสำหรับคนอ่าน → ต้อง **parse** เป็นข้อมูลก่อนใช้งานต่อ
+Output ของ CLI *(Command Line Interface: การสั่งงานด้วยการพิมพ์คำสั่ง)* เป็นข้อความสำหรับคนอ่าน → ต้อง **parse** เป็นข้อมูลก่อนใช้งานต่อ
 
 | เครื่องมือ | หลักการ |
 |---|---|
@@ -206,9 +239,9 @@ with driver("10.0.10.11", user, password) as d:
         d.discard_config()
     # d.rollback() ย้อนกลับ (ขึ้นกับ platform)
 ```
-**Netmiko vs NAPALM:** Netmiko = "ส่งคำสั่ง CLI แล้วรับข้อความ" (ยืดหยุ่น รองรับยี่ห้อมาก) · NAPALM = **getter มาตรฐาน + config merge/replace/diff/rollback** (ข้อมูลหน้าตาเดียวกันข้ามยี่ห้อ)
+**Netmiko *(ไลบรารี Python สำหรับ SSH เข้าอุปกรณ์เครือข่าย)* vs NAPALM:** Netmiko = "ส่งคำสั่ง CLI *(การสั่งงานด้วยการพิมพ์คำสั่ง)* แล้วรับข้อความ" (ยืดหยุ่น รองรับยี่ห้อมาก) · NAPALM = **getter มาตรฐาน + config merge/replace/diff/rollback** (ข้อมูลหน้าตาเดียวกันข้ามยี่ห้อ)
 
-**Scrapli:** SSH library ที่เร็วและรองรับ **asyncio** + NETCONF (scrapli-netconf)
+**Scrapli:** SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* library ที่เร็วและรองรับ **asyncio** + NETCONF (scrapli-netconf)
 
 ---
 
@@ -327,23 +360,23 @@ Production-safe: dry-run · diff · canary · pre/post check · backup/rollback 
 ## 14. แบบทดสอบ 10 ข้อ
 
 1. ทำไมต้องใช้ virtual environment
-2. ใช้ library อะไรตรวจว่า subnet 2 ตัวซ้อนกันไหม เขียนตัวอย่าง
+2. ใช้ library อะไรตรวจว่า subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* 2 ตัวซ้อนกันไหม เขียนตัวอย่าง
 3. ทำไมห้ามเก็บรหัสผ่านในโค้ด และควรเก็บที่ไหน
-4. `use_textfsm=True` ใน Netmiko ทำอะไร
-5. Netmiko กับ NAPALM ต่างกันอย่างไร
+4. `use_textfsm=True` ใน Netmiko *(ไลบรารี Python สำหรับ SSH เข้าอุปกรณ์เครือข่าย)* ทำอะไร
+5. Netmiko กับ NAPALM *(ไลบรารี Python จัดการอุปกรณ์หลายยี่ห้อด้วยคำสั่งเดียวกัน)* ต่างกันอย่างไร
 6. ขั้นตอนการแก้ config อย่างปลอดภัยด้วย NAPALM
 7. Backup 500 อุปกรณ์ทีละตัวช้ามาก แก้อย่างไร และต้องระวังอะไร
 8. ทำไมต้อง try/except ต่ออุปกรณ์ในงานหลายเครื่อง
-9. Nornir มีประโยชน์อะไรเมื่อเทียบกับเขียน loop เอง
+9. Nornir *(framework Python รัน automation กับอุปกรณ์จำนวนมาก)* มีประโยชน์อะไรเมื่อเทียบกับเขียน loop เอง
 10. ก่อนรันสคริปต์ที่เปลี่ยน config บน production ต้องมีอะไรบ้าง (4 ข้อ)
 
 <details><summary><b>เฉลย</b></summary>
 
-1. แยก library และ version ต่อโปรเจค ไม่ปนกับ Python ของระบบ ติดตั้งซ้ำได้ด้วย requirements.txt
+1. แยก library และ version ต่อโปรเจค ไม่ปนกับ Python *(ภาษาโปรแกรมที่นิยมใช้ทำ network automation)* ของระบบ ติดตั้งซ้ำได้ด้วย requirements.txt
 2. `ipaddress`: `ip_network("10.0.1.0/24").overlaps(ip_network("10.0.0.0/22"))` → True
 3. รั่วผ่าน Git/การแชร์ไฟล์ — ใช้ getpass, environment variable หรือ secret manager
-4. แปลง text output เป็น list of dict ด้วย TextFSM template จาก ntc-templates
-5. Netmiko ส่งคำสั่ง CLI และรับข้อความ; NAPALM ให้ getter ข้อมูลมาตรฐานข้ามยี่ห้อและ config merge/replace/diff/commit/rollback
+4. แปลง text output เป็น list of dict ด้วย TextFSM *(ตัวแปลง output คำสั่งให้เป็นข้อมูลมีโครงสร้าง)* template จาก ntc-templates
+5. Netmiko ส่งคำสั่ง CLI *(การสั่งงานด้วยการพิมพ์คำสั่ง)* และรับข้อความ; NAPALM ให้ getter ข้อมูลมาตรฐานข้ามยี่ห้อและ config merge/replace/diff/commit/rollback
 6. load_merge_candidate (หรือ replace) → compare_config ดู diff → commit_config หรือ discard_config (และ rollback เมื่อจำเป็น)
 7. ทำพร้อมกัน (ThreadPoolExecutor/Nornir/asyncio) — จำกัดจำนวน workers ไม่ให้ AAA/อุปกรณ์รับไม่ไหว
 8. เครื่องที่ล้มเหลวจะไม่ทำให้ทั้งงานหยุด และได้รายงานเครื่องที่ fail

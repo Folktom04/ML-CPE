@@ -2,6 +2,45 @@
 
 > อ่านจบแล้วจะ: แยก IDS กับ IPS · signature-based vs anomaly-based · วางตำแหน่ง sensor (inline/SPAN/TAP) · เขียนและอ่าน Suricata/Snort rule · ใช้ Zeek ทำ network security monitoring · tuning เพื่อลด false positive · รู้ข้อจำกัดเมื่อ traffic เข้ารหัส
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **IDS** | Intrusion Detection System | ระบบตรวจจับการบุกรุก (แจ้งเตือน) |
+| **IPS** | Intrusion Prevention System | ระบบป้องกันการบุกรุก (ตรวจและบล็อก) |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **NDR** | Network Detection and Response | ระบบตรวจจับภัยจาก traffic เครือข่าย |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **DMZ** | Demilitarized Zone | โซนกลางสำหรับ server ที่เปิดให้ภายนอกเข้าถึง |
+| **C2** | Command and Control | เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **TAP** | Test Access Point | อุปกรณ์แยกสัญญาณเพื่อจับ packet โดยไม่รบกวนลิงก์ |
+| **JSON** | JavaScript Object Notation | รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้ |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **Payload** | — | ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header) |
+| **CVE** | Common Vulnerabilities and Exposures | รหัสอ้างอิงช่องโหว่ที่เปิดเผยแล้ว |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **SNI** | Server Name Indication | ชื่อเว็บที่ client บอกตอนเริ่ม TLS |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **EDR** | Endpoint Detection and Response | ระบบตรวจจับภัยบนเครื่องผู้ใช้/server |
+| **SPAN** | Switched Port Analyzer | การ copy traffic ของพอร์ตไปยังพอร์ตที่ต่อเครื่องจับ packet |
+| **SSL** | Secure Sockets Layer | ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว) |
+| **PKI** | Public Key Infrastructure | ระบบออกและจัดการใบรับรองดิจิทัล |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. IDS กับ IPS
@@ -20,12 +59,12 @@
                                [IDS sensor] → alert → SIEM
 ```
 
-> 💡 ปัจจุบัน **IPS ส่วนใหญ่อยู่ใน NGFW** (เปิด IPS profile บน policy) ส่วน IDS/NSM แยก (Suricata, Zeek, NDR) ใช้เพื่อ **มองเห็น** traffic ภายใน (east-west) และเก็บหลักฐาน
+> 💡 ปัจจุบัน **IPS ส่วนใหญ่อยู่ใน NGFW** (เปิด IPS profile บน policy) ส่วน IDS/NSM แยก (Suricata, Zeek, NDR *(Network Detection and Response: ระบบตรวจจับภัยจาก traffic เครือข่าย)*) ใช้เพื่อ **มองเห็น** traffic ภายใน (east-west) และเก็บหลักฐาน
 
 ### Fail-open vs Fail-closed (สำหรับ IPS inline)
 - **Fail-open:** IPS ล่ม → ปล่อย traffic ผ่าน (รักษา availability) — นิยมสำหรับระบบที่ต้องทำงานต่อเนื่อง
 - **Fail-closed:** IPS ล่ม → บล็อกทั้งหมด (รักษา security) — สำหรับ zone ความเสี่ยงสูงมาก
-- ใช้ **bypass switch/NIC** หรือ HA เพื่อลดผลกระทบ
+- ใช้ **bypass switch/NIC** หรือ HA *(High Availability: การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย)* เพื่อลดผลกระทบ
 
 ---
 
@@ -62,9 +101,9 @@
 | **Internet egress** | C2 callback, data exfiltration |
 | **OT/ICS** | โปรโตคอลอุตสาหกรรม (passive เท่านั้น) |
 
-**วิธีรับ traffic สำหรับ IDS**
-- **SPAN/Port mirror** — ง่าย ไม่ต้องซื้อเพิ่ม แต่ switch อาจทิ้ง packet เมื่อโหลดสูง ไม่เห็น frame ที่มี error
-- **Network TAP** — แม่นยำ ได้ทุก packet ไม่กระทบ switch เหมาะกับลิงก์สำคัญ
+**วิธีรับ traffic สำหรับ IDS** *(Intrusion Detection System: ระบบตรวจจับการบุกรุก (แจ้งเตือน))*
+- **SPAN/Port mirror** — ง่าย ไม่ต้องซื้อเพิ่ม แต่ switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* อาจทิ้ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* เมื่อโหลดสูง ไม่เห็น frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ที่มี error
+- **Network TAP** *(Test Access Point: อุปกรณ์แยกสัญญาณเพื่อจับ packet โดยไม่รบกวนลิงก์)* — แม่นยำ ได้ทุก packet ไม่กระทบ switch เหมาะกับลิงก์สำคัญ
 - **Packet broker** — รวม/กรอง/กระจาย traffic จาก TAP หลายจุดไปยังเครื่องมือหลายตัว
 
 ---
@@ -73,7 +112,7 @@
 
 **Suricata** (OISF) และ **Snort** (Cisco) — IDS/IPS open source ที่ใช้มากที่สุด (Snort 3, Suricata รองรับ multi-thread)
 - ชุด rule ฟรี: **Emerging Threats Open (ET Open)**, Snort Community · แบบเสียเงิน: ET Pro, Snort Subscriber (Talos)
-- Suricata ยังสร้าง **log metadata** ได้ (EVE JSON: flow, dns, http, tls, fileinfo) นำเข้า SIEM ได้ง่าย
+- Suricata ยังสร้าง **log metadata** ได้ (EVE JSON *(JavaScript Object Notation: รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้)*: flow, dns, http, tls, fileinfo) นำเข้า SIEM *(Security Information and Event Management: ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)* ได้ง่าย
 
 ### โครงสร้าง Rule
 ```
@@ -126,8 +165,8 @@ jq 'select(.event_type=="alert")' /var/log/suricata/eve.json
 | `files.log` | ไฟล์ที่ถ่ายโอน (hash) |
 | `notice.log` | สิ่งผิดปกติที่ script ตรวจพบ |
 
-**ใช้หา:** C2 beaconing (เชื่อมต่อสม่ำเสมอเป็นระยะ), DNS tunneling, ข้อมูลออกปริมาณมาก, cert แปลก, เครื่องที่คุยกับประเทศ/ASN ผิดปกติ
-แพลตฟอร์มรวม: **Security Onion** (Suricata + Zeek + Elastic + case management), Arkime (full packet capture)
+**ใช้หา:** C2 *(Command and Control: เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ)* beaconing (เชื่อมต่อสม่ำเสมอเป็นระยะ), DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* tunneling, ข้อมูลออกปริมาณมาก, cert แปลก, เครื่องที่คุยกับประเทศ/ASN ผิดปกติ
+แพลตฟอร์มรวม: **Security Onion** (Suricata + Zeek + Elastic + case management), Arkime (full packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* capture)
 
 ---
 
@@ -152,12 +191,12 @@ suppress gen_id 1, sig_id 2010935, track by_src, ip 10.0.99.20     # vulnerabili
 
 ## 7. ข้อจำกัด: Traffic ที่เข้ารหัส
 
-ปัจจุบัน traffic ส่วนใหญ่ (> 90% ของเว็บ) เป็น **TLS** → IDS/IPS **ไม่เห็น payload**
+ปัจจุบัน traffic ส่วนใหญ่ (> 90% ของเว็บ) เป็น **TLS** *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* → IDS/IPS **ไม่เห็น payload** *(ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header))*
 **ทางเลือก**
 - **SSL/TLS inspection** บน NGFW/proxy (ถอดรหัส–ตรวจ–เข้ารหัสใหม่) — มีข้อพิจารณาด้าน privacy/PDPA และ exemption (ISC Level 46)
-- **ตรวจจาก metadata** ที่ยังเห็น: SNI, certificate, **JA3/JA4 fingerprint**, ขนาด/จังหวะของ flow, ปลายทาง (IP/ASN reputation)
-- **DNS monitoring** — ยังเห็นชื่อโดเมน (ถ้าไม่ใช่ DoH)
-- **EDR** บน endpoint — เห็นก่อนเข้ารหัส (Level 51 SI/ISC)
+- **ตรวจจาก metadata** ที่ยังเห็น: SNI *(Server Name Indication: ชื่อเว็บที่ client บอกตอนเริ่ม TLS)*, certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)*, **JA3/JA4 fingerprint**, ขนาด/จังหวะของ flow, ปลายทาง (IP/ASN reputation)
+- **DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* monitoring** — ยังเห็นชื่อโดเมน (ถ้าไม่ใช่ DoH)
+- **EDR** *(Endpoint Detection and Response: ระบบตรวจจับภัยบนเครื่องผู้ใช้/server)* บน endpoint — เห็นก่อนเข้ารหัส (Level 51 SI/ISC)
 - **NDR** (Darktrace, ExtraHop, Vectra, Corelight) — ใช้ behavior/ML กับ metadata
 
 ---
@@ -205,16 +244,16 @@ Encrypted: SSL inspection · JA3/JA4 · SNI · DNS · EDR · NDR
 
 ## 11. แบบทดสอบ 10 ข้อ
 
-1. IDS กับ IPS ต่างกันอย่างไร (ตำแหน่งและหน้าที่)
+1. IDS *(ระบบตรวจจับการบุกรุก (แจ้งเตือน))* กับ IPS *(Intrusion Prevention System: ระบบป้องกันการบุกรุก (ตรวจและบล็อก))* ต่างกันอย่างไร (ตำแหน่งและหน้าที่)
 2. Fail-open กับ fail-closed คืออะไร
 3. Signature-based กับ anomaly-based ต่างกันอย่างไร
 4. False positive และ false negative คืออะไร อย่างไหนอันตรายกว่า
-5. ทำไม SPAN อาจไม่เหมาะกับลิงก์สำคัญ และทางเลือกคืออะไร
+5. ทำไม SPAN *(Switched Port Analyzer: การ copy traffic ของพอร์ตไปยังพอร์ตที่ต่อเครื่องจับ packet)* อาจไม่เหมาะกับลิงก์สำคัญ และทางเลือกคืออะไร
 6. ในตัวอย่าง rule ส่วน `content`, `flow`, `threshold`, `sid` ทำหน้าที่อะไร
 7. Zeek ต่างจาก Suricata อย่างไร
 8. ขั้นตอน tuning IDS/IPS ใหม่
 9. IDS มีข้อจำกัดอย่างไรกับ traffic ที่เข้ารหัส และมีทางเลือกอะไรบ้าง
-10. ได้รับ alert ว่าเครื่องติดต่อโดเมน C2 ควรทำอะไรต่อ
+10. ได้รับ alert ว่าเครื่องติดต่อโดเมน C2 *(เครื่องสั่งการของผู้โจมตีที่มัลแวร์ติดต่อกลับ)* ควรทำอะไรต่อ
 
 <details><summary><b>เฉลย</b></summary>
 
@@ -222,11 +261,11 @@ Encrypted: SSL inspection · JA3/JA4 · SNI · DNS · EDR · NDR
 2. Fail-open: เมื่อ IPS ล่มปล่อย traffic ผ่าน (รักษา availability); fail-closed: บล็อกทั้งหมด (รักษา security)
 3. Signature เทียบกับลายเซ็นการโจมตีที่รู้จัก (แม่นแต่จับ zero-day ไม่ได้); anomaly เรียนรู้ค่าปกติแล้วแจ้งสิ่งผิดปกติ (จับสิ่งใหม่ได้แต่ FP สูง)
 4. FP = แจ้งเตือนแต่ไม่ใช่การโจมตี; FN = มีการโจมตีแต่ไม่แจ้ง — FN อันตรายกว่า
-5. Switch อาจทิ้งสำเนาเมื่อโหลดสูงและไม่ส่ง frame ที่มี error — ใช้ network TAP (+ packet broker)
-6. content = pattern ใน payload; flow = ทิศทาง/สถานะ session; threshold = จำกัด/กำหนดความถี่ของ alert; sid = หมายเลขประจำ rule
+5. Switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* อาจทิ้งสำเนาเมื่อโหลดสูงและไม่ส่ง frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* ที่มี error — ใช้ network TAP (+ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* broker)
+6. content = pattern ใน payload *(ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header))*; flow = ทิศทาง/สถานะ session; threshold = จำกัด/กำหนดความถี่ของ alert; sid = หมายเลขประจำ rule
 7. Zeek สร้าง log metadata ของทุกการเชื่อมต่อสำหรับสืบสวน/hunting; Suricata เน้นตรวจจับด้วย signature (แต่สร้าง log ได้เช่นกัน)
 8. เริ่ม detect mode → ตั้ง HOME_NET/ตัวแปร → ปิด rule ที่ไม่เกี่ยวข้อง → วิเคราะห์และ suppress FP เฉพาะจุด → ค่อยเปลี่ยน rule ที่มั่นใจเป็น block → อัปเดตและทบทวนสม่ำเสมอ
-9. ไม่เห็น payload — ใช้ SSL inspection, metadata (SNI, cert, JA3/JA4, flow), DNS monitoring, EDR, NDR
+9. ไม่เห็น payload — ใช้ SSL *(Secure Sockets Layer: ชื่อเดิมของ TLS (รุ่นเก่า เลิกใช้แล้ว))* inspection, metadata (SNI *(ชื่อเว็บที่ client บอกตอนเริ่ม TLS)*, cert, JA3/JA4, flow), DNS *(ระบบแปลงชื่อโดเมนเป็น IP)* monitoring, EDR *(ระบบตรวจจับภัยบนเครื่องผู้ใช้/server)*, NDR *(ระบบตรวจจับภัยจาก traffic เครือข่าย)*
 10. ตรวจความน่าเชื่อถือของ alert → ระบุเครื่อง/ผู้ใช้ → หาขอบเขต (เครื่องอื่นติดต่อด้วยไหม) → แยกเครื่องและบล็อกโดเมน/IP → ส่งต่อ incident response และบันทึก
 </details>
 

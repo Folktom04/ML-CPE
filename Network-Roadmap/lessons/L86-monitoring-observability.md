@@ -2,6 +2,71 @@
 
 > อ่านจบแล้วจะ: แยก monitoring กับ observability · 3 สัญญาณ (metrics, logs, traces) · รู้ว่าต้อง monitor อะไรในเครือข่าย · SNMP polling และการคำนวณ bandwidth/95th percentile · NMS ยอดนิยม (Zabbix, LibreNMS, PRTG) · stack Prometheus + Grafana · synthetic monitoring · ออกแบบ alert ที่ดี ลด alert fatigue · SLI/SLO/error budget · MTTD/MTTR
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **NMS** | Network Management System | ระบบ monitor และจัดการเครือข่าย |
+| **Zabbix** | — | ระบบ monitoring แบบ open source |
+| **Prometheus** | — | ระบบเก็บและแจ้งเตือนจากข้อมูล metric |
+| **Grafana** | — | เครื่องมือทำ dashboard กราฟ |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **PSU** | Power Supply Unit | ชุดจ่ายไฟของอุปกรณ์ |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **RADIUS** | — | protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN) |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **Throughput** | — | ปริมาณข้อมูลที่ส่งได้จริงต่อวินาที |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **SNMPv3** | — | SNMP รุ่นที่มีการยืนยันตัวตนและเข้ารหัส |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Microburst** | — | traffic พุ่งสั้น ๆ ระดับมิลลิวินาทีจน buffer ล้น |
+| **GUI** | Graphical User Interface | หน้าจอแบบกราฟิกให้คลิกใช้งาน |
+| **SMB** | Server Message Block | protocol แชร์ไฟล์/เครื่องพิมพ์ของ Windows |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **VoIP** | Voice over IP | โทรศัพท์ผ่านเครือข่าย IP |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Runbook** | — | คู่มือขั้นตอนปฏิบัติสำหรับงาน/เหตุการณ์เฉพาะ |
+| **SLO** | Service Level Objective | เป้าหมายระดับบริการภายในองค์กร |
+| **SLA** | Service Level Agreement | ข้อตกลงระดับบริการ เช่น uptime ที่รับประกัน |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **MTTD** | Mean Time To Detect | เวลาเฉลี่ยกว่าจะตรวจพบปัญหา |
+| **MTTR** | Mean Time To Repair/Recover | เวลาเฉลี่ยในการกู้ระบบ |
+| **OOB** | Out-of-Band | เครือข่ายจัดการแยกต่างหาก ใช้ได้แม้เครือข่ายหลักล่ม |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **MTBF** | Mean Time Between Failures | เวลาเฉลี่ยระหว่างการเสียแต่ละครั้ง |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+| **NetFlow** | — | ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร) |
+| **sFlow** | — | การสุ่มเก็บตัวอย่าง packet จาก switch เพื่อวิเคราะห์ traffic |
+| **IPFIX** | — | มาตรฐานส่งข้อมูล flow (รุ่นมาตรฐานของ NetFlow) |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Monitoring vs Observability
@@ -50,7 +115,7 @@
  utilization = 60 / ifHighSpeed(1000 Mbps) = 6%
 ```
 - ใช้ **counter 64-bit (ifHC*)** สำหรับลิงก์ ≥1G — counter 32-bit วนกลับเร็ว (1G วนทุก ~34 วินาที) ทำให้กราฟเพี้ยน
-- **SNMPv3 authPriv** (Level 55) · จำกัด ACL ให้เฉพาะ NMS
+- **SNMPv3 *(SNMP รุ่นที่มีการยืนยันตัวตนและเข้ารหัส)* authPriv** (Level 55) · จำกัด ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* ให้เฉพาะ NMS *(Network Management System: ระบบ monitor และจัดการเครือข่าย)*
 - Polling interval 1–5 นาที → **ค่าเฉลี่ยกลบ microburst** (ระดับ ms) — ต้องใช้ telemetry/ตรวจ output discards (Level 90)
 
 ### 95th Percentile
@@ -109,9 +174,9 @@ increase(ifInErrors[15m]) > 0
 
 ## 5. Synthetic Monitoring
 
-**จำลองการใช้งานจริงเป็นระยะ** จากหลายจุด (สาขา, DC, cloud, internet)
-- ICMP (latency/loss), **DNS resolve**, **HTTP(S) ไปแอปสำคัญ** (เช่น ERP login page), TCP connect, VoIP MOS
-- เครื่องมือ: blackbox_exporter, Zabbix web scenario, Cisco IP SLA/ThousandEyes, Smokeping (เห็น jitter/loss เป็นภาพ)
+**จำลองการใช้งานจริงเป็นระยะ** จากหลายจุด (สาขา, DC, cloud *(บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้)*, internet)
+- ICMP (latency/loss), **DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* resolve**, **HTTP(S) ไปแอปสำคัญ** (เช่น ERP login page), TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* connect, VoIP *(Voice over IP: โทรศัพท์ผ่านเครือข่าย IP)* MOS
+- เครื่องมือ: blackbox_exporter, Zabbix *(ระบบ monitoring แบบ open source)* web scenario, Cisco IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* SLA/ThousandEyes, Smokeping (เห็น jitter/loss เป็นภาพ)
 - ✅ รู้ปัญหา **ก่อนผู้ใช้แจ้ง** และวัด "ประสบการณ์" ไม่ใช่แค่ "อุปกรณ์ up"
 ```
  อุปกรณ์ทุกตัวเขียว แต่ synthetic HTTP ไป ERP จากสาขา 10 แห่งช้า 8 วินาที → ปัญหาที่ DNS/proxy/แอป/path
@@ -191,11 +256,11 @@ groups:
 
 ## 9. Dashboard ที่ดี
 
-- **ระดับผู้บริหาร/NOC:** แผนที่สาขา (สีเขียว/แดง), SLO, incident ที่เปิดอยู่
-- **ระดับบริการ:** Internet/WAN ของแต่ละสาขา (utilization, latency, loss), DNS/DHCP
+- **ระดับผู้บริหาร/NOC:** แผนที่สาขา (สีเขียว/แดง), SLO *(Service Level Objective: เป้าหมายระดับบริการภายในองค์กร)*, incident ที่เปิดอยู่
+- **ระดับบริการ:** Internet/WAN ของแต่ละสาขา (utilization, latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)*, loss), DNS/DHCP
 - **ระดับอุปกรณ์:** interface, errors, CPU/mem, neighbors
 - หลักการ: **ไม่ยัดทุกอย่างในหน้าเดียว**, ตอบคำถามเฉพาะ, ใช้ห่วงเวลาเปรียบเทียบ (สัปดาห์ก่อน), drill-down ได้, ใส่ annotation เวลามี change
-- ใช้ข้อมูลจาก NetBox (Level 89) เป็น label (site, role) เพื่อกรอง/จัดกลุ่มใน Grafana
+- ใช้ข้อมูลจาก NetBox (Level 89) เป็น label (site, role) เพื่อกรอง/จัดกลุ่มใน Grafana *(เครื่องมือทำ dashboard กราฟ)*
 
 ---
 
@@ -235,22 +300,22 @@ SLI/SLO/SLA · error budget (99.9% ≈ 43 นาที/เดือน) · MTTD/
 5. 95th percentile คำนวณอย่างไร และใช้ทำอะไร
 6. Synthetic monitoring มีประโยชน์อย่างไร
 7. ยกหลักการลด alert fatigue 4 ข้อ
-8. SLO 99.9% ต่อเดือน มี error budget กี่นาที
-9. MTTD กับ MTTR ต่างกันอย่างไร ลดได้อย่างไร
-10. ทำไม certificate expiry ควรอยู่ใน monitoring
+8. SLO *(เป้าหมายระดับบริการภายในองค์กร)* 99.9% ต่อเดือน มี error budget กี่นาที
+9. MTTD *(Mean Time To Detect: เวลาเฉลี่ยกว่าจะตรวจพบปัญหา)* กับ MTTR *(Mean Time To Repair/Recover: เวลาเฉลี่ยในการกู้ระบบ)* ต่างกันอย่างไร ลดได้อย่างไร
+10. ทำไม certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)* expiry ควรอยู่ใน monitoring
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Monitoring ตรวจสิ่งที่รู้ล่วงหน้าว่าปกติไหม; observability ช่วยหาว่า "ทำไม" ผิดปกติจากข้อมูลที่ละเอียดและสัมพันธ์กัน (metrics/logs/traces/flows)
-2. Errors = frame เสีย (ปัญหา L1/L2 เช่น สาย/SFP/duplex); discards = ทิ้งเพราะ buffer เต็ม/policy (congestion)
+2. Errors = frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))* เสีย (ปัญหา L1/L2 เช่น สาย/SFP/duplex); discards = ทิ้งเพราะ buffer เต็ม/policy (congestion)
 3. 750,000,000 × 8 / 60 = 100 Mbps
 4. Counter 32-bit วนกลับเร็วมาก (ภายในไม่กี่วินาทีที่ 10G) ทำให้คำนวณผิด
-5. เรียงค่าตัวอย่างทั้งเดือน ตัด 5% สูงสุดออก ค่าสูงสุดที่เหลือคือ 95th percentile — ใช้คิดเงิน bandwidth และวางแผน capacity โดยไม่ถูก spike หลอก
+5. เรียงค่าตัวอย่างทั้งเดือน ตัด 5% สูงสุดออก ค่าสูงสุดที่เหลือคือ 95th percentile — ใช้คิดเงิน bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* และวางแผน capacity โดยไม่ถูก spike หลอก
 6. วัดประสบการณ์จริงของผู้ใช้จากหลายจุด รู้ปัญหาก่อนผู้ใช้แจ้ง แม้อุปกรณ์ทุกตัวยัง up
-7. Alert เฉพาะสิ่งที่ต้อง action, ระดับ severity, ระยะเวลาต่อเนื่อง/hysteresis, dependency/dedup, runbook, maintenance window, ทบทวนเป็นประจำ
+7. Alert เฉพาะสิ่งที่ต้อง action, ระดับ severity, ระยะเวลาต่อเนื่อง/hysteresis, dependency/dedup, runbook *(คู่มือขั้นตอนปฏิบัติสำหรับงาน/เหตุการณ์เฉพาะ)*, maintenance window, ทบทวนเป็นประจำ
 8. ≈ 43.2 นาที
-9. MTTD = เวลาจนตรวจพบ (ลดด้วย synthetic/alert ที่ดี); MTTR = เวลาจนกลับมาใช้ได้ (ลดด้วย runbook, automation, redundancy, OOB)
-10. Certificate หมดอายุทำให้บริการล่มทันที (HTTPS, VPN, RADIUS/EAP) และป้องกันได้ 100% ด้วยการแจ้งเตือนล่วงหน้า
+9. MTTD = เวลาจนตรวจพบ (ลดด้วย synthetic/alert ที่ดี); MTTR = เวลาจนกลับมาใช้ได้ (ลดด้วย runbook, automation, redundancy *(การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย)*, OOB *(Out-of-Band: เครือข่ายจัดการแยกต่างหาก ใช้ได้แม้เครือข่ายหลักล่ม)*)
+10. Certificate หมดอายุทำให้บริการล่มทันที (HTTPS *(HTTP ที่เข้ารหัสด้วย TLS)*, VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)*, RADIUS/EAP) และป้องกันได้ 100% ด้วยการแจ้งเตือนล่วงหน้า
 </details>
 
 ---

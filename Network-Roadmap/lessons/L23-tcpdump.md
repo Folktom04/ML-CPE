@@ -2,13 +2,48 @@
 
 > อ่านจบแล้วจะ: จับ packet บน server ที่ไม่มี GUI ได้ · เขียน BPF filter · เก็บเป็นไฟล์/ring buffer แล้วนำไปเปิดใน Wireshark · ใช้ tshark ดึงข้อมูลเป็นตาราง · จับ packet บน firewall/router
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **tcpdump** | — | โปรแกรมจับ packet แบบ command line |
+| **CLI** | Command Line Interface | การสั่งงานด้วยการพิมพ์คำสั่ง |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **GUI** | Graphical User Interface | หน้าจอแบบกราฟิกให้คลิกใช้งาน |
+| **Wireshark** | — | โปรแกรมจับและวิเคราะห์ packet |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **SYN** | — | แฟล็ก TCP ขอเปิดการเชื่อมต่อ |
+| **ACK** | — | แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว |
+| **FIN** | — | แฟล็ก TCP ปิดการเชื่อมต่อแบบปกติ |
+| **RST** | — | แฟล็ก TCP ตัดการเชื่อมต่อทันที |
+| **Payload** | — | ตัวข้อมูลจริงที่ถูกขนส่ง (ไม่รวม header) |
+| **RTT** | Round-Trip Time | เวลาไป-กลับของข้อมูลระหว่างสองจุด |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **Container** | — | การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม) |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Nmap** | — | โปรแกรมสแกนหาเครื่องและ port ที่เปิด |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. tcpdump คืออะไร ใช้เมื่อไร
 
-**tcpdump** คือเครื่องมือจับ packet แบบ command line มีใน Linux/macOS เกือบทุกเครื่อง (และบนอุปกรณ์หลายยี่ห้อที่ใช้ Linux อยู่ข้างใน)
+**tcpdump** คือเครื่องมือจับ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* แบบ command line มีใน Linux/macOS เกือบทุกเครื่อง (และบนอุปกรณ์หลายยี่ห้อที่ใช้ Linux อยู่ข้างใน)
 
-**ใช้เมื่อ:** server/VM/container ไม่มีหน้าจอ, ต้องจับระยะยาว, ต้องการเบาและเร็ว แล้วค่อย **ส่งไฟล์ .pcap กลับมาเปิดใน Wireshark** บนเครื่องเรา
+**ใช้เมื่อ:** server/VM/container ไม่มีหน้าจอ, ต้องจับระยะยาว, ต้องการเบาและเร็ว แล้วค่อย **ส่งไฟล์ .pcap กลับมาเปิดใน Wireshark** *(โปรแกรมจับและวิเคราะห์ packet)* บนเครื่องเรา
 
 > ต้องใช้สิทธิ์ root (`sudo`) เพราะเข้าถึง interface โดยตรง
 
@@ -69,7 +104,7 @@ sudo tcpdump -i eth0 -nn 'tcp[tcpflags] & (tcp-syn|tcp-rst) != 0'   # เฉพ�
 sudo tcpdump -i eth0 -nn 'host 10.0.0.5 and (port 80 or port 443)'
 ```
 
-> ⚠️ ถ้า SSH เข้า server แล้วจับโดยไม่ตัด port 22 จะเห็น packet ของ SSH ตัวเองท่วมจอ (และยิ่งแสดงยิ่งเกิด packet เพิ่ม)
+> ⚠️ ถ้า SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* เข้า server แล้วจับโดยไม่ตัด port 22 จะเห็น packet ของ SSH ตัวเองท่วมจอ (และยิ่งแสดงยิ่งเกิด packet เพิ่ม)
 
 ---
 
@@ -88,7 +123,7 @@ sudo tcpdump -i eth0 -nn 'host 10.0.0.5 and (port 80 or port 443)'
 | **Flags** | `[S]` SYN · `[S.]` SYN-ACK · `[.]` ACK · `[P.]` PUSH+ACK (มีข้อมูล) · `[F.]` FIN · `[R]` RST |
 | `length` | ขนาดข้อมูล (payload) |
 
-จากตัวอย่าง: เวลาระหว่าง SYN กับ SYN-ACK ≈ 17 ms = RTT ไปยัง server
+จากตัวอย่าง: เวลาระหว่าง SYN กับ SYN-ACK ≈ 17 ms = RTT *(Round-Trip Time: เวลาไป-กลับของข้อมูลระหว่างสองจุด)* ไปยัง server
 
 ---
 
@@ -108,7 +143,7 @@ sudo nohup tcpdump -i eth0 -nn -C 100 -W 10 -w /var/tmp/cap.pcap 'port 5060' >/d
 ```
 เมื่อปัญหาเกิด จดเวลาไว้ แล้วหยิบไฟล์ช่วงนั้นมาวิเคราะห์
 
-**ส่งไฟล์กลับมาเปิด:** `scp user@server:/var/tmp/cap.pcap .` แล้วเปิดด้วย Wireshark
+**ส่งไฟล์กลับมาเปิด:** `scp user@server:/var/tmp/cap.pcap .` แล้วเปิดด้วย Wireshark *(โปรแกรมจับและวิเคราะห์ packet)*
 
 ---
 
@@ -184,25 +219,25 @@ FortiGate: diagnose sniffer packet · ASA: capture · IOS-XE: monitor capture
 ## 11. แบบทดสอบ 10 ข้อ
 
 1. option `-nn` ทำอะไร และทำไมควรใช้
-2. คำสั่งจับ DNS บน eth0 แล้วบันทึกเป็น dns.pcap
-3. ทำไมต้องใส่ `not port 22` เมื่อจับบน server ผ่าน SSH
+2. คำสั่งจับ DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* บน eth0 แล้วบันทึกเป็น dns.pcap
+3. ทำไมต้องใส่ `not port 22` เมื่อจับบน server ผ่าน SSH *(การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*
 4. Flags `[S.]` และ `[R]` หมายถึงอะไร
 5. ต้องการจับต่อเนื่องหลายวันโดยไม่ให้ดิสก์เต็ม ใช้ option อะไร
 6. คำสั่งจับเฉพาะ traffic ระหว่างเครื่องเรากับ 10.0.0.5 ที่ port 80 หรือ 443
-7. tshark ต่างจาก tcpdump อย่างไร
-8. คำสั่ง FortiGate สำหรับจับ packet
+7. tshark ต่างจาก tcpdump *(โปรแกรมจับ packet แบบ command line)* อย่างไร
+8. คำสั่ง FortiGate สำหรับจับ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))*
 9. หลังจับบน server เสร็จ จะนำไฟล์มาวิเคราะห์บนเครื่องตัวเองอย่างไร
-10. ข้อควรระวังเมื่อจับ packet บน firewall ที่ใช้งานจริง
+10. ข้อควรระวังเมื่อจับ packet บน firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* ที่ใช้งานจริง
 
 <details><summary><b>เฉลย</b></summary>
 
-1. ไม่แปลง IP และ port เป็นชื่อ — เร็วขึ้นและไม่สร้าง DNS query เพิ่ม
+1. ไม่แปลง IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* และ port เป็นชื่อ — เร็วขึ้นและไม่สร้าง DNS query เพิ่ม
 2. `sudo tcpdump -i eth0 -nn -w dns.pcap 'port 53'`
 3. ไม่ให้ packet ของ SSH session ตัวเองท่วมผลลัพธ์
-4. `[S.]` = SYN-ACK, `[R]` = RST
+4. `[S.]` = SYN-ACK, `[R]` = RST *(แฟล็ก TCP ตัดการเชื่อมต่อทันที)*
 5. `-C <MB> -W <จำนวนไฟล์>` (ring buffer) หรือ `-G` + จำนวนไฟล์จำกัด
 6. `sudo tcpdump -i eth0 -nn 'host 10.0.0.5 and (port 80 or port 443)'`
-7. tshark เป็น Wireshark แบบ CLI ใช้ display filter ได้และถอด field/สถิติได้ละเอียดกว่า
+7. tshark เป็น Wireshark *(โปรแกรมจับและวิเคราะห์ packet)* แบบ CLI *(Command Line Interface: การสั่งงานด้วยการพิมพ์คำสั่ง)* ใช้ display filter ได้และถอด field/สถิติได้ละเอียดกว่า
 8. `diagnose sniffer packet <interface> '<filter>' <verbose> <count> <timestamp>`
 9. ใช้ scp/sftp คัดลอกไฟล์ .pcap แล้วเปิดใน Wireshark
 10. ใช้ CPU ได้มาก — ตั้ง filter แคบที่สุด จำกัดจำนวน packet และระวังข้อมูลอ่อนไหว

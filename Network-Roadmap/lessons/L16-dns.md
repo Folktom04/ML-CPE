@@ -2,15 +2,52 @@
 
 > อ่านจบแล้วจะ: เข้าใจลำดับการแปลงชื่อโดเมนเป็น IP ทุกขั้น · รู้จัก record ทุกชนิดที่ใช้ในงาน · TTL และ cache · Split-horizon DNS · ใช้ dig/nslookup แก้ปัญหาได้ · รู้จัก DoH/DoT/DNSSEC
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **FQDN** | Fully Qualified Domain Name | ชื่อเต็มของเครื่อง เช่น www.example.com |
+| **Resolver** | — | DNS server ที่ไล่ถามแทนเครื่องผู้ใช้ |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Anycast** | — | IP เดียวกันอยู่หลายที่ ผู้ใช้ไปถึงจุดที่ใกล้ที่สุด |
+| **Authoritative** | — | DNS server ที่เป็นเจ้าของข้อมูลของโดเมนนั้น |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **CNAME** | — | DNS record ที่ชี้ชื่อหนึ่งไปอีกชื่อ |
+| **SPF** | Shortest Path First | อัลกอริทึมคำนวณเส้นทางสั้นสุดของ OSPF |
+| **PTR** | — | DNS record แปลง IP กลับเป็นชื่อ (reverse) |
+| **CA** | Certificate Authority | หน่วยงานออกใบรับรอง (certificate) |
+| **NXDOMAIN** | — | คำตอบ DNS ว่าไม่มีชื่อนี้ |
+| **PowerShell** | — | shell/ภาษา script ของ Windows |
+| **DNSSEC** | — | การลงลายเซ็นข้อมูล DNS ป้องกันการปลอม |
+| **Redundancy** | — | การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **PAT** | Port Address Translation | NAT แบบหลายเครื่องใช้ IP สาธารณะเดียวโดยแยกด้วย port |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. DNS คืออะไร
 
-**DNS (Domain Name System)** คือ **ระบบแปลงชื่อที่คนจำได้ (www.example.com) เป็น IP ที่คอมพิวเตอร์ใช้ (93.184.216.34)** และในทางกลับกัน
+**DNS (Domain Name System)** คือ **ระบบแปลงชื่อที่คนจำได้ (www.example.com) เป็น IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ที่คอมพิวเตอร์ใช้ (93.184.216.34)** และในทางกลับกัน
 
 > 💡 **เปรียบเทียบ:** DNS คือ **สมุดโทรศัพท์ของอินเทอร์เน็ต** — เรารู้ชื่อร้าน แต่โทรได้ต้องรู้เบอร์
 
-- ใช้ **UDP 53** เป็นหลัก และ **TCP 53** เมื่อคำตอบใหญ่หรือทำ zone transfer
+- ใช้ **UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 53** เป็นหลัก และ **TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* 53** เมื่อคำตอบใหญ่หรือทำ zone transfer
 - เป็นระบบ **กระจายศูนย์และเป็นลำดับชั้น** ไม่มี server ตัวเดียวที่รู้ทุกชื่อ
 
 > ⚠️ **"It's always DNS"** — คำพูดติดตลกในวงการ เพราะปัญหาระบบล่มจำนวนมากมีต้นเหตุจาก DNS
@@ -61,7 +98,7 @@
 
  [Browser] ⑦ เชื่อมต่อ 93.184.216.34:443
 ```
-- **Recursive query:** client ขอคำตอบสุดท้ายจาก resolver
+- **Recursive query:** client ขอคำตอบสุดท้ายจาก resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)*
 - **Iterative query:** resolver ถามทีละชั้น แต่ละชั้นตอบว่า "ไปถามที่นั่นต่อ" (referral)
 - ครั้งต่อไปที่มีคนถามชื่อเดิม resolver ตอบจาก cache ได้ทันที
 
@@ -92,7 +129,7 @@
 ## 6. TTL และ Cache
 
 - **TTL (Time To Live)** = วินาทีที่ resolver/เครื่องเก็บคำตอบไว้ใน cache
-- TTL ยาว (เช่น 86400 = 1 วัน): ลดโหลด ตอบเร็ว แต่ **เปลี่ยน IP แล้วกระจายช้า**
+- TTL ยาว (เช่น 86400 = 1 วัน): ลดโหลด ตอบเร็ว แต่ **เปลี่ยน IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* แล้วกระจายช้า**
 - TTL สั้น (เช่น 300 = 5 นาที): เปลี่ยนได้เร็ว แต่ query มากขึ้น
 - **Negative caching:** คำตอบว่า "ไม่มีชื่อนี้" (NXDOMAIN) ก็ถูก cache ด้วย
 
@@ -124,7 +161,7 @@ dig +trace www.example.com               # ไล่ตั้งแต่ root �
 dig example.com NS / SOA / TXT
 ```
 
-**PowerShell:** `Resolve-DnsName www.example.com -Type A -Server 1.1.1.1`
+**PowerShell *(shell/ภาษา script ของ Windows)*:** `Resolve-DnsName www.example.com -Type A -Server 1.1.1.1`
 
 ### อ่านผล dig
 ```
@@ -147,10 +184,10 @@ www.example.com.   3600  IN  A  93.184.216.34        ← ชื่อ  TTL(ว�
 ## 8. DNS ในองค์กร
 
 - **Active Directory พึ่ง DNS ทั้งหมด** — เครื่องหา domain controller ผ่าน SRV record ถ้าเครื่อง client ตั้ง DNS เป็น 8.8.8.8 แทน DNS ของ AD จะ join domain/login ไม่ได้
-- **Forwarder / Conditional forwarder:** DNS ภายในส่งต่อชื่อภายนอกไป resolver อื่น หรือส่งต่อเฉพาะบาง zone (เช่น zone ของบริษัทคู่ค้า/cloud)
-- **Split-horizon (split-brain) DNS:** ตอบคำตอบต่างกันตามผู้ถาม เช่น `mail.company.com` ผู้ใช้ภายในได้ IP ภายใน 10.x ผู้ใช้ภายนอกได้ public IP
-- **Primary/Secondary:** zone ต้นฉบับอยู่ที่ primary แล้ว **zone transfer (AXFR/IXFR, TCP 53)** ไปยัง secondary — ต้องจำกัดให้ transfer ได้เฉพาะ secondary ที่อนุญาต
-- **Redundancy:** ทุกเครื่องควรมี DNS อย่างน้อย 2 ตัว
+- **Forwarder / Conditional forwarder:** DNS ภายในส่งต่อชื่อภายนอกไป resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)* อื่น หรือส่งต่อเฉพาะบาง zone (เช่น zone ของบริษัทคู่ค้า/cloud)
+- **Split-horizon (split-brain) DNS:** ตอบคำตอบต่างกันตามผู้ถาม เช่น `mail.company.com` ผู้ใช้ภายในได้ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ภายใน 10.x ผู้ใช้ภายนอกได้ public IP
+- **Primary/Secondary:** zone ต้นฉบับอยู่ที่ primary แล้ว **zone transfer (AXFR/IXFR, TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* 53)** ไปยัง secondary — ต้องจำกัดให้ transfer ได้เฉพาะ secondary ที่อนุญาต
+- **Redundancy *(การมีอุปกรณ์/เส้นทางสำรองเผื่อตัวหลักเสีย)*:** ทุกเครื่องควรมี DNS อย่างน้อย 2 ตัว
 
 ---
 
@@ -210,20 +247,20 @@ DoT 853 · DoH 443 · DNSSEC = ลายเซ็น ไม่ใช่การ
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. เรียงลำดับ server ที่ resolver ไล่ถามเมื่อไม่มี cache
+1. เรียงลำดับ server ที่ resolver *(DNS server ที่ไล่ถามแทนเครื่องผู้ใช้)* ไล่ถามเมื่อไม่มี cache
 2. Recursive query ต่างจาก Iterative query อย่างไร
 3. Record ใดใช้ระบุ mail server ของโดเมน
-4. PTR record ใช้ทำอะไร สำคัญกับระบบใด
-5. ทำไม CNAME ใส่ที่ zone apex ไม่ได้
-6. จะย้ายเว็บไป IP ใหม่ TTL เดิม 86400 ควรทำอะไรล่วงหน้า
-7. dig ได้ status NXDOMAIN หมายความว่าอะไร
+4. PTR *(DNS record แปลง IP กลับเป็นชื่อ (reverse))* record ใช้ทำอะไร สำคัญกับระบบใด
+5. ทำไม CNAME *(DNS record ที่ชี้ชื่อหนึ่งไปอีกชื่อ)* ใส่ที่ zone apex ไม่ได้
+6. จะย้ายเว็บไป IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ใหม่ TTL *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* เดิม 86400 ควรทำอะไรล่วงหน้า
+7. dig ได้ status NXDOMAIN *(คำตอบ DNS ว่าไม่มีชื่อนี้)* หมายความว่าอะไร
 8. คำสั่ง dig ดู MX ของ gmail.com แบบสั้น
-9. Split-horizon DNS คืออะไร ยกตัวอย่าง
+9. Split-horizon DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* คืออะไร ยกตัวอย่าง
 10. เครื่องในโดเมน AD ตั้ง DNS เป็น 8.8.8.8 จะเกิดปัญหาอะไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. Root → TLD → Authoritative
+1. Root → TLD → Authoritative *(DNS server ที่เป็นเจ้าของข้อมูลของโดเมนนั้น)*
 2. Recursive = client ขอคำตอบสุดท้ายจาก resolver; Iterative = resolver ถามทีละชั้นและได้ referral ไปชั้นถัดไป
 3. MX
 4. Reverse lookup (IP → ชื่อ) — สำคัญกับ mail server (ใช้ตรวจสแปม) และ log

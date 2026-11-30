@@ -2,6 +2,83 @@
 
 > อ่านจบแล้วจะ: จัดการปัญหาที่ยาก (intermittent, ข้ามหลายทีม) อย่างเป็นระบบ · เก็บหลักฐานต่อเนื่อง · วินิจฉัย asymmetric routing, MTU black hole, ECMP polarization, control-plane overload/CoPP, TCAM exhaustion · ทำ packet walk ใน firewall (ASA/FortiGate/Palo Alto) · capture หลายจุดและ align เวลา · ทำงานกับ TAC · เขียน post-mortem
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **MTU** | Maximum Transmission Unit | ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์ |
+| **ECMP** | Equal-Cost Multi-Path | ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน |
+| **Control plane** | — | ส่วนที่คิดและตัดสินใจ (routing protocol) |
+| **TCAM** | Ternary Content-Addressable Memory | หน่วยความจำ hardware สำหรับค้นหา route/ACL เร็วมาก |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **Post-mortem** | — | การทบทวนเหตุการณ์หลังแก้ไขเพื่อป้องกันเกิดซ้ำ |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **AP** | Access Point | อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **Stateful** | — | firewall ที่จำสถานะการเชื่อมต่อ ขากลับผ่านอัตโนมัติ |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **HA** | High Availability | การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย |
+| **SNAT** | Source NAT | แปลง IP ต้นทาง |
+| **HSRP** | Hot Standby Router Protocol | gateway สำรองแบบ active/standby ของ Cisco |
+| **SD-WAN** | Software-Defined WAN | การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง |
+| **TGW** | Transit Gateway | router กลางเชื่อมหลาย VPC และ on-premises บน AWS |
+| **VPC** | Virtual Private Cloud | เครือข่ายส่วนตัวเสมือนบน cloud |
+| **PMTUD** | Path MTU Discovery | กลไกหา MTU ที่ใช้ได้ตลอดเส้นทาง |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **Certificate** | — | ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **MSS** | Maximum Segment Size | ขนาดข้อมูลสูงสุดใน TCP segment หนึ่ง |
+| **IPsec** | — | ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN |
+| **ICMPv6** | — | ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด) |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Underlay** | — | เครือข่ายจริงที่รองรับ overlay |
+| **LAG** | Link Aggregation Group | กลุ่มลิงก์ที่รวมเป็นลิงก์เดียว |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **L4** | Layer 4 (Transport) | ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Policing** | — | การจำกัดความเร็วโดยทิ้งส่วนที่เกิน |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **Default route** | — | เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า |
+| **Summarization** | — | การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว |
+| **NAT** | Network Address Translation | แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน) |
+| **TAP** | Test Access Point | อุปกรณ์แยกสัญญาณเพื่อจับ packet โดยไม่รบกวนลิงก์ |
+| **DSCP** | Differentiated Services Code Point | ค่าใน IP header บอกระดับความสำคัญของ traffic |
+| **RST** | — | แฟล็ก TCP ตัดการเชื่อมต่อทันที |
+| **CRC** | Cyclic Redundancy Check | การตรวจความเสียหายของ frame |
+| **Unicast** | — | การส่งจากหนึ่งเครื่องไปหนึ่งเครื่อง |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **STP** | Spanning Tree Protocol | protocol ปิดเส้นทางซ้ำเพื่อป้องกัน loop ใน L2 |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **PortFast** | — | ให้พอร์ตผู้ใช้เปิดใช้งานทันทีโดยไม่รอ STP |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **SYN** | — | แฟล็ก TCP ขอเปิดการเชื่อมต่อ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ปัญหาระดับองค์กรต่างจากปัญหาพื้นฐานอย่างไร
@@ -29,11 +106,11 @@
  8. Root cause + ป้องกัน → post-mortem, monitoring เพิ่ม, แก้ที่ระบบ
 ```
 ### การเปรียบเทียบ (Compare good vs bad) ⭐ เครื่องมือทรงพลังที่สุด
-"ผู้ใช้ชั้น 3 เป็น ชั้น 4 ไม่เป็น" → ต่างกันอย่างไร (switch, VLAN, path, DHCP scope, AP, firmware)
+"ผู้ใช้ชั้น 3 เป็น ชั้น 4 ไม่เป็น" → ต่างกันอย่างไร (switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))*, VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)*, path, DHCP *(Dynamic Host Configuration Protocol: แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ)* scope, AP *(Access Point: อุปกรณ์ปล่อยสัญญาณ Wi-Fi ให้เครื่องเชื่อมต่อ)*, firmware)
 "ช้าตอน 10:00 ไม่ช้าตอน 14:00" → อะไรต่างกันในสองช่วงนั้น (backup? update? คนเข้างาน?)
 
 ### Timeline
-จดทุกเหตุการณ์พร้อม **เวลาที่แม่นยำ (NTP ต้องถูกต้องทุกอุปกรณ์ — Level 55)** → รวม syslog/flow/alert/ticket เข้าด้วยกัน (SIEM/Loki ช่วยได้มาก)
+จดทุกเหตุการณ์พร้อม **เวลาที่แม่นยำ (NTP *(Network Time Protocol: ตั้งเวลาอุปกรณ์ให้ตรงกัน)* ต้องถูกต้องทุกอุปกรณ์ — Level 55)** → รวม syslog/flow/alert/ticket เข้าด้วยกัน (SIEM/Loki ช่วยได้มาก)
 
 ---
 
@@ -70,15 +147,15 @@ event manager applet BGP-DOWN-CAPTURE
  ขาไป (SYN) ผ่าน FW1 · ขากลับ (SYN-ACK) ผ่าน FW2
  FW2 ไม่เคยเห็น SYN → ไม่มี session → drop SYN-ACK ("no session"/"TCP out of state")
 ```
-**อาการ:** เชื่อมต่อไม่ได้แบบไม่สม่ำเสมอ, บาง flow ได้บาง flow ไม่ได้ (ขึ้นกับ hash ECMP), ICMP ได้ (บาง firewall ไม่ strict กับ ICMP) แต่ TCP ไม่ได้
+**อาการ:** เชื่อมต่อไม่ได้แบบไม่สม่ำเสมอ, บาง flow ได้บาง flow ไม่ได้ (ขึ้นกับ hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ECMP *(Equal-Cost Multi-Path: ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน)*), ICMP *(Internet Control Message Protocol: protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* ได้ (บาง firewall ไม่ strict กับ ICMP) แต่ TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* ไม่ได้
 **ยืนยัน:** capture บนทั้งสอง firewall, ดู route ทั้งสองทิศ (`traceroute` จากทั้งสองฝั่ง), log "out of state"/"no session"
 **แก้:**
 - ออกแบบ routing ให้สมมาตร (route ขากลับผ่าน firewall เดียวกัน) — ดีที่สุด
-- Firewall cluster ที่ **sync session** (active/active ที่รองรับ asymmetric — HA ของ FortiGate/Palo Alto/Check Point)
-- ใช้ **SNAT** ที่ firewall ให้ขากลับต้องกลับมาที่ตัวเดิม
+- Firewall cluster ที่ **sync session** (active/active ที่รองรับ asymmetric — HA *(High Availability: การออกแบบให้ระบบพร้อมใช้งานต่อเนื่องแม้บางส่วนเสีย)* ของ FortiGate/Palo Alto/Check Point)
+- ใช้ **SNAT** *(Source NAT: แปลง IP ต้นทาง)* ที่ firewall ให้ขากลับต้องกลับมาที่ตัวเดิม
 - (ไม่แนะนำ) ปิด TCP state check — ลดความปลอดภัย
 
-**จุดที่เกิดบ่อย:** dual ISP + dual firewall, HSRP active บนคนละตัวกับ firewall active, DC สองแห่ง (active-active) ที่มี firewall ของตัวเอง, SD-WAN, cloud (TGW + inspection VPC ต้องเปิด appliance mode)
+**จุดที่เกิดบ่อย:** dual ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* + dual firewall, HSRP *(Hot Standby Router Protocol: gateway สำรองแบบ active/standby ของ Cisco)* active บนคนละตัวกับ firewall active, DC สองแห่ง (active-active) ที่มี firewall ของตัวเอง, SD-WAN *(Software-Defined WAN: การจัดการหลายลิงก์ WAN แบบอัตโนมัติจากศูนย์กลาง)*, cloud (TGW *(Transit Gateway: router กลางเชื่อมหลาย VPC และ on-premises บน AWS)* + inspection VPC *(Virtual Private Cloud: เครือข่ายส่วนตัวเสมือนบน cloud)* ต้องเปิด appliance mode)
 
 ---
 
@@ -90,9 +167,9 @@ event manager applet BGP-DOWN-CAPTURE
  แต่ firewall บล็อก ICMP ทั้งหมด → client ไม่รู้ → ส่ง 1500 ซ้ำ ๆ → ค้าง
 ```
 **อาการคลาสสิก:**
-- **ping ได้, SSH login ได้ แต่ `ls` ใน directory ใหญ่ค้าง**
-- เว็บบางเว็บโหลดได้ บางเว็บค้าง (หน้าที่ response ใหญ่), TLS handshake ค้างที่ Server Hello/Certificate (certificate ใหญ่)
-- โอนไฟล์เล็กได้ ไฟล์ใหญ่ค้าง · VPN เชื่อมได้แต่ใช้งานแอปไม่ได้
+- **ping ได้, SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* login ได้ แต่ `ls` ใน directory ใหญ่ค้าง**
+- เว็บบางเว็บโหลดได้ บางเว็บค้าง (หน้าที่ response ใหญ่), TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))* handshake ค้างที่ Server Hello/Certificate (certificate *(ใบรับรองดิจิทัลยืนยันตัวตนของเว็บ/เครื่อง)* ใหญ่)
+- โอนไฟล์เล็กได้ ไฟล์ใหญ่ค้าง · VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* เชื่อมได้แต่ใช้งานแอปไม่ได้
 **ทดสอบ:**
 ```bash
 ping -M do -s 1472 10.20.1.10      # Linux: 1472 + 28 = 1500 (DF)
@@ -103,8 +180,8 @@ ping -f -l 1472 10.20.1.10         # Windows
 ping 10.20.1.10 size 1500 df-bit   ! Cisco
 ```
 **แก้:**
-- **TCP MSS clamping** บน tunnel/WAN: `ip tcp adjust-mss 1360` (IPsec — Level 58) — แก้ได้กับ TCP
-- อนุญาต **ICMP type 3 code 4** (และ ICMPv6 Packet Too Big — **จำเป็นสำหรับ IPv6** ห้ามบล็อก)
+- **TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* MSS *(Maximum Segment Size: ขนาดข้อมูลสูงสุดใน TCP segment หนึ่ง)* clamping** บน tunnel/WAN: `ip tcp adjust-mss 1360` (IPsec *(ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN)* — Level 58) — แก้ได้กับ TCP
+- อนุญาต **ICMP *(protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* type 3 code 4** (และ ICMPv6 *(ICMP ของ IPv6 (รวม NDP ด้วย ห้ามบล็อกทั้งหมด))* Packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* Too Big — **จำเป็นสำหรับ IPv6** *(IP แบบ 128 บิต เช่น 2001:db8::1)* ห้ามบล็อก)
 - ตั้ง `ip mtu` บน tunnel ให้ถูกต้อง · ใน DC/overlay ตั้ง jumbo บน underlay (Level 74)
 
 ---
@@ -140,7 +217,7 @@ show processes cpu history                ! กราฟ 60 วินาที/6
 | **Process** (routing protocol converge, SNMP polling หนัก, SSH/automation ยิงถี่) | process ชื่อ BGP Router, SNMP ENGINE, IP Input |
 | **Interrupt / punt** — traffic ที่ hardware ส่งขึ้น CPU | ค่า CPU ส่วน interrupt สูง (`CPU 85%/70%` ตัวหลังคือ interrupt) |
 
-**Traffic ที่ถูก punt ขึ้น CPU:** ARP จำนวนมาก (ARP storm/scan), **TTL expired** (routing loop, traceroute flood), packet ไปยัง IP ของอุปกรณ์เอง, ACL ที่มี `log`, IP options, ICMP redirect/unreachable จำนวนมาก, glean (ARP ไม่ resolve), fragmentation
+**Traffic ที่ถูก punt ขึ้น CPU:** ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* จำนวนมาก (ARP storm/scan), **TTL *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* expired** (routing loop, traceroute flood), packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ไปยัง IP ของอุปกรณ์เอง, ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)* ที่มี `log`, IP options, ICMP *(protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* redirect/unreachable จำนวนมาก, glean (ARP ไม่ resolve), fragmentation
 ```
 show platform hardware ... punt / show controllers cpu-interface    ! (ขึ้นกับ platform)
 debug platform ... ห้ามใช้มั่วใน production (อาจทำให้ CPU แย่ลง)
@@ -153,14 +230,14 @@ show policy-map control-plane          ! ดู drop ต่อ class — ถ้�
 ```
 
 ### TCAM Exhaustion
-**TCAM** = หน่วยความจำ hardware สำหรับ lookup (route, ACL, QoS, MAC) — มีขนาดจำกัด
+**TCAM** = หน่วยความจำ hardware สำหรับ lookup (route, ACL, QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)*, MAC *(Media Access Control address: หมายเลขประจำการ์ดเครือข่าย 48 บิต)*) — มีขนาดจำกัด
 - เมื่อเต็ม: route/ACL ใหม่ **ไม่ถูกลง hardware** → ถูก process ด้วย software (ช้ามาก/CPU สูง) หรือ **ไม่ทำงานเลย**
-- เกิดเมื่อ: รับ **full Internet table** (>1M IPv4 + >200k IPv6) บนอุปกรณ์ที่ไม่รองรับ, ACL ใหญ่มาก (object-group ที่ขยายเป็นหลายพันบรรทัด), IPv6 เพิ่มขึ้น
+- เกิดเมื่อ: รับ **full Internet table** (>1M IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)* + >200k IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*) บนอุปกรณ์ที่ไม่รองรับ, ACL ใหญ่มาก (object-group ที่ขยายเป็นหลายพันบรรทัด), IPv6 เพิ่มขึ้น
 ```
 show platform hardware fed switch active fwd-asic resource tcam utilization   ! Catalyst 9k
 show hardware capacity / show system resources                                ! (ขึ้นกับ platform)
 ```
-แก้: รับ default route + partial table, summarization, ปรับ SDM template, อุปกรณ์ที่ใหญ่ขึ้น
+แก้: รับ default route *(เส้นทาง 0.0.0.0/0 ใช้เมื่อไม่มีเส้นทางที่ตรงกว่า)* + partial table, summarization *(การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว)*, ปรับ SDM template, อุปกรณ์ที่ใหญ่ขึ้น
 
 ---
 
@@ -182,16 +259,16 @@ show hardware capacity / show system resources                                ! 
 
 ## 9. Multi-Point Capture
 
-จับ packet **หลายจุดพร้อมกัน** บน path เพื่อหาว่า packet หาย/ถูกแก้ที่ไหน
+จับ packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* **หลายจุดพร้อมกัน** บน path เพื่อหาว่า packet หาย/ถูกแก้ที่ไหน
 ```
  [Client]──A──[SW]──B──[FW]──C──[Router]──D──[Server]
  ถ้า SYN เห็นที่ A, B แต่ไม่เห็นที่ C → FW ทิ้ง
  ถ้า SYN ถึง D, SYN-ACK ออกจาก D แต่ไม่ถึง A → ปัญหาขากลับ (route/asymmetric)
 ```
-- เวลาของทุกจุดต้อง **sync ด้วย NTP** · ใช้ filter เดียวกัน (host/port) · เริ่มพร้อมกัน
-- รวมไฟล์: `mergecap -w merged.pcapng a.pcap b.pcap c.pcap` · เปรียบเทียบด้วย IP ID/TCP seq (เพื่อยืนยันว่าเป็น packet เดียวกัน — ระวัง NAT เปลี่ยน IP/port)
-- ใช้ **SPAN/RSPAN/ERSPAN** หรือ TAP เมื่อ capture บนอุปกรณ์ไม่ได้ (Level 22)
-- สังเกต: retransmission, TTL ที่เปลี่ยน (บอกจำนวน hop/อุปกรณ์ที่แทรก), DSCP ที่ถูกเขียนทับ, MSS ที่ถูกแก้, TCP RST ที่มาจากอุปกรณ์กลางทาง (ดู TTL ของ RST ว่ามาจากปลายทางจริงไหม)
+- เวลาของทุกจุดต้อง **sync ด้วย NTP** *(ตั้งเวลาอุปกรณ์ให้ตรงกัน)* · ใช้ filter เดียวกัน (host/port) · เริ่มพร้อมกัน
+- รวมไฟล์: `mergecap -w merged.pcapng a.pcap b.pcap c.pcap` · เปรียบเทียบด้วย IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ID/TCP seq (เพื่อยืนยันว่าเป็น packet เดียวกัน — ระวัง NAT *(Network Address Translation: แปลง IP ภายในเป็น IP สาธารณะ (หรือกลับกัน))* เปลี่ยน IP/port)
+- ใช้ **SPAN/RSPAN/ERSPAN** หรือ TAP *(Test Access Point: อุปกรณ์แยกสัญญาณเพื่อจับ packet โดยไม่รบกวนลิงก์)* เมื่อ capture บนอุปกรณ์ไม่ได้ (Level 22)
+- สังเกต: retransmission, TTL *(ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* ที่เปลี่ยน (บอกจำนวน hop/อุปกรณ์ที่แทรก), DSCP *(Differentiated Services Code Point: ค่าใน IP header บอกระดับความสำคัญของ traffic)* ที่ถูกเขียนทับ, MSS *(ขนาดข้อมูลสูงสุดใน TCP segment หนึ่ง)* ที่ถูกแก้, TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* RST *(แฟล็ก TCP ตัดการเชื่อมต่อทันที)* ที่มาจากอุปกรณ์กลางทาง (ดู TTL ของ RST ว่ามาจากปลายทางจริงไหม)
 
 ---
 
@@ -216,10 +293,10 @@ show hardware capacity / show system resources                                ! 
 **ก่อนเปิด case เตรียม:**
 - รุ่น, serial, software version, contract number
 - **อาการชัดเจน + ผลกระทบทางธุรกิจ** (เพื่อกำหนด severity ให้ถูก: S1 = production down)
-- **Timeline** ที่แม่นยำ, topology ย่อ
+- **Timeline** ที่แม่นยำ, topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* ย่อ
 - `show tech-support` (หรือ tech support file/diagnose bundle) **ณ เวลาที่เกิด** หรือเร็วที่สุด, log, capture
 - สิ่งที่ลองแล้วและผล
-**ระหว่าง case:** บันทึกเลข case, อัปเดตทุกครั้งที่มีข้อมูลใหม่, ขอ escalate เมื่อจำเป็น (ผ่าน account team/duty manager), ทดสอบ workaround ใน lab ก่อน, **ระวังข้อมูลลับ** ใน show tech (password hash, key — ตรวจก่อนส่ง)
+**ระหว่าง case:** บันทึกเลข case, อัปเดตทุกครั้งที่มีข้อมูลใหม่, ขอ escalate เมื่อจำเป็น (ผ่าน account team/duty manager), ทดสอบ workaround ใน lab ก่อน, **ระวังข้อมูลลับ** ใน show tech (password hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)*, key — ตรวจก่อนส่ง)
 
 ---
 
@@ -232,7 +309,7 @@ show hardware capacity / show system resources                                ! 
  4. อะไรทำได้ดี / อะไรควรดีกว่า
  5. Action items: เจ้าของ + กำหนดเสร็จ (ป้องกัน, ตรวจจับเร็วขึ้น, ลดผลกระทบ)
 ```
-**5 Whys ตัวอย่าง:** สาขาเชียงใหม่ใช้ ERP ไม่ได้ → เพราะ VPN ใช้แอปไม่ได้ → เพราะ MTU black hole → เพราะ ISP ใหม่ใช้ PPPoE (MTU 1492) → เพราะ template config ไม่มี `adjust-mss` → **แก้ที่ template + เพิ่ม test MTU ใน checklist ส่งมอบสาขา**
+**5 Whys ตัวอย่าง:** สาขาเชียงใหม่ใช้ ERP ไม่ได้ → เพราะ VPN *(อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* ใช้แอปไม่ได้ → เพราะ MTU *(Maximum Transmission Unit: ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* black hole → เพราะ ISP *(ผู้ให้บริการอินเทอร์เน็ต)* ใหม่ใช้ PPPoE (MTU 1492) → เพราะ template config ไม่มี `adjust-mss` → **แก้ที่ template + เพิ่ม test MTU ใน checklist ส่งมอบสาขา**
 - **Blameless:** มองที่ระบบ/กระบวนการ ไม่ใช่โทษคน → คนกล้าเล่าความจริง → องค์กรเรียนรู้
 
 ---
@@ -270,26 +347,26 @@ Multi-point capture + mergecap · TAC: version, show tech, timeline, impact · P
 1. ทำไมการเปรียบเทียบ "ผู้ที่เป็น" กับ "ผู้ที่ไม่เป็น" จึงมีประโยชน์
 2. จะเก็บหลักฐานปัญหาที่เกิดวันละครั้งตอนตี 2 อย่างไร
 3. ขาไปผ่าน FW1 ขากลับผ่าน FW2 จะเกิดอะไร แก้อย่างไร
-4. อาการใดบ่งชี้ MTU black hole และแก้อย่างไร
-5. ECMP polarization คืออะไร
-6. CPU ของ router สูง จะแยกว่าเป็น process หรือ traffic ที่ punt อย่างไร ยกตัวอย่าง traffic ที่ punt
+4. อาการใดบ่งชี้ MTU *(ขนาด packet ใหญ่สุดที่ส่งได้บนลิงก์)* black hole และแก้อย่างไร
+5. ECMP *(ใช้หลายเส้นทางที่ต้นทุนเท่ากันพร้อมกัน)* polarization คืออะไร
+6. CPU ของ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* สูง จะแยกว่าเป็น process หรือ traffic ที่ punt อย่างไร ยกตัวอย่าง traffic ที่ punt
 7. CoPP drop ทำให้เกิดปัญหาอะไรได้
-8. TCAM เต็มมีผลอย่างไร
-9. ใช้คำสั่งอะไรดูว่า FortiGate ทิ้ง packet ด้วย policy ไหน
+8. TCAM *(Ternary Content-Addressable Memory: หน่วยความจำ hardware สำหรับค้นหา route/ACL เร็วมาก)* เต็มมีผลอย่างไร
+9. ใช้คำสั่งอะไรดูว่า FortiGate ทิ้ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ด้วย policy ไหน
 10. ข้อมูลอะไรควรเตรียมก่อนเปิด TAC case
 
 <details><summary><b>เฉลย</b></summary>
 
 1. ความแตกต่างระหว่างสองกลุ่มชี้ไปยังสาเหตุ (switch/VLAN/path/เวลา/firmware) ช่วยตัดสมมติฐานได้เร็ว
-2. ตั้ง ring buffer capture, synthetic test ถี่ ๆ พร้อม timestamp, EEM/trigger เก็บ show ตอนเกิด syslog, เพิ่มความละเอียด telemetry ชั่วคราว
-3. FW2 ไม่มี session (ไม่เคยเห็น SYN) จึงทิ้ง packet ขากลับ — ทำ routing ให้สมมาตร, ใช้ cluster ที่ sync session, หรือ SNAT
-4. Ping ได้แต่ข้อมูลขนาดใหญ่ค้าง (เว็บบางหน้า, TLS, โอนไฟล์ใหญ่, ls ใน SSH) — ทดสอบ ping DF หลายขนาด, แก้ด้วย MSS clamping, อนุญาต ICMP Fragmentation Needed/PTB, ตั้ง MTU ของ tunnel ให้ถูก
-5. หลายชั้นใช้ hash แบบเดียวกัน ทำให้ flow ไปกระจุกที่ลิงก์เดียวในชั้นถัดไป
-6. ดู `show processes cpu sorted` — ส่วน interrupt สูงแปลว่า traffic ถูก punt — เช่น ARP storm, TTL expired, packet ไปยังอุปกรณ์เอง, ACL log, glean
+2. ตั้ง ring buffer capture, synthetic test ถี่ ๆ พร้อม timestamp, EEM/trigger เก็บ show ตอนเกิด syslog *(มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server)*, เพิ่มความละเอียด telemetry *(การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง)* ชั่วคราว
+3. FW2 ไม่มี session (ไม่เคยเห็น SYN *(แฟล็ก TCP ขอเปิดการเชื่อมต่อ)*) จึงทิ้ง packet ขากลับ — ทำ routing ให้สมมาตร, ใช้ cluster ที่ sync session, หรือ SNAT *(แปลง IP ต้นทาง)*
+4. Ping ได้แต่ข้อมูลขนาดใหญ่ค้าง (เว็บบางหน้า, TLS *(การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))*, โอนไฟล์ใหญ่, ls ใน SSH *(การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*) — ทดสอบ ping DF หลายขนาด, แก้ด้วย MSS *(ขนาดข้อมูลสูงสุดใน TCP segment หนึ่ง)* clamping, อนุญาต ICMP *(protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* Fragmentation Needed/PTB, ตั้ง MTU ของ tunnel ให้ถูก
+5. หลายชั้นใช้ hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* แบบเดียวกัน ทำให้ flow ไปกระจุกที่ลิงก์เดียวในชั้นถัดไป
+6. ดู `show processes cpu sorted` — ส่วน interrupt สูงแปลว่า traffic ถูก punt — เช่น ARP *(หา MAC address จาก IP ในวงเดียวกัน)* storm, TTL *(ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* expired, packet ไปยังอุปกรณ์เอง, ACL *(รายการกฎอนุญาต/ปฏิเสธ traffic)* log, glean
 7. Traffic สำคัญ (เช่น BGP/OSPF keepalive) ถูก drop ทำให้ neighbor flap หรือการจัดการอุปกรณ์ล้มเหลว
 8. Route/ACL ใหม่ไม่ลง hardware — ถูกประมวลผลด้วย software (CPU สูง/ช้า) หรือไม่ทำงาน
 9. `diagnose debug flow filter ...` + `diagnose debug flow trace start N` + `diagnose debug enable` (แล้ว disable)
-10. รุ่น/serial/version/contract, อาการและผลกระทบทางธุรกิจ (severity), timeline, topology, show tech/log/capture ตอนเกิด, สิ่งที่ลองแล้ว
+10. รุ่น/serial/version/contract, อาการและผลกระทบทางธุรกิจ (severity), timeline, topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)*, show tech/log/capture ตอนเกิด, สิ่งที่ลองแล้ว
 </details>
 
 ---

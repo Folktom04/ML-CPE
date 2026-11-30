@@ -2,17 +2,44 @@
 
 > อ่านจบแล้วจะ: เข้าใจการทำงานของ RIP ซึ่งเป็นตัวอย่างคลาสสิกของ Distance Vector · ตั้ง RIPv2/RIPng · เข้าใจ timer, auto-summary, passive interface · รู้ข้อจำกัดและวิธี migrate ไป OSPF
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **RIP** | Routing Information Protocol | routing protocol รุ่นเก่า นับจำนวน hop |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **Subnet mask** | — | ตัวบอกว่าส่วนไหนของ IP คือวงเครือข่าย |
+| **VLSM** | Variable Length Subnet Mask | การแบ่ง subnet ขนาดต่างกันตามความต้องการ |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **IOS** | Cisco Internetwork Operating System | ระบบปฏิบัติการของอุปกรณ์ Cisco |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **EIGRP** | Enhanced Interior Gateway Routing Protocol | routing protocol ของ Cisco |
+
+<!-- glossary:end -->
+
 > 📌 RIP แทบไม่ถูกเลือกใช้ในเครือข่ายใหม่แล้ว แต่ยังต้องรู้เพราะ (1) เป็นพื้นฐานที่อธิบาย distance vector ได้ชัดที่สุด (2) ยังเจอในอุปกรณ์เก่า/ระบบอุตสาหกรรม/อุปกรณ์ราคาประหยัด (3) ยังถูกถามในการสอบและสัมภาษณ์
 
 ---
 
 ## 1. RIP คืออะไร
 
-**RIP (Routing Information Protocol)** — routing protocol แบบ **distance vector** ที่เก่าแก่ที่สุดที่ยังใช้อยู่
-- **Metric = hop count** (จำนวน router ที่ต้องผ่าน)
+**RIP (Routing Information Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** — routing protocol แบบ **distance vector** ที่เก่าแก่ที่สุดที่ยังใช้อยู่
+- **Metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* = hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* count** (จำนวน router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ที่ต้องผ่าน)
 - **Max 15 hop** — 16 = **unreachable (infinity)** → ใช้ได้กับเครือข่ายเล็กเท่านั้น
-- ส่ง **ทั้ง routing table** ให้เพื่อนบ้าน **ทุก 30 วินาที**
-- **AD = 120**, ใช้ **UDP 520** (RIPng ใช้ UDP 521)
+- ส่ง **ทั้ง routing table** *(ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ)* ให้เพื่อนบ้าน **ทุก 30 วินาที**
+- **AD = 120**, ใช้ **UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 520** (RIPng ใช้ UDP 521)
 
 | เวอร์ชัน | ลักษณะ |
 |---|---|
@@ -33,7 +60,7 @@
  รอบที่ 2: R2 บอก R1 ว่า "10.3.0.0 1 hop" → R1 บันทึก metric 2 · R2 บอก R3 ทำนองเดียวกัน
  → converge: ทุกตัวรู้ทุกวง
 ```
-ข้อเสีย: ต้องรอเป็นรอบ ๆ ข่าวจึงเดินทางได้ทีละ hop → **converge ช้า** ในเครือข่ายที่ใหญ่ขึ้น
+ข้อเสีย: ต้องรอเป็นรอบ ๆ ข่าวจึงเดินทางได้ทีละ hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* → **converge ช้า** ในเครือข่ายที่ใหญ่ขึ้น
 
 ---
 
@@ -70,7 +97,7 @@ interface GigabitEthernet0/0
  ip rip authentication mode md5
  ip rip authentication key-chain RIP-KEYS
 ```
-> ⚠️ คำสั่ง `network` ของ RIP รับเฉพาะ **classful network** (เช่น 10.0.0.0, 172.16.0.0, 192.168.1.0) ไม่มี wildcard — จะเปิดบน **ทุก interface** ที่อยู่ในวงนั้น
+> ⚠️ คำสั่ง `network` ของ RIP *(Routing Information Protocol: routing protocol รุ่นเก่า นับจำนวน hop)* รับเฉพาะ **classful network** (เช่น 10.0.0.0, 172.16.0.0, 192.168.1.0) ไม่มี wildcard — จะเปิดบน **ทุก interface** ที่อยู่ในวงนั้น
 
 ### RIPng (IPv6)
 ```
@@ -103,7 +130,7 @@ debug ip rip                             ! ดู update ที่รับ/ส�
  → R2 เห็น 10.0.0.0/8 สองทาง (metric เท่ากัน) → ส่ง traffic ไป 10.1.1.x สลับไปทาง R3 ครึ่งหนึ่ง ❌
  no auto-summary: R1 ประกาศ 10.1.1.0/24, R3 ประกาศ 10.3.3.0/24 → ถูกต้อง ✅
 ```
-(IOS รุ่นใหม่ปิด auto-summary เป็นค่าเริ่มต้นแล้ว แต่ควรใส่ให้ชัดเจน)
+(IOS *(Cisco Internetwork Operating System: ระบบปฏิบัติการของอุปกรณ์ Cisco)* รุ่นใหม่ปิด auto-summary เป็นค่าเริ่มต้นแล้ว แต่ควรใส่ให้ชัดเจน)
 
 ---
 
@@ -131,7 +158,7 @@ debug ip rip                             ! ดู update ที่รับ/ส�
  5) ปิด RIP ทีละ router (no router rip) ในช่วง maintenance
  6) ถ้ามีปัญหา: เปิด RIP คืน (rollback)
 ```
-เทคนิคเดียวกันใช้กับการย้ายจาก protocol หนึ่งไปอีก protocol ได้ทั่วไป (เช่น EIGRP → OSPF ต้องปรับ AD เพราะ EIGRP 90 < OSPF 110 — Level 47)
+เทคนิคเดียวกันใช้กับการย้ายจาก protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* หนึ่งไปอีก protocol ได้ทั่วไป (เช่น EIGRP *(Enhanced Interior Gateway Routing Protocol: routing protocol ของ Cisco)* → OSPF ต้องปรับ AD เพราะ EIGRP 90 < OSPF 110 — Level 47)
 
 ---
 
@@ -162,27 +189,27 @@ Migrate → OSPF: รันขนาน (AD 110 < 120) → ตรวจ → ป�
 
 ## 10. แบบทดสอบ 10 ข้อ
 
-1. RIP เป็น routing protocol ประเภทใด ใช้ metric อะไร
-2. hop count สูงสุดที่ใช้ได้ และค่าใดหมายถึง unreachable
+1. RIP *(routing protocol รุ่นเก่า นับจำนวน hop)* เป็น routing protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* ประเภทใด ใช้ metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* อะไร
+2. hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* count สูงสุดที่ใช้ได้ และค่าใดหมายถึง unreachable
 3. RIPv1 กับ RIPv2 ต่างกันอย่างไร (3 ข้อ)
 4. RIPv2 ส่ง update ไปที่ address ใด ใช้ port อะไร
 5. Update timer และ invalid timer ค่าเริ่มต้นเท่าไร
 6. ทำไมต้องใส่ `no auto-summary`
 7. คำสั่ง `network 10.1.1.0` ใน RIP มีผลอย่างไร
 8. ยกข้อจำกัดของ RIP 3 ข้อ
-9. AD ของ RIP เท่าไร และใช้ประโยชน์จากค่า AD ในการ migrate ไป OSPF อย่างไร
+9. AD ของ RIP เท่าไร และใช้ประโยชน์จากค่า AD ในการ migrate ไป OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* อย่างไร
 10. RIP เลือกเส้นทาง A (2 hop ผ่านลิงก์ 10 Mbps) หรือ B (3 hop ผ่านลิงก์ 1 Gbps)
 
 <details><summary><b>เฉลย</b></summary>
 
 1. Distance vector; metric = hop count
 2. 15 hop; 16 = unreachable
-3. v2 เป็น classless (ส่ง mask, รองรับ VLSM), ส่งแบบ multicast (224.0.0.9) แทน broadcast, รองรับ authentication
-4. 224.0.0.9, UDP 520
+3. v2 เป็น classless (ส่ง mask, รองรับ VLSM *(Variable Length Subnet Mask: การแบ่ง subnet ขนาดต่างกันตามความต้องการ)*), ส่งแบบ multicast (224.0.0.9) แทน broadcast *(การส่งถึงทุกเครื่องในวงเดียวกัน)*, รองรับ authentication
+4. 224.0.0.9, UDP *(protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* 520
 5. Update 30 วินาที, Invalid 180 วินาที
 6. ป้องกันการสรุป route ตาม classful boundary ซึ่งทำให้ discontiguous network ทำงานผิด
 7. ถูกแปลงเป็น classful (10.0.0.0) → เปิด RIP บนทุก interface ที่อยู่ในวง 10.0.0.0/8
-8. ไม่สนใจ bandwidth, จำกัด 15 hop, converge ช้า, ส่งทั้ง table ทุก 30 วินาที, ไม่มี hierarchy
+8. ไม่สนใจ bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)*, จำกัด 15 hop, converge ช้า, ส่งทั้ง table ทุก 30 วินาที, ไม่มี hierarchy
 9. AD 120 — รัน OSPF (AD 110) ขนาน route ของ OSPF จะชนะและลง table แทนอัตโนมัติ แล้วจึงปิด RIP
 10. A (hop น้อยกว่า) แม้จะช้ากว่า
 </details>

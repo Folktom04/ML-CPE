@@ -2,6 +2,67 @@
 
 > อ่านจบแล้วจะ: เข้าใจเครือข่ายผู้ให้บริการ (core/aggregation/access, PE/P/CE) · MPLS label และ push/swap/pop, PHP · LDP · IS-IS ในฐานะ IGP ของ SP · L3VPN (VRF, RD, RT, MP-BGP VPNv4) แบบลงมือ · L2VPN (VPWS, VPLS, EVPN) · Traffic Engineering จาก RSVP-TE สู่ Segment Routing (SR-MPLS, SRv6) · TI-LFA · ตั้ง lab ด้วย IOS-XR/SR Linux/FRR
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **Segment Routing** | — | การกำหนดเส้นทางโดยใส่รายการจุดผ่านไว้ใน packet |
+| **LDP** | Label Distribution Protocol | protocol แจก label ใน MPLS |
+| **IS-IS** | — | routing protocol แบบ link-state นิยมในผู้ให้บริการ |
+| **IGP** | Interior Gateway Protocol | routing protocol ภายในองค์กร เช่น OSPF |
+| **L3VPN** | — | VPN ระดับ L3 บน MPLS ของผู้ให้บริการ |
+| **VRF** | Virtual Routing and Forwarding | routing table แยกหลายชุดบนอุปกรณ์เดียว |
+| **EVPN** | Ethernet VPN | ใช้ BGP แจ้งข้อมูล MAC/IP ให้ VXLAN |
+| **CE** | Customer Edge | router ของลูกค้าที่ต่อกับผู้ให้บริการ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **PE** | Provider Edge | router ขอบของผู้ให้บริการที่ต่อกับลูกค้า |
+| **Route reflector** | — | router BGP ที่สะท้อน route ลดจำนวน session |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **iBGP** | — | BGP ภายใน AS เดียวกัน |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **IPv4** | — | IP แบบ 32 บิต เช่น 192.168.1.10 |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **Frame** | — | หน่วยข้อมูลที่ Layer 2 (มี MAC address) |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **ASIC** | Application-Specific Integrated Circuit | ชิปเฉพาะที่ประมวลผล packet ได้เร็วมาก |
+| **Underlay** | — | เครือข่ายจริงที่รองรับ overlay |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **Loopback** | — | interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์ |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **eBGP** | — | BGP ระหว่างต่าง AS |
+| **RIP** | Routing Information Protocol | routing protocol รุ่นเก่า นับจำนวน hop |
+| **Broadcast domain** | — | บริเวณที่ broadcast ไปถึง (ปกติเท่ากับ VLAN) |
+| **VXLAN** | Virtual Extensible LAN | การห่อ L2 ใน UDP เพื่อขยาย VLAN ข้าม L3 |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **Control plane** | — | ส่วนที่คิดและตัดสินใจ (routing protocol) |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **SDN** | Software-Defined Networking | การควบคุมเครือข่ายจากซอฟต์แวร์/controller ศูนย์กลาง |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **DSCP** | Differentiated Services Code Point | ค่าใน IP header บอกระดับความสำคัญของ traffic |
+| **Container** | — | การรันแอปแบบแยกส่วนเบากว่า VM (ใช้ kernel ร่วม) |
+| **Containerlab** | — | เครื่องมือสร้าง lab เครือข่ายด้วย container |
+| **YAML** | — | รูปแบบไฟล์ข้อมูลที่อ่านง่าย ใช้กับ Ansible/config |
+| **Data plane** | — | ส่วนที่ส่ง packet จริง |
+| **TTL** | Time To Live | ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. เครือข่ายผู้ให้บริการ (SP) หน้าตาอย่างไร
@@ -21,21 +82,21 @@
 
 **ชั้นของ SP:** Access (สายไปลูกค้า: ไฟเบอร์/GPON/Metro-E) → Aggregation → Core (ความจุสูงมาก) → Peering/Transit (อินเทอร์เน็ต — Level 48/49)
 
-**ทำไม enterprise engineer ควรรู้:** ใช้บริการ MPLS VPN/Metro-E/EVPN ของ ISP, DC ขนาดใหญ่ใช้ EVPN/SR, งานที่ ISP/telco/integrator (เช่น งาน SI ใน SI-Track) ต้องใช้ตรง ๆ
+**ทำไม enterprise engineer ควรรู้:** ใช้บริการ MPLS VPN/Metro-E/EVPN ของ ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)*, DC ขนาดใหญ่ใช้ EVPN/SR, งานที่ ISP/telco/integrator (เช่น งาน SI ใน SI-Track) ต้องใช้ตรง ๆ
 
 ---
 
 ## 2. MPLS พื้นฐาน
 
-**MPLS (Multiprotocol Label Switching)** = ส่ง packet ตาม **label สั้น ๆ** แทนการ lookup IP ทุก hop
+**MPLS (Multiprotocol Label Switching)** = ส่ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ตาม **label สั้น ๆ** แทนการ lookup IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ทุก hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)*
 ```
  ┌────────┬───────────────────┬──────────┐
  │ L2 hdr │ MPLS label stack  │ IP packet│
  └────────┴───────────────────┴──────────┘
  Label entry (32 บิต): Label 20 บิต | TC 3 บิต (QoS, เดิม EXP) | S 1 บิต (bottom of stack) | TTL 8 บิต
 ```
-- Label มีความหมาย **เฉพาะ router นั้น (local significance)**
-- **Label stack:** ซ้อนได้หลายชั้น (เช่น transport label + VPN label) — "Multiprotocol" เพราะขนได้ทั้ง IPv4, IPv6, Ethernet frame
+- Label มีความหมาย **เฉพาะ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* นั้น (local significance)**
+- **Label stack:** ซ้อนได้หลายชั้น (เช่น transport label + VPN *(Virtual Private Network: อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* label) — "Multiprotocol" เพราะขนได้ทั้ง IPv4 *(IP แบบ 32 บิต เช่น 192.168.1.10)*, IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*, Ethernet frame *(หน่วยข้อมูลที่ Layer 2 (มี MAC address))*
 - Ethertype 0x8847
 
 ### การทำงาน
@@ -55,9 +116,9 @@ router **ก่อนสุดท้าย** ถอด label ด้านบน�
 - explicit-null (label 0) ใช้เมื่อต้องการรักษา TC/QoS bit ถึง PE
 
 ### ประโยชน์ของ MPLS ในปัจจุบัน
-ความเร็วของ lookup ไม่ใช่เหตุผลหลักแล้ว (ASIC เร็วทั้งคู่) แต่เป็น:
+ความเร็วของ lookup ไม่ใช่เหตุผลหลักแล้ว (ASIC *(Application-Specific Integrated Circuit: ชิปเฉพาะที่ประมวลผล packet ได้เร็วมาก)* เร็วทั้งคู่) แต่เป็น:
 1. **VPN** (L3VPN/L2VPN) — แยกลูกค้าหลายรายบน core เดียว (IP ซ้ำกันได้)
-2. **Traffic Engineering** — บังคับเส้นทางได้ (ไม่ต้องตาม IGP shortest path)
+2. **Traffic Engineering** — บังคับเส้นทางได้ (ไม่ต้องตาม IGP *(Interior Gateway Protocol: routing protocol ภายในองค์กร เช่น OSPF)* shortest path)
 3. **BGP-free core** — P router ไม่ต้องมี full Internet table
 4. Fast reroute (FRR/TI-LFA)
 
@@ -65,7 +126,7 @@ router **ก่อนสุดท้าย** ถอด label ด้านบน�
 
 ## 3. IGP ของ SP: IS-IS
 
-SP ส่วนใหญ่ใช้ **IS-IS** เป็น underlay IGP (แทน OSPF)
+SP ส่วนใหญ่ใช้ **IS-IS** เป็น underlay *(เครือข่ายจริงที่รองรับ overlay)* IGP (แทน OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)*)
 
 | เหตุผล | อธิบาย |
 |---|---|
@@ -91,7 +152,7 @@ interface GigabitEthernet0/0/0/0
 
 ## 4. LDP — แจก Label แบบดั้งเดิม
 
-**LDP (Label Distribution Protocol)** ให้ router แลก label กับ neighbor สำหรับทุก prefix ใน IGP (โดยเฉพาะ loopback ของ PE)
+**LDP (Label Distribution Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** ให้ router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* แลก label กับ neighbor สำหรับทุก prefix ใน IGP (โดยเฉพาะ loopback *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* ของ PE *(Provider Edge: router ขอบของผู้ให้บริการที่ต่อกับลูกค้า)*)
 ```
 mpls ldp router-id Loopback0 force
 interface GigabitEthernet0/1
@@ -101,7 +162,7 @@ show mpls forwarding-table              ! LFIB: local label → outgoing label �
 traceroute mpls ipv4 10.255.0.2/32      ! ตรวจ LSP
 ```
 - **LDP-IGP sync:** ไม่ให้ IGP ใช้ลิงก์ที่ LDP ยังไม่พร้อม (ไม่เช่นนั้น traffic ที่ต้องมี label ถูกทิ้ง → blackhole)
-- ปัจจุบัน **Segment Routing แทน LDP** ในเครือข่ายใหม่ (ข้อ 7)
+- ปัจจุบัน **Segment Routing *(การกำหนดเส้นทางโดยใส่รายการจุดผ่านไว้ใน packet)* แทน LDP** ในเครือข่ายใหม่ (ข้อ 7)
 
 ---
 
@@ -170,20 +231,20 @@ show mpls forwarding-table vrf CUST-A
 | **VPLS / E-LAN** (multipoint) | "switch เสมือน" หลายจุดอยู่ใน broadcast domain เดียว | VPLS (LDP/BGP, flood-and-learn, full mesh PW) → **EVPN (MPLS หรือ VXLAN)** |
 | E-Tree | hub-and-spoke L2 | EVPN-ETREE |
 
-**ทำไม EVPN มาแทน VPLS:** ใช้ BGP เรียนรู้ MAC (control plane) แทน flood-and-learn, **active-active multihoming** (ESI) ซึ่ง VPLS ทำได้ยาก, MAC mobility, ARP suppression, รวม L2+L3 ใน protocol เดียว (เหมือนใน DC — Level 74)
+**ทำไม EVPN มาแทน VPLS:** ใช้ BGP *(Border Gateway Protocol: routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้)* เรียนรู้ MAC (control plane) แทน flood-and-learn, **active-active multihoming** (ESI) ซึ่ง VPLS ทำได้ยาก, MAC mobility, ARP *(Address Resolution Protocol: หา MAC address จาก IP ในวงเดียวกัน)* suppression, รวม L2+L3 *(Layer 3 (Network): ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing))* ใน protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* เดียว (เหมือนใน DC — Level 74)
 
 ---
 
 ## 7. Traffic Engineering: RSVP-TE → Segment Routing
 
 ### ปัญหา
-IGP เลือก **shortest path เส้นเดียว** → ลิงก์ที่สั้นแน่น ลิงก์สำรองว่าง; บางบริการต้องการ path ที่ latency ต่ำ หรือหลีกเลี่ยงบางลิงก์ (disjoint path)
+IGP *(routing protocol ภายในองค์กร เช่น OSPF)* เลือก **shortest path เส้นเดียว** → ลิงก์ที่สั้นแน่น ลิงก์สำรองว่าง; บางบริการต้องการ path ที่ latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* ต่ำ หรือหลีกเลี่ยงบางลิงก์ (disjoint path)
 
 ### RSVP-TE (ดั้งเดิม)
-สร้าง **TE tunnel** ที่ระบุ path/bandwidth จองไว้ → **ทุก router ตลอดเส้นทางต้องเก็บ state ของทุก tunnel** → เมื่อ tunnel มีหลายหมื่น ดูแลยากมาก, scale ไม่ดี
+สร้าง **TE tunnel** ที่ระบุ path/bandwidth จองไว้ → **ทุก router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ตลอดเส้นทางต้องเก็บ state ของทุก tunnel** → เมื่อ tunnel มีหลายหมื่น ดูแลยากมาก, scale ไม่ดี
 
 ### Segment Routing (SR) ⭐
-**Source routing:** router ต้นทางใส่ "รายการคำสั่ง" (segment list) ลงใน packet → router กลางทางทำตามโดย **ไม่ต้องเก็บ state ต่อ flow/tunnel**
+**Source routing:** router ต้นทางใส่ "รายการคำสั่ง" (segment list) ลงใน packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* → router กลางทางทำตามโดย **ไม่ต้องเก็บ state ต่อ flow/tunnel**
 
 | ประเภท Segment | ความหมาย |
 |---|---|
@@ -196,9 +257,9 @@ IGP เลือก **shortest path เส้นเดียว** → ลิง�
  segment list = [16003 (ไป P3), 16002 (ไป PE2)]
  ไม่มี router ใดต้องเก็บ state ของ path นี้ — อยู่ใน header ของ packet
 ```
-- **SR-MPLS:** segment = MPLS label, label แจกโดย **IGP (IS-IS/OSPF extensions)** → **ไม่ต้องใช้ LDP/RSVP** (protocol น้อยลง)
-- **SRv6:** segment = **IPv6 address** (SID) ใน Segment Routing Header — ไม่ต้องมี MPLS เลย, รองรับ "network programming" (SID แทน function เช่น End.DT4 = decap แล้ว lookup VRF) → ทำ L3VPN/EVPN บน IPv6 ล้วน
-- **SR-TE Policy:** คำนวณ path ตามเงื่อนไข (latency ต่ำสุด, หลีกลิงก์, disjoint) โดย headend หรือ **PCE** (controller — SDN, Level 88) + **Flex-Algo** (IGP คำนวณหลาย topology ตาม metric ต่างกัน เช่น latency)
+- **SR-MPLS:** segment = MPLS *(Multiprotocol Label Switching: เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ)* label, label แจกโดย **IGP (IS-IS/OSPF extensions)** → **ไม่ต้องใช้ LDP/RSVP** (protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* น้อยลง)
+- **SRv6:** segment = **IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)* address** (SID) ใน Segment Routing Header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* — ไม่ต้องมี MPLS เลย, รองรับ "network programming" (SID แทน function เช่น End.DT4 = decap แล้ว lookup VRF *(Virtual Routing and Forwarding: routing table แยกหลายชุดบนอุปกรณ์เดียว)*) → ทำ L3VPN/EVPN บน IPv6 ล้วน
+- **SR-TE Policy:** คำนวณ path ตามเงื่อนไข (latency ต่ำสุด, หลีกลิงก์, disjoint) โดย headend หรือ **PCE** (controller — SDN *(Software-Defined Networking: การควบคุมเครือข่ายจากซอฟต์แวร์/controller ศูนย์กลาง)*, Level 88) + **Flex-Algo** (IGP คำนวณหลาย topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* ตาม metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* ต่างกัน เช่น latency)
 ```
 ! IOS-XR: เปิด SR-MPLS ใน IS-IS + Prefix-SID
 router isis CORE
@@ -236,7 +297,7 @@ router isis CORE
 ## 8. QoS ใน MPLS
 
 - **TC bits (3 บิต)** ใน label → 8 class
-- โหมด DiffServ tunneling: **Uniform** (QoS ของลูกค้ากับ SP ใช้ค่าเดียวกัน), **Pipe/Short-pipe** (SP ใช้ QoS ของตัวเองใน core แต่รักษา DSCP ของลูกค้าไว้)
+- โหมด DiffServ tunneling: **Uniform** (QoS ของลูกค้ากับ SP ใช้ค่าเดียวกัน), **Pipe/Short-pipe** (SP ใช้ QoS ของตัวเองใน core แต่รักษา DSCP *(Differentiated Services Code Point: ค่าใน IP header บอกระดับความสำคัญของ traffic)* ของลูกค้าไว้)
 - SP ขายบริการเป็น class (เช่น Real-time/Business/Best-effort) → ลูกค้าต้อง **mark DSCP ให้ตรงกับที่ SP กำหนด** (Level 54/57)
 
 ---
@@ -251,7 +312,7 @@ router isis CORE
 | **FRRouting** (ฟรี) | IS-IS SR, LDP, L3VPN, BGP บน Linux — ทดลองแนวคิดได้ดี |
 | containerlab | สร้าง topology หลาย router จาก YAML (Level 84) |
 
-**ลำดับ lab:** IS-IS core 4 router → LDP + ping PE loopback ด้วย label → L3VPN 2 ลูกค้า IP ซ้ำ → แทน LDP ด้วย SR-MPLS → TI-LFA (ตัดลิงก์ วัด loss) → EVPN-VPWS → SR-TE policy
+**ลำดับ lab:** IS-IS core 4 router → LDP + ping PE *(router ขอบของผู้ให้บริการที่ต่อกับลูกค้า)* loopback *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* ด้วย label → L3VPN 2 ลูกค้า IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ซ้ำ → แทน LDP ด้วย SR-MPLS → TI-LFA (ตัดลิงก์ วัด loss) → EVPN-VPWS → SR-TE policy
 
 ---
 
@@ -286,29 +347,29 @@ TI-LFA < 50 ms · QoS: TC bits, uniform/pipe
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. PE, P, CE ทำหน้าที่อะไร
-2. โครงสร้างของ MPLS label มีกี่ส่วน อะไรบ้าง
+1. PE *(router ขอบของผู้ให้บริการที่ต่อกับลูกค้า)*, P, CE *(Customer Edge: router ของลูกค้าที่ต่อกับผู้ให้บริการ)* ทำหน้าที่อะไร
+2. โครงสร้างของ MPLS *(เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ)* label มีกี่ส่วน อะไรบ้าง
 3. PHP คืออะไร มีประโยชน์อย่างไร
-4. ทำไม SP นิยม IS-IS
+4. ทำไม SP นิยม IS-IS *(routing protocol แบบ link-state นิยมในผู้ให้บริการ)*
 5. RD กับ RT ต่างกันอย่างไร
-6. ทำไม P router ไม่ต้องรู้ route ของลูกค้า (อธิบายด้วย label 2 ชั้น)
+6. ทำไม P router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* ไม่ต้องรู้ route ของลูกค้า (อธิบายด้วย label 2 ชั้น)
 7. ลูกค้าใช้ AS 65101 ทุกสาขา route ไม่ข้ามสาขา เพราะอะไร แก้อย่างไร
-8. Segment Routing ต่างจาก RSVP-TE อย่างไร
+8. Segment Routing *(การกำหนดเส้นทางโดยใส่รายการจุดผ่านไว้ใน packet)* ต่างจาก RSVP-TE อย่างไร
 9. Prefix-SID กับ Adjacency-SID ต่างกันอย่างไร
 10. TI-LFA ให้ประโยชน์อะไร
 
 <details><summary><b>เฉลย</b></summary>
 
-1. CE = router ของลูกค้า (ไม่รู้ MPLS); PE = ขอบ SP มี VRF ใส่/ถอด label คุย MP-BGP; P = core ที่ swap label อย่างเดียว
-2. 4 ส่วน: label 20 บิต, TC 3 บิต, S (bottom of stack) 1 บิต, TTL 8 บิต
+1. CE = router ของลูกค้า (ไม่รู้ MPLS); PE = ขอบ SP มี VRF *(routing table แยกหลายชุดบนอุปกรณ์เดียว)* ใส่/ถอด label คุย MP-BGP; P = core ที่ swap label อย่างเดียว
+2. 4 ส่วน: label 20 บิต, TC 3 บิต, S (bottom of stack) 1 บิต, TTL *(Time To Live: ตัวนับที่ลดลงทุก hop ป้องกัน packet วนไม่รู้จบ)* 8 บิต
 3. Router ก่อนสุดท้ายถอด label บนสุดออก (PE ประกาศ implicit-null) ทำให้ PE ไม่ต้อง lookup สองครั้ง
-4. ทำงานบน L2 ไม่ใช่ IP, ใช้ TLV ขยายง่าย (TE/SR), รองรับ IPv4/IPv6 ใน instance เดียว, scale ดี
+4. ทำงานบน L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* ไม่ใช่ IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*, ใช้ TLV ขยายง่าย (TE/SR), รองรับ IPv4/IPv6 ใน instance เดียว, scale ดี
 5. RD ทำให้ prefix ที่ซ้ำกันของลูกค้าต่างรายไม่ชนกันใน BGP (VPNv4); RT ควบคุมว่า route ถูก import/export ไปยัง VRF ใด
-6. Packet มี transport label (ไป PE ปลายทาง) อยู่บน VPN label — P ดูแค่ transport label จึงต้องรู้แค่เส้นทางไป loopback ของ PE
-7. eBGP loop prevention: CE เห็น AS ของตัวเองใน AS path จึงทิ้ง — ใช้ `as-override` บน PE หรือ `allowas-in` บน CE
+6. Packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* มี transport label (ไป PE ปลายทาง) อยู่บน VPN *(อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ)* label — P ดูแค่ transport label จึงต้องรู้แค่เส้นทางไป loopback *(interface เสมือนที่ไม่มีวันล่ม ใช้อ้างอิงอุปกรณ์)* ของ PE
+7. eBGP *(BGP ระหว่างต่าง AS)* loop prevention: CE เห็น AS ของตัวเองใน AS path จึงทิ้ง — ใช้ `as-override` บน PE หรือ `allowas-in` บน CE
 8. SR ใส่ segment list ใน packet (source routing) ไม่ต้องเก็บ state ต่อ tunnel ใน core และไม่ต้องใช้ LDP/RSVP; RSVP-TE ต้องเก็บ state ทุก tunnel ทุก router
 9. Prefix-SID = ไปยัง router/prefix ด้วย shortest path ค่า global; Adjacency-SID = ออกทางลิงก์เฉพาะ ค่า local
-10. มีเส้นทางสำรองที่คำนวณไว้ล่วงหน้าครอบคลุมทุก topology สลับได้ภายใน < 50 ms โดยไม่รอ IGP converge
+10. มีเส้นทางสำรองที่คำนวณไว้ล่วงหน้าครอบคลุมทุก topology *(รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย)* สลับได้ภายใน < 50 ms โดยไม่รอ IGP *(routing protocol ภายในองค์กร เช่น OSPF)* converge
 </details>
 
 ---

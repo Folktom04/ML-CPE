@@ -2,14 +2,78 @@
 
 > อ่านจบแล้วจะ: เข้าใจ UDP และเมื่อไรควรใช้แทน TCP · เข้าใจ port, socket และ 5-tuple · จำ port สำคัญที่ใช้ในงานได้ · ตรวจว่าเครื่องเปิด port อะไรอยู่
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **Socket** | — | จุดเชื่อมต่อ = IP + port |
+| **Datagram** | — | หน่วยข้อมูลของ UDP ที่ Layer 4 |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **L4** | Layer 4 (Transport) | ชั้นที่ใช้ port และ TCP/UDP ส่งข้อมูลระหว่างแอป |
+| **ACK** | — | แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **VoIP** | Voice over IP | โทรศัพท์ผ่านเครือข่าย IP |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Broadcast** | — | การส่งถึงทุกเครื่องในวงเดียวกัน |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **TFTP** | Trivial FTP | โอนไฟล์แบบง่ายมาก ไม่มีรหัสผ่าน |
+| **QUIC** | — | protocol ขนส่งบน UDP ที่ HTTP/3 ใช้ เร็วและเข้ารหัสในตัว |
+| **TLS** | Transport Layer Security | การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL) |
+| **VPN** | Virtual Private Network | อุโมงค์เข้ารหัสผ่านเครือข่ายสาธารณะ |
+| **WireGuard** | — | VPN รุ่นใหม่ เรียบง่ายและเร็ว |
+| **IPsec** | — | ชุด protocol เข้ารหัสระดับ IP ใช้ทำ VPN |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **SMTP** | Simple Mail Transfer Protocol | protocol ส่งอีเมล |
+| **Firewall** | — | อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย |
+| **ICMP** | Internet Control Message Protocol | protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping |
+| **Port number** | — | หมายเลขระบุแอป/บริการบนเครื่อง เช่น 443 |
+| **RDP** | Remote Desktop Protocol | การควบคุมหน้าจอ Windows ระยะไกล |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **NetFlow** | — | ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร) |
+| **FTP** | File Transfer Protocol | protocol โอนไฟล์ (ไม่เข้ารหัส) |
+| **SFTP** | SSH File Transfer Protocol | การโอนไฟล์ผ่าน SSH แบบเข้ารหัส |
+| **Telnet** | — | การเข้าจัดการระยะไกลแบบไม่เข้ารหัส (ไม่ควรใช้) |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **LDAP** | Lightweight Directory Access Protocol | protocol อ่านข้อมูลผู้ใช้จาก directory |
+| **HTTPS** | — | HTTP ที่เข้ารหัสด้วย TLS |
+| **SMB** | Server Message Block | protocol แชร์ไฟล์/เครื่องพิมพ์ของ Windows |
+| **IKE** | Internet Key Exchange | ขั้นตอนเจรจาและแลกกุญแจของ IPsec |
+| **RADIUS** | — | protocol ยืนยันตัวตนผู้ใช้จาก server กลาง (นิยมกับ Wi-Fi/VPN) |
+| **TACACS+** | — | protocol ยืนยันตัวตนผู้ดูแลอุปกรณ์และบันทึกคำสั่ง |
+| **SIP** | Session Initiation Protocol | protocol ตั้งค่าการโทร VoIP |
+| **PowerShell** | — | shell/ภาษา script ของ Windows |
+| **Proxy** | — | ตัวกลางที่รับ-ส่ง request แทนอีกฝ่าย |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **NETCONF** | — | protocol จัดการ config อุปกรณ์ผ่าน XML/SSH |
+| **Least privilege** | — | ให้สิทธิ์เท่าที่จำเป็นเท่านั้น |
+| **Ransomware** | — | มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่ |
+| **NGFW** | Next-Generation Firewall | firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **MFA** | Multi-Factor Authentication | การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. UDP คืออะไร
 
-**UDP (User Datagram Protocol)** คือโปรโตคอลชั้น **Transport (L4)** แบบ
+**UDP (User Datagram *(หน่วยข้อมูลของ UDP ที่ Layer 4)* Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** คือโปรโตคอลชั้น **Transport (L4)** แบบ
 - **Connectionless:** ไม่ต้อง handshake ส่งได้ทันที
-- **Unreliable (best effort):** ไม่มี ACK, ไม่ส่งซ้ำ, ไม่เรียงลำดับ
-- **เบามาก:** header แค่ **8 ไบต์** (TCP อย่างน้อย 20 ไบต์)
+- **Unreliable (best effort):** ไม่มี ACK *(แฟล็ก TCP ยืนยันว่าได้รับข้อมูลแล้ว)*, ไม่ส่งซ้ำ, ไม่เรียงลำดับ
+- **เบามาก:** header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* แค่ **8 ไบต์** (TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* อย่างน้อย 20 ไบต์)
 - รองรับ **broadcast/multicast** (TCP ทำไม่ได้)
 
 ```
@@ -46,17 +110,17 @@
 | Broadcast/Multicast | ❌ | ✅ |
 | ตัวอย่าง | HTTP/1-2, SSH, SMTP, DB | DNS, VoIP, DHCP, QUIC |
 
-> ⚠️ เพราะ UDP ไม่มี handshake **การทดสอบ port UDP จึงยากกว่า**: ส่งไปแล้วไม่มีคำตอบ อาจเป็นได้ทั้ง "เปิดอยู่แต่ไม่ตอบ" หรือ "ถูก firewall drop" (ถ้า port ปิด ปลายทางมักตอบ ICMP Port Unreachable)
+> ⚠️ เพราะ UDP ไม่มี handshake **การทดสอบ port UDP จึงยากกว่า**: ส่งไปแล้วไม่มีคำตอบ อาจเป็นได้ทั้ง "เปิดอยู่แต่ไม่ตอบ" หรือ "ถูก firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* drop" (ถ้า port ปิด ปลายทางมักตอบ ICMP *(Internet Control Message Protocol: protocol แจ้งสถานะ/ข้อผิดพลาด ใช้กับ ping)* Port Unreachable)
 
 ---
 
 ## 2. Port Number คืออะไร
 
-IP พาข้อมูลไปถึง **เครื่อง** ส่วน **port** พาไปถึง **โปรแกรม** ในเครื่องนั้น
+IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* พาข้อมูลไปถึง **เครื่อง** ส่วน **port** พาไปถึง **โปรแกรม** ในเครื่องนั้น
 
-> 💡 IP = ที่อยู่อาคาร · Port = เลขห้อง (ห้อง 443 คือแผนกเว็บ, ห้อง 22 คือแผนก SSH)
+> 💡 IP = ที่อยู่อาคาร · Port = เลขห้อง (ห้อง 443 คือแผนกเว็บ, ห้อง 22 คือแผนก SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*)
 
-- เป็นตัวเลข **16 บิต** → 0–65535 แยกกันระหว่าง TCP และ UDP (TCP 53 กับ UDP 53 เป็นคนละ port)
+- เป็นตัวเลข **16 บิต** → 0–65535 แยกกันระหว่าง TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* และ UDP (TCP 53 กับ UDP 53 เป็นคนละ port)
 
 | ช่วง | ชื่อ | ใช้ทำอะไร |
 |---|---|---|
@@ -75,7 +139,7 @@ IP พาข้อมูลไปถึง **เครื่อง** ส่ว�
 
 ## 3. Socket และ 5-Tuple
 
-- **Socket** = IP + Protocol + Port (จุดปลายของการสื่อสาร) เช่น `TCP 93.184.216.34:443`
+- **Socket** = IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* + Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)* + Port (จุดปลายของการสื่อสาร) เช่น `TCP 93.184.216.34:443`
 - **5-Tuple** = ตัวระบุการเชื่อมต่อหนึ่งรายการให้ไม่ซ้ำกัน
   1. Source IP
   2. Destination IP
@@ -83,7 +147,7 @@ IP พาข้อมูลไปถึง **เครื่อง** ส่ว�
   4. Destination Port
   5. Protocol (TCP/UDP)
 
-**ใช้ที่ไหน:** firewall/NAT ใช้ 5-tuple ติดตาม session, load balancer/ECMP ใช้ hash ของ 5-tuple เลือกเส้นทาง, NetFlow บันทึก flow ตาม 5-tuple
+**ใช้ที่ไหน:** firewall/NAT ใช้ 5-tuple ติดตาม session, load balancer/ECMP ใช้ hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ของ 5-tuple เลือกเส้นทาง, NetFlow *(ข้อมูลสรุปการไหลของ traffic (ใครคุยกับใคร เท่าไร))* บันทึก flow ตาม 5-tuple
 
 ---
 
@@ -134,7 +198,7 @@ IP พาข้อมูลไปถึง **เครื่อง** ส่ว�
 | 179 (TCP) | BGP |
 | 830 (TCP) | NETCONF |
 
-> 💡 **เคล็ดลับจำ:** ท่องเป็นกลุ่ม: "เว็บ 80/443 · รีโมต 22/3389 · ชื่อ 53 · เวลา 123 · แจก IP 67/68 · มอนิเตอร์ 161/162/514 · อีเมล 25/587/993"
+> 💡 **เคล็ดลับจำ:** ท่องเป็นกลุ่ม: "เว็บ 80/443 · รีโมต 22/3389 · ชื่อ 53 · เวลา 123 · แจก IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* 67/68 · มอนิเตอร์ 161/162/514 · อีเมล 25/587/993"
 
 ---
 
@@ -162,10 +226,10 @@ nmap -p 22,80,443 10.0.0.5               # เครือข่ายของ�
 
 ## 6. Port กับความปลอดภัย
 
-- **เปิดเฉพาะ port ที่จำเป็น** (หลัก least privilege) ทั้งที่ host firewall และ network firewall
-- **ห้ามเปิด RDP (3389), SMB (445), Telnet (23), database port สู่อินเทอร์เน็ตโดยตรง** เป็นช่องทางหลักของ ransomware → ใช้ VPN/ZTNA แทน
-- **การเปลี่ยน port** (เช่น SSH เป็น 2222) ลดการสแกนอัตโนมัติได้บ้าง แต่ **ไม่ใช่การป้องกันที่แท้จริง**
-- NGFW ระบุ **แอปพลิเคชัน** ได้ไม่ว่าจะวิ่ง port ไหน เพราะมัลแวร์และแอปมักใช้ 443 หลบ
+- **เปิดเฉพาะ port ที่จำเป็น** (หลัก least privilege *(ให้สิทธิ์เท่าที่จำเป็นเท่านั้น)*) ทั้งที่ host firewall *(อุปกรณ์/ซอฟต์แวร์กรอง traffic ตามนโยบายความปลอดภัย)* และ network firewall
+- **ห้ามเปิด RDP (3389), SMB (445), Telnet (23), database port สู่อินเทอร์เน็ตโดยตรง** เป็นช่องทางหลักของ ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)* → ใช้ VPN/ZTNA แทน
+- **การเปลี่ยน port** (เช่น SSH *(การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* เป็น 2222) ลดการสแกนอัตโนมัติได้บ้าง แต่ **ไม่ใช่การป้องกันที่แท้จริง**
+- NGFW *(Next-Generation Firewall: firewall ที่ตรวจถึงระดับแอป มี IPS/URL filter)* ระบุ **แอปพลิเคชัน** ได้ไม่ว่าจะวิ่ง port ไหน เพราะมัลแวร์และแอปมักใช้ 443 หลบ
 
 ---
 
@@ -197,12 +261,12 @@ Port 16 บิต: 0-1023 well-known · 1024-49151 registered · 49152-65535 eph
 
 ## 9. แบบทดสอบ 10 ข้อ
 
-1. UDP header มีกี่ไบต์ มี field อะไรบ้าง
-2. ทำไม VoIP นิยมใช้ UDP
-3. ทำไม DNS ใช้ UDP เป็นหลัก แต่บางกรณีใช้ TCP
+1. UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* header *(ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ)* มีกี่ไบต์ มี field อะไรบ้าง
+2. ทำไม VoIP *(Voice over IP: โทรศัพท์ผ่านเครือข่าย IP)* นิยมใช้ UDP
+3. ทำไม DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* ใช้ UDP เป็นหลัก แต่บางกรณีใช้ TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)*
 4. ช่วง port well-known และ ephemeral คือเท่าไร
 5. 5-tuple ประกอบด้วยอะไร
-6. RDP, SNMP Trap, Syslog, NTP ใช้ port อะไร
+6. RDP *(Remote Desktop Protocol: การควบคุมหน้าจอ Windows ระยะไกล)*, SNMP *(Simple Network Management Protocol: protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์)* Trap, Syslog *(มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server)*, NTP *(Network Time Protocol: ตั้งเวลาอุปกรณ์ให้ตรงกัน)* ใช้ port อะไร
 7. HTTP/3 วิ่งบน TCP หรือ UDP
 8. คำสั่งดูว่าเครื่อง Linux เปิด port อะไรพร้อมชื่อโปรแกรม
 9. `127.0.0.1:5432` กับ `0.0.0.0:5432` ในผล `ss` ต่างกันอย่างไร
@@ -211,15 +275,15 @@ Port 16 บิต: 0-1023 well-known · 1024-49151 registered · 49152-65535 eph
 <details><summary><b>เฉลย</b></summary>
 
 1. 8 ไบต์: Source Port, Destination Port, Length, Checksum
-2. latency ต่ำสำคัญกว่าความครบ ข้อมูลเสียงที่ส่งซ้ำมาช้าใช้ไม่ได้แล้ว
-3. ถาม-ตอบสั้น ใช้ UDP เร็วและเบา; ใช้ TCP เมื่อคำตอบใหญ่ zone transfer หรือ DNS over TLS
+2. latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)* ต่ำสำคัญกว่าความครบ ข้อมูลเสียงที่ส่งซ้ำมาช้าใช้ไม่ได้แล้ว
+3. ถาม-ตอบสั้น ใช้ UDP เร็วและเบา; ใช้ TCP เมื่อคำตอบใหญ่ zone transfer หรือ DNS over TLS *(Transport Layer Security: การเข้ารหัสการเชื่อมต่อ (รุ่นใหม่ของ SSL))*
 4. Well-known 0–1023; ephemeral 49152–65535 (ตาม IANA)
-5. Source IP, Destination IP, Source Port, Destination Port, Protocol
+5. Source IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)*, Destination IP, Source Port, Destination Port, Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*
 6. RDP 3389/TCP, SNMP Trap 162/UDP, Syslog 514/UDP, NTP 123/UDP
-7. UDP (QUIC, port 443)
+7. UDP (QUIC *(protocol ขนส่งบน UDP ที่ HTTP/3 ใช้ เร็วและเข้ารหัสในตัว)*, port 443)
 8. `ss -tulpn`
 9. 127.0.0.1 รับเฉพาะในเครื่อง; 0.0.0.0 รับจากทุก interface (เข้าจากเครือข่ายได้)
-10. ถูกสแกนและ brute force ตลอดเวลา มีช่องโหว่ร้ายแรงในอดีต เป็นทางเข้าของ ransomware — ใช้ VPN/ZTNA + MFA หรือ RD Gateway แทน
+10. ถูกสแกนและ brute force ตลอดเวลา มีช่องโหว่ร้ายแรงในอดีต เป็นทางเข้าของ ransomware *(มัลแวร์เข้ารหัสไฟล์แล้วเรียกค่าไถ่)* — ใช้ VPN/ZTNA + MFA *(Multi-Factor Authentication: การยืนยันตัวตนหลายปัจจัย เช่น รหัส + มือถือ)* หรือ RD Gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* แทน
 </details>
 
 ---

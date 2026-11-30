@@ -2,18 +2,54 @@
 
 > อ่านจบแล้วจะ: เข้าใจ EIGRP และอัลกอริทึม DUAL · Successor / Feasible Successor / FD / RD / Feasibility Condition (คำนวณเองได้) · metric และ K-values · ตั้งค่าแบบ classic และ named mode · stub, summarization, unequal-cost load balancing · แก้ปัญหา neighbor และ Stuck-in-Active
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **EIGRP** | Enhanced Interior Gateway Routing Protocol | routing protocol ของ Cisco |
+| **Metric** | — | ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี |
+| **Summarization** | — | การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Multicast** | — | การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น |
+| **IPv6** | — | IP แบบ 128 บิต เช่น 2001:db8::1 |
+| **VLSM** | Variable Length Subnet Mask | การแบ่ง subnet ขนาดต่างกันตามความต้องการ |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **Topology** | — | รูปแบบการเชื่อมต่อของอุปกรณ์ในเครือข่าย |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **RTP** | Real-time Transport Protocol | protocol ส่งเสียง/วิดีโอแบบเรียลไทม์ |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Hop** | — | การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง |
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **Convergence** | — | เวลาที่ทุก router รู้เส้นทางใหม่ตรงกันหลังมีการเปลี่ยนแปลง |
+| **Subnet** | — | วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Hub** | — | อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. EIGRP คืออะไร
 
-**EIGRP (Enhanced Interior Gateway Routing Protocol)** — routing protocol ที่ Cisco พัฒนา (เผยแพร่เป็น RFC 7868 แบบ informational ปี 2016 แต่ในทางปฏิบัติยังใช้กับอุปกรณ์ Cisco เป็นหลัก)
+**EIGRP (Enhanced Interior Gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* Routing Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*)** — routing protocol ที่ Cisco พัฒนา (เผยแพร่เป็น RFC *(Request for Comments: เอกสารมาตรฐานของอินเทอร์เน็ต (IETF))* 7868 แบบ informational ปี 2016 แต่ในทางปฏิบัติยังใช้กับอุปกรณ์ Cisco เป็นหลัก)
 - **Advanced distance vector** (บางตำราเรียก hybrid): ได้ข้อมูลจากเพื่อนบ้านแบบ distance vector แต่มีฟีเจอร์คล้าย link state (neighbor, ส่ง update เฉพาะเมื่อมีการเปลี่ยนแปลง)
 - อัลกอริทึม **DUAL (Diffusing Update Algorithm)** — รับประกันไม่เกิด loop และ **มีเส้นทางสำรองเตรียมไว้** → converge เร็วมาก
 - **AD:** **90** (internal), **170** (external), 5 (summary)
-- IP protocol **88**, multicast **224.0.0.10** (IPv6: ff02::a)
-- รองรับ VLSM, summarization ได้ทุก interface, **unequal-cost load balancing** (ฟีเจอร์เด่นที่ OSPF ไม่มี)
+- IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* protocol **88**, multicast *(การส่งถึงกลุ่มเครื่องที่สมัครรับเท่านั้น)* **224.0.0.10** (IPv6 *(IP แบบ 128 บิต เช่น 2001:db8::1)*: ff02::a)
+- รองรับ VLSM *(Variable Length Subnet Mask: การแบ่ง subnet ขนาดต่างกันตามความต้องการ)*, summarization *(การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว)* ได้ทุก interface, **unequal-cost load balancing** (ฟีเจอร์เด่นที่ OSPF *(Open Shortest Path First: routing protocol แบบ link-state ใช้ในองค์กร)* ไม่มี)
 
-**ใช้ที่ไหน:** องค์กรที่ใช้อุปกรณ์ Cisco ทั้งหมด โดยเฉพาะ WAN hub-and-spoke/DMVPN · ถ้ามีหลายยี่ห้อ → ใช้ OSPF
+**ใช้ที่ไหน:** องค์กรที่ใช้อุปกรณ์ Cisco ทั้งหมด โดยเฉพาะ WAN *(Wide Area Network: เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ)* hub-and-spoke/DMVPN · ถ้ามีหลายยี่ห้อ → ใช้ OSPF
 
 ---
 
@@ -26,7 +62,7 @@
 | **Routing table** | เส้นทางที่ดีที่สุด (successor) | `show ip route eigrp` |
 
 ### Packet Types
-Hello (ค้นหา/รักษา neighbor ทุก 5 วินาทีบน LAN, hold time 15 วินาที) · Update · Query · Reply · Ack — ส่งแบบ **reliable** ด้วย RTP (Reliable Transport Protocol) ของ EIGRP เอง
+Hello (ค้นหา/รักษา neighbor ทุก 5 วินาทีบน LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)*, hold time 15 วินาที) · Update · Query · Reply · Ack — ส่งแบบ **reliable** ด้วย RTP (Reliable Transport Protocol *(ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน)*) ของ EIGRP เอง
 
 ---
 
@@ -40,11 +76,11 @@ Hello (ค้นหา/รักษา neighbor ทุก 5 วินาที�
  BW    = 10^7 / bandwidth ที่ต่ำที่สุดตลอดเส้นทาง (kbps)
  Delay = ผลรวม delay ของทุก interface ตลอดเส้นทาง (หน่วย 10 ไมโครวินาที)
 ```
-- ใช้ **bandwidth ต่ำสุด (คอขวด)** + **delay รวม** → สะท้อนเส้นทางจริงดีกว่า hop count
+- ใช้ **bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* ต่ำสุด (คอขวด)** + **delay รวม** → สะท้อนเส้นทางจริงดีกว่า hop *(การผ่านอุปกรณ์ L3 (router) หนึ่งครั้งระหว่างทาง)* count
 - **K-values ต้องตรงกัน** ทุก neighbor ไม่เช่นนั้นจะไม่เป็น neighbor
 - **Wide metrics (named mode):** รองรับ interface ความเร็วสูง (10G ขึ้นไป) ได้ดีกว่า metric แบบ 32 บิตเดิม
 
-> 💡 ปรับเส้นทางให้ใช้ **delay** (`delay` ใต้ interface) แทนการแก้ bandwidth เพราะค่า bandwidth ถูกใช้โดยฟีเจอร์อื่นด้วย (QoS, OSPF cost)
+> 💡 ปรับเส้นทางให้ใช้ **delay** (`delay` ใต้ interface) แทนการแก้ bandwidth เพราะค่า bandwidth ถูกใช้โดยฟีเจอร์อื่นด้วย (QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)*, OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* cost)
 
 ---
 
@@ -77,7 +113,7 @@ Hello (ค้นหา/รักษา neighbor ทุก 5 วินาที�
    ผ่าน R3: 30 + 25 = 55  · RD 25 < FD 30 ✅ → Feasible Successor
    ผ่าน R4: 40 + 50 = 90  · RD 50 > FD 30 ❌ → ไม่เป็น FS (อาจ loop ได้)
 ```
-- **R2 เสีย** → R1 ใช้ R3 (FS) **ทันที** ไม่ต้องถามใคร (convergence ระดับมิลลิวินาที) ✅
+- **R2 เสีย** → R1 ใช้ R3 (FS) **ทันที** ไม่ต้องถามใคร (convergence *(เวลาที่ทุก router รู้เส้นทางใหม่ตรงกันหลังมีการเปลี่ยนแปลง)* ระดับมิลลิวินาที) ✅
 - ถ้า **ไม่มี FS** → route เข้าสถานะ **Active** แล้วส่ง **Query** ถามเพื่อนบ้านทุกตัว รอ **Reply** ครบจึงเลือกเส้นทางใหม่
 
 ### Passive vs Active
@@ -117,14 +153,14 @@ router eigrp CORP
 ```
 
 ### เงื่อนไข Neighbor
-**AS number ตรงกัน · K-values ตรงกัน · subnet เดียวกัน · authentication ตรงกัน** (hello/hold timer ไม่จำเป็นต้องตรงกัน — ต่างจาก OSPF)
+**AS number ตรงกัน · K-values ตรงกัน · subnet *(วงเครือข่ายย่อยที่แบ่งจาก IP วงใหญ่)* เดียวกัน · authentication ตรงกัน** (hello/hold timer ไม่จำเป็นต้องตรงกัน — ต่างจาก OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)*)
 
 ---
 
 ## 6. ฟีเจอร์สำคัญ
 
 ### 6.1 Unequal-Cost Load Balancing (Variance)
-OSPF กระจายได้เฉพาะเส้นทาง cost เท่ากัน EIGRP กระจาย **เส้นทาง metric ไม่เท่ากัน** ได้ตามสัดส่วน
+OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* กระจายได้เฉพาะเส้นทาง cost เท่ากัน EIGRP *(Enhanced Interior Gateway Routing Protocol: routing protocol ของ Cisco)* กระจาย **เส้นทาง metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* ไม่เท่ากัน** ได้ตามสัดส่วน
 ```
  variance 2 → ใช้เส้นทางที่ metric ≤ 2 × FD และต้องเป็น Feasible Successor
  ตัวอย่างข้างบน: FD 30 → ใช้ได้ถึง 60 → R3 (55, เป็น FS) ถูกใช้ร่วมกับ R2 ตามสัดส่วน
@@ -156,8 +192,8 @@ router eigrp 100
 
 เมื่อ route เป็น Active แล้วส่ง query ออกไป แต่ **ไม่ได้รับ reply ภายในเวลาที่กำหนด** (active timer ประมาณ 3 นาที) → ตัดความสัมพันธ์กับ neighbor ที่ไม่ตอบ → route flap และอาจลามไปทั้งเครือข่าย
 
-**สาเหตุ:** query กระจายไกลเกิน (เครือข่ายใหญ่ไม่มี summary/stub), ลิงก์ช้า/packet loss, CPU router สูง
-**ป้องกัน:** **stub** ที่สาขา, **summarization**, ออกแบบเป็นลำดับชั้น, ลิงก์ที่มีคุณภาพ (EIGRP รุ่นใหม่มี SIA-Query/Reply ช่วยระหว่างรอ)
+**สาเหตุ:** query กระจายไกลเกิน (เครือข่ายใหญ่ไม่มี summary/stub), ลิงก์ช้า/packet loss, CPU router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* สูง
+**ป้องกัน:** **stub** ที่สาขา, **summarization** *(การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว)*, ออกแบบเป็นลำดับชั้น, ลิงก์ที่มีคุณภาพ (EIGRP *(routing protocol ของ Cisco)* รุ่นใหม่มี SIA-Query/Reply ช่วยระหว่างรอ)
 
 ---
 
@@ -222,8 +258,8 @@ show ip eigrp neighbors / topology / route eigrp
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. EIGRP ใช้อัลกอริทึมใด และ AD ของ internal/external คือเท่าไร
-2. Metric ค่าเริ่มต้นของ EIGRP ใช้ค่าใดบ้าง
+1. EIGRP *(routing protocol ของ Cisco)* ใช้อัลกอริทึมใด และ AD ของ internal/external คือเท่าไร
+2. Metric *(ค่าต้นทุนของเส้นทาง ยิ่งน้อยยิ่งดี)* ค่าเริ่มต้นของ EIGRP ใช้ค่าใดบ้าง
 3. FD กับ RD ต่างกันอย่างไร
 4. Feasibility condition คืออะไร ทำไมรับประกันว่าไม่ loop
 5. R1 มี FD = 100 ผ่าน R2 เพื่อนบ้าน R3 มี RD = 80 (metric รวม 150) R4 มี RD = 120 (metric รวม 140) ใครเป็น FS
@@ -231,7 +267,7 @@ show ip eigrp neighbors / topology / route eigrp
 7. variance ใช้ทำอะไร มีเงื่อนไขอะไร
 8. EIGRP stub ช่วยอะไรในเครือข่าย hub-and-spoke
 9. Stuck-in-Active คืออะไร ป้องกันอย่างไร
-10. migrate จาก EIGRP ไป OSPF ต้องทำอะไรกับ AD และเพราะอะไร
+10. migrate จาก EIGRP ไป OSPF *(routing protocol แบบ link-state ใช้ในองค์กร)* ต้องทำอะไรกับ AD และเพราะอะไร
 
 <details><summary><b>เฉลย</b></summary>
 
@@ -242,8 +278,8 @@ show ip eigrp neighbors / topology / route eigrp
 5. R3 (RD 80 < FD 100) เป็น FS; R4 ไม่ใช่ (RD 120 > 100) แม้ metric รวมจะต่ำกว่า R3
 6. Route เข้า Active ส่ง query ไปเพื่อนบ้านแล้วรอ reply เพื่อหาเส้นทางใหม่
 7. Unequal-cost load balancing — ใช้เส้นทางที่ metric ≤ variance × FD และต้องเป็น feasible successor
-8. Hub ไม่ส่ง query ไปสาขา และสาขาไม่ถูกใช้เป็นทางผ่าน — ลด query scope และป้องกัน SIA
-9. Route active แล้วไม่ได้รับ reply ภายในเวลา ทำให้ตัด neighbor — ป้องกันด้วย stub, summarization, ออกแบบเป็นลำดับชั้น, ลิงก์คุณภาพดี
+8. Hub *(อุปกรณ์รุ่นเก่าที่กระจายสัญญาณไปทุกพอร์ต)* ไม่ส่ง query ไปสาขา และสาขาไม่ถูกใช้เป็นทางผ่าน — ลด query scope และป้องกัน SIA
+9. Route active แล้วไม่ได้รับ reply ภายในเวลา ทำให้ตัด neighbor — ป้องกันด้วย stub, summarization *(การรวมหลายวงให้ประกาศเป็นวงใหญ่วงเดียว)*, ออกแบบเป็นลำดับชั้น, ลิงก์คุณภาพดี
 10. เพิ่ม AD ของ EIGRP ให้สูงกว่า 110 (`distance eigrp`) เพราะ EIGRP 90 ชนะ OSPF 110 ทำให้ route ของ OSPF ไม่ถูกใช้
 </details>
 

@@ -2,11 +2,54 @@
 
 > อ่านจบแล้วจะ: เข้าใจว่าทำไมต้องมี QoS และมันช่วยเมื่อไร · Classification & Marking (CoS, DSCP) · Trust boundary · Queuing (LLQ/CBWFQ) · Policing vs Shaping · WRED · ตั้งค่า MQC บน Cisco และ tc บน Linux · ออกแบบ QoS สำหรับ voice/video
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **QoS** | Quality of Service | การจัดลำดับความสำคัญของ traffic |
+| **CoS** | Class of Service | ค่าความสำคัญใน VLAN tag (L2) |
+| **DSCP** | Differentiated Services Code Point | ค่าใน IP header บอกระดับความสำคัญของ traffic |
+| **Policing** | — | การจำกัดความเร็วโดยทิ้งส่วนที่เกิน |
+| **Shaping** | — | การจำกัดความเร็วโดยพักส่วนที่เกินไว้ส่งทีหลัง |
+| **Packet** | — | หน่วยข้อมูลที่ Layer 3 (มี IP address) |
+| **VoIP** | Voice over IP | โทรศัพท์ผ่านเครือข่าย IP |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **Latency** | — | เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง |
+| **TCP** | Transmission Control Protocol | protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ |
+| **Jitter** | — | ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก |
+| **LAN** | Local Area Network | เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร |
+| **Uplink** | — | ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน |
+| **Wi-Fi** | — | เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11 |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **802.1Q** | — | มาตรฐานการติด tag VLAN บน trunk |
+| **L3** | Layer 3 (Network) | ชั้นที่ส่งข้อมูลข้ามวงด้วย IP address (routing) |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **Header** | — | ส่วนหัวของข้อมูลที่บอกที่อยู่และวิธีจัดการ |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **RFC** | Request for Comments | เอกสารมาตรฐานของอินเทอร์เน็ต (IETF) |
+| **SIP** | Session Initiation Protocol | protocol ตั้งค่าการโทร VoIP |
+| **OSPF** | Open Shortest Path First | routing protocol แบบ link-state ใช้ในองค์กร |
+| **BGP** | Border Gateway Protocol | routing protocol ระหว่างองค์กร/ISP ที่อินเทอร์เน็ตใช้ |
+| **WAN** | Wide Area Network | เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **UDP** | User Datagram Protocol | protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง |
+| **CLI** | Command Line Interface | การสั่งงานด้วยการพิมพ์คำสั่ง |
+| **MPLS** | Multiprotocol Label Switching | เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **SNMP** | Simple Network Management Protocol | protocol สำหรับ monitor/อ่านข้อมูลอุปกรณ์ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้องมี QoS
 
-เครือข่ายส่งทุก packet แบบ **best effort** (มาก่อนส่งก่อน) — เมื่อลิงก์ **แน่น (congestion)** packet ต้องรอคิวหรือถูกทิ้ง ซึ่งกระทบแอปแต่ละแบบต่างกัน
+เครือข่ายส่งทุก packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* แบบ **best effort** (มาก่อนส่งก่อน) — เมื่อลิงก์ **แน่น (congestion)** packet ต้องรอคิวหรือถูกทิ้ง ซึ่งกระทบแอปแต่ละแบบต่างกัน
 
 | แอป | ทนต่ออะไรได้ | ต้องการ |
 |---|---|---|
@@ -16,12 +59,12 @@
 | **Bulk (backup, update, ดาวน์โหลด)** | ทน delay ได้มาก (TCP ส่งซ้ำได้) | ได้ bandwidth ที่เหลือ |
 | Scavenger (YouTube/เกม/P2P) | อะไรก็ได้ | ได้น้อยที่สุด |
 
-**เกณฑ์สำหรับ voice (ITU-T G.114 และแนวปฏิบัติทั่วไป):** one-way latency **< 150 ms**, jitter **< 30 ms**, loss **< 1%**
+**เกณฑ์สำหรับ voice (ITU-T G.114 และแนวปฏิบัติทั่วไป):** one-way latency **< 150 ms**, jitter *(ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก)* **< 30 ms**, loss **< 1%**
 
 > 🔑 **QoS ไม่ได้สร้าง bandwidth เพิ่ม** — มันแค่ **จัดลำดับว่าใครได้ก่อน/ใครถูกทิ้งก่อน** เมื่อเกิด congestion
 > **ถ้าลิงก์ไม่เคยแน่น QoS ก็ไม่มีผลอะไร** (ไม่มีคิวให้จัดลำดับ) · และถ้าลิงก์แน่นตลอดเวลา → ต้องเพิ่ม bandwidth ไม่ใช่แค่ทำ QoS
 
-**จุดที่มักเกิด congestion:** WAN/อินเทอร์เน็ต (ลิงก์ช้ากว่า LAN มาก), uplink ที่ oversubscribe, จุดที่ความเร็วลดลง (10G → 1G), Wi-Fi
+**จุดที่มักเกิด congestion:** WAN/อินเทอร์เน็ต (ลิงก์ช้ากว่า LAN *(Local Area Network: เครือข่ายในพื้นที่จำกัด เช่น ในบ้านหรืออาคาร)* มาก), uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)* ที่ oversubscribe, จุดที่ความเร็วลดลง (10G → 1G), Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)*
 
 ---
 
@@ -68,7 +111,7 @@
 
 ## 4. Trust Boundary — เชื่อ marking ของใคร
 
-ถ้าเชื่อ DSCP ที่เครื่องผู้ใช้แปะมาทั้งหมด → ผู้ใช้ตั้ง EF ให้ BitTorrent ได้ → แย่ง queue ของเสียง
+ถ้าเชื่อ DSCP *(Differentiated Services Code Point: ค่าใน IP header บอกระดับความสำคัญของ traffic)* ที่เครื่องผู้ใช้แปะมาทั้งหมด → ผู้ใช้ตั้ง EF ให้ BitTorrent ได้ → แย่ง queue ของเสียง
 
 **Trust boundary** = จุดที่เริ่มเชื่อ marking — **ควรอยู่ใกล้ต้นทางที่สุดที่ควบคุมได้**
 ```
@@ -115,21 +158,21 @@
 | ใช้ที่ | ISP บังคับตามสัญญา, จำกัด guest/scavenger ขาเข้า | **ฝั่งลูกค้าก่อนส่งเข้า ISP** |
 
 ### ทำไมต้อง Shape ก่อนส่งเข้า WAN
-ลิงก์ Ethernet ไป ISP เป็น 1 Gbps แต่ซื้อบริการ 100 Mbps → router คิดว่ามี 1G จึงไม่มีคิว (QoS ไม่ทำงาน) แล้ว **ISP ทิ้ง packet ส่วนเกินแบบสุ่ม** (ไม่สนใจว่าเป็นเสียง)
+ลิงก์ Ethernet ไป ISP เป็น 1 Gbps แต่ซื้อบริการ 100 Mbps → router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)* คิดว่ามี 1G จึงไม่มีคิว (QoS *(Quality of Service: การจัดลำดับความสำคัญของ traffic)* ไม่ทำงาน) แล้ว **ISP ทิ้ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ส่วนเกินแบบสุ่ม** (ไม่สนใจว่าเป็นเสียง)
 → **Shape ที่ 100 Mbps** ทำให้คิวเกิดที่ router ของเรา → LLQ ทำงาน → เราเป็นผู้เลือกว่าทิ้งอะไร (**hierarchical QoS: shaper + child policy LLQ**)
 
 ---
 
 ## 7. Congestion Avoidance: WRED
 
-เมื่อคิวเต็ม จะทิ้ง packet ท้ายคิวทั้งหมด (**tail drop**) → TCP ทุก session ลดความเร็วพร้อมกันแล้วเร่งพร้อมกัน (**TCP global synchronization**) → ใช้ลิงก์ได้ไม่เต็ม
-**WRED (Weighted Random Early Detection)** สุ่มทิ้ง packet **ความสำคัญต่ำก่อน** ตั้งแต่คิวเริ่มแน่น ให้ TCP บาง session ชะลอก่อน · **ห้ามใช้กับคิว voice** (UDP ไม่ชะลอตาม)
+เมื่อคิวเต็ม จะทิ้ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* ท้ายคิวทั้งหมด (**tail drop**) → TCP *(Transmission Control Protocol: protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* ทุก session ลดความเร็วพร้อมกันแล้วเร่งพร้อมกัน (**TCP global synchronization**) → ใช้ลิงก์ได้ไม่เต็ม
+**WRED (Weighted Random Early Detection)** สุ่มทิ้ง packet **ความสำคัญต่ำก่อน** ตั้งแต่คิวเริ่มแน่น ให้ TCP บาง session ชะลอก่อน · **ห้ามใช้กับคิว voice** (UDP *(User Datagram Protocol: protocol ส่งข้อมูลแบบเร็ว ไม่รับประกันการถึง)* ไม่ชะลอตาม)
 
 ---
 
 ## 8. ตั้งค่า QoS บน Cisco (MQC)
 
-**MQC = Modular QoS CLI**: `class-map` (แยก) → `policy-map` (ทำอะไร) → `service-policy` (ผูกกับ interface)
+**MQC = Modular QoS CLI** *(Command Line Interface: การสั่งงานด้วยการพิมพ์คำสั่ง)*: `class-map` (แยก) → `policy-map` (ทำอะไร) → `service-policy` (ผูกกับ interface)
 
 ```
 ! 1) Classification
@@ -191,7 +234,7 @@ tc -s qdisc show dev eth0
 ```
 
 ### Wi-Fi: WMM
-802.11e/**WMM** มี 4 access category: **Voice, Video, Best effort, Background** — map จาก DSCP ให้ถูกต้องบน WLC/AP
+802.11e/**WMM** มี 4 access category: **Voice, Video, Best effort, Background** — map จาก DSCP *(ค่าใน IP header บอกระดับความสำคัญของ traffic)* ให้ถูกต้องบน WLC/AP
 
 ---
 
@@ -199,10 +242,10 @@ tc -s qdisc show dev eth0
 
 1. **กำหนด class** ขององค์กร (4, 8 หรือ 12 class — เริ่มจาก 4–5 class ก็พอ)
 2. **Marking ใกล้ต้นทาง** + กำหนด trust boundary
-3. **Queuing ทุกจุดที่อาจแน่น** (WAN, uplink, Wi-Fi)
+3. **Queuing ทุกจุดที่อาจแน่น** (WAN *(Wide Area Network: เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ)*, uplink *(ลิงก์จาก switch ขึ้นไปยัง switch ชั้นบน)*, Wi-Fi *(เครือข่ายไร้สายตามมาตรฐาน IEEE 802.11)*)
 4. **Shape** ที่ขอบ WAN ตามอัตราที่ซื้อ
-5. ตรวจว่า **ISP/MPLS รักษา DSCP** หรือ map เข้าคลาสของ ISP (MPLS มักมี 3–6 class)
-6. **อินเทอร์เน็ตไม่รักษา DSCP** — QoS ควบคุมได้แค่ขาออกจากเรา (ขาเข้าควบคุมได้จำกัด — ดู bandwidth management ใน ISC Level 18)
+5. ตรวจว่า **ISP/MPLS รักษา DSCP** *(ค่าใน IP header บอกระดับความสำคัญของ traffic)* หรือ map เข้าคลาสของ ISP (MPLS *(Multiprotocol Label Switching: เทคโนโลยีส่งข้อมูลด้วย label ของผู้ให้บริการ)* มักมี 3–6 class)
+6. **อินเทอร์เน็ตไม่รักษา DSCP** — QoS ควบคุมได้แค่ขาออกจากเรา (ขาเข้าควบคุมได้จำกัด — ดู bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)* management ใน ISC Level 18)
 7. **วัดผล:** MOS ของการโทร, jitter/loss, drops ต่อ class
 
 ---
@@ -237,28 +280,28 @@ Wi-Fi WMM: Voice/Video/BE/Background · Linux: tc cake
 
 ## 12. แบบทดสอบ 10 ข้อ
 
-1. QoS ช่วยได้เมื่อใด และไม่ช่วยเมื่อใด
-2. เกณฑ์ latency, jitter, loss สำหรับ voice
-3. CoS กับ DSCP ต่างกันอย่างไร ทำไมใช้ DSCP เป็นหลัก
+1. QoS *(การจัดลำดับความสำคัญของ traffic)* ช่วยได้เมื่อใด และไม่ช่วยเมื่อใด
+2. เกณฑ์ latency *(เวลาหน่วงที่ข้อมูลใช้เดินทางจากต้นทางถึงปลายทาง)*, jitter *(ความแปรปรวนของเวลาหน่วง ทำให้เสียง/วิดีโอกระตุก)*, loss สำหรับ voice
+3. CoS *(Class of Service: ค่าความสำคัญใน VLAN tag (L2))* กับ DSCP *(ค่าใน IP header บอกระดับความสำคัญของ traffic)* ต่างกันอย่างไร ทำไมใช้ DSCP เป็นหลัก
 4. DSCP ของ voice และ video conference คืออะไร (ชื่อและค่า)
 5. Trust boundary คืออะไร ควรอยู่ที่ใด
 6. LLQ ต่างจาก CBWFQ อย่างไร ทำไม priority queue ต้องมีเพดาน
-7. Policing กับ Shaping ต่างกันอย่างไร
-8. ทำไมต้อง shape ก่อนส่งเข้า WAN ที่ซื้อบริการต่ำกว่าความเร็ว interface
+7. Policing *(การจำกัดความเร็วโดยทิ้งส่วนที่เกิน)* กับ Shaping *(การจำกัดความเร็วโดยพักส่วนที่เกินไว้ส่งทีหลัง)* ต่างกันอย่างไร
+8. ทำไมต้อง shape ก่อนส่งเข้า WAN *(เครือข่ายระยะไกล เชื่อมหลายพื้นที่/สาขาผ่านผู้ให้บริการ)* ที่ซื้อบริการต่ำกว่าความเร็ว interface
 9. WRED แก้ปัญหาอะไร และไม่ควรใช้กับ class ใด
 10. ลำดับ MQC 3 ขั้นตอน และคำสั่งดูผล
 
 <details><summary><b>เฉลย</b></summary>
 
-1. ช่วยเมื่อเกิด congestion (จัดลำดับ/เลือกทิ้ง); ไม่ช่วยเมื่อลิงก์ไม่แน่น และแก้ไม่ได้ถ้าลิงก์แน่นตลอด (ต้องเพิ่ม bandwidth)
+1. ช่วยเมื่อเกิด congestion (จัดลำดับ/เลือกทิ้ง); ไม่ช่วยเมื่อลิงก์ไม่แน่น และแก้ไม่ได้ถ้าลิงก์แน่นตลอด (ต้องเพิ่ม bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)*)
 2. Latency (ทางเดียว) < 150 ms, jitter < 30 ms, loss < 1%
-3. CoS อยู่ใน 802.1Q tag (L2) หายเมื่อผ่าน router; DSCP อยู่ใน IP header (L3) อยู่ตลอดเส้นทาง จึงใช้ end-to-end
+3. CoS อยู่ใน 802.1Q *(มาตรฐานการติด tag VLAN บน trunk)* tag (L2) หายเมื่อผ่าน router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*; DSCP อยู่ใน IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* header (L3) อยู่ตลอดเส้นทาง จึงใช้ end-to-end
 4. Voice = EF (46), Video conference = AF41 (34)
 5. จุดที่เริ่มเชื่อ marking — ใกล้ต้นทางที่สุดที่ควบคุมได้ (access switch/IP phone) ไม่เชื่อ PC
 6. LLQ เพิ่ม priority queue ที่ส่งก่อนเสมอให้ voice/video; ต้องมีเพดานเพื่อไม่ให้คิวอื่นอดอยาก (starvation)
 7. Policing ทิ้ง/remark ส่วนเกินทันที; Shaping เก็บส่วนเกินไว้ใน buffer แล้วค่อยส่ง (ขาออกเท่านั้น เพิ่ม delay)
-8. ให้คิวเกิดที่ router ของเรา (ซึ่งรู้จัก class) แทนที่ ISP จะทิ้ง packet แบบสุ่ม — QoS ของเราจึงทำงาน
-9. Tail drop และ TCP global synchronization — ไม่ควรใช้กับ voice (UDP)
+8. ให้คิวเกิดที่ router ของเรา (ซึ่งรู้จัก class) แทนที่ ISP *(Internet Service Provider: ผู้ให้บริการอินเทอร์เน็ต)* จะทิ้ง packet *(หน่วยข้อมูลที่ Layer 3 (มี IP address))* แบบสุ่ม — QoS ของเราจึงทำงาน
+9. Tail drop และ TCP *(protocol ส่งข้อมูลแบบเชื่อถือได้ ครบ เรียงลำดับ)* global synchronization — ไม่ควรใช้กับ voice (UDP)
 10. class-map → policy-map → service-policy (ผูกกับ interface) — `show policy-map interface <X>`
 </details>
 

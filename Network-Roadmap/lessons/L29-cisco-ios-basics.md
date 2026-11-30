@@ -2,13 +2,51 @@
 
 > อ่านจบแล้วจะ: เข้าใจโหมดต่าง ๆ ของ IOS · ตั้งค่าเริ่มต้นและ hardening พื้นฐาน · เปิด SSH · ตั้ง IP ให้ interface · บันทึก/สำรอง config · ใช้ show command และเทคนิค CLI อย่างมืออาชีพ · เทียบคำสั่งกับยี่ห้ออื่น
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **IOS** | Cisco Internetwork Operating System | ระบบปฏิบัติการของอุปกรณ์ Cisco |
+| **SSH** | Secure Shell | การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **CLI** | Command Line Interface | การสั่งงานด้วยการพิมพ์คำสั่ง |
+| **CCNA** | — | ใบรับรองวิชาชีพเครือข่ายระดับต้นของ Cisco |
+| **OS** | Operating System | ระบบปฏิบัติการ |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Telnet** | — | การเข้าจัดการระยะไกลแบบไม่เข้ารหัส (ไม่ควรใช้) |
+| **GUI** | Graphical User Interface | หน้าจอแบบกราฟิกให้คลิกใช้งาน |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **ACL** | Access Control List | รายการกฎอนุญาต/ปฏิเสธ traffic |
+| **Hash** | — | ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง |
+| **Router** | — | อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **L2** | Layer 2 (Data Link) | ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address |
+| **SVI** | Switch Virtual Interface | interface L3 ของ VLAN บน switch (เช่น Vlan10) |
+| **Protocol** | — | ข้อตกลง/กติกาที่อุปกรณ์ใช้สื่อสารกัน |
+| **CRC** | Cyclic Redundancy Check | การตรวจความเสียหายของ frame |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **Routing table** | — | ตารางเส้นทางที่ router ใช้ตัดสินใจส่งต่อ |
+| **Trunk** | — | ลิงก์ที่ขน traffic หลาย VLAN พร้อมกันด้วย tag |
+| **MAC** | Media Access Control address | หมายเลขประจำการ์ดเครือข่าย 48 บิต |
+| **SFP** | Small Form-factor Pluggable | โมดูลเสียบพอร์ตสำหรับสายไฟเบอร์/ทองแดง |
+| **Port security** | — | จำกัด MAC ที่อนุญาตให้ต่อพอร์ต |
+| **BPDU Guard** | — | ปิดพอร์ตทันทีถ้าเจอ switch แปลกปลอม |
+| **Gateway** | — | อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. ทำไมต้อง Cisco IOS
 
-- Cisco มีส่วนแบ่งตลาดอุปกรณ์องค์กรสูง และ **CLI แบบ Cisco กลายเป็นต้นแบบ** ที่ยี่ห้ออื่นเลียนแบบ (Arista EOS, FRR, Ruijie, Huawei บางส่วน)
-- เป็นเนื้อหาหลักของ CCNA ซึ่งเป็น cert ที่ตลาดงานถามหาบ่อยที่สุด
-- ตระกูล OS: **IOS / IOS-XE** (router/switch องค์กร), **NX-OS** (Nexus data center), **IOS-XR** (ISP)
+- Cisco มีส่วนแบ่งตลาดอุปกรณ์องค์กรสูง และ **CLI *(Command Line Interface: การสั่งงานด้วยการพิมพ์คำสั่ง)* แบบ Cisco กลายเป็นต้นแบบ** ที่ยี่ห้ออื่นเลียนแบบ (Arista EOS, FRR, Ruijie, Huawei บางส่วน)
+- เป็นเนื้อหาหลักของ CCNA *(ใบรับรองวิชาชีพเครือข่ายระดับต้นของ Cisco)* ซึ่งเป็น cert ที่ตลาดงานถามหาบ่อยที่สุด
+- ตระกูล OS *(Operating System: ระบบปฏิบัติการ)*: **IOS / IOS-XE** (router/switch องค์กร), **NX-OS** (Nexus data center), **IOS-XR** (ISP)
 
 ---
 
@@ -76,7 +114,7 @@ copy running-config startup-config      (หรือ write memory / wr)
 show running-config                     ค่าปัจจุบัน
 show startup-config
 ```
-> 💡 **เทคนิคความปลอดภัยเมื่อแก้ผ่าน remote:** ก่อนแก้ค่าที่เสี่ยง (ACL, IP ของ interface ที่ใช้ SSH) ใช้ `reload in 10` — ถ้าแก้ผิดจนเข้าไม่ได้ เครื่องจะ reload กลับไปใช้ startup-config ใน 10 นาที ถ้าแก้สำเร็จให้ `reload cancel` แล้วจึงบันทึก
+> 💡 **เทคนิคความปลอดภัยเมื่อแก้ผ่าน remote:** ก่อนแก้ค่าที่เสี่ยง (ACL *(Access Control List: รายการกฎอนุญาต/ปฏิเสธ traffic)*, IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ของ interface ที่ใช้ SSH *(Secure Shell: การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)*) ใช้ `reload in 10` — ถ้าแก้ผิดจนเข้าไม่ได้ เครื่องจะ reload กลับไปใช้ startup-config ใน 10 นาที ถ้าแก้สำเร็จให้ `reload cancel` แล้วจึงบันทึก
 
 ---
 
@@ -254,14 +292,14 @@ show ip int brief: admin down = shutdown · down/down = L1 · up/down = L2 · er
 
 ## 15. แบบทดสอบ 10 ข้อ
 
-1. เรียงโหมดของ IOS จาก User EXEC ไปจนถึง Interface config พร้อมคำสั่งที่ใช้เข้า
+1. เรียงโหมดของ IOS *(Cisco Internetwork Operating System: ระบบปฏิบัติการของอุปกรณ์ Cisco)* จาก User EXEC ไปจนถึง Interface config พร้อมคำสั่งที่ใช้เข้า
 2. คำสั่งบันทึก config และถ้าไม่บันทึกแล้ว reload จะเกิดอะไร
 3. `enable secret` ดีกว่า `enable password` อย่างไร
-4. ขั้นตอนเปิด SSH v2 บน router
+4. ขั้นตอนเปิด SSH *(การเข้าจัดการเครื่องระยะไกลแบบเข้ารหัส)* v2 บน router *(อุปกรณ์ส่งข้อมูลข้ามเครือข่าย (L3) ตามตารางเส้นทาง)*
 5. ทำไมต้องใส่ `transport input ssh` และ `access-class` ที่ line vty
 6. interface แสดง `administratively down` แก้อย่างไร
 7. interface แสดง `up / down` บ่งบอกปัญหาชั้นใด
-8. switch L2 ตั้ง IP จัดการและ gateway อย่างไร
+8. switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* L2 *(Layer 2 (Data Link): ชั้นที่ส่งข้อมูลในวงเดียวกันด้วย MAC address)* ตั้ง IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* จัดการและ gateway *(อุปกรณ์ที่เป็นทางออกไปยังเครือข่ายอื่น)* อย่างไร
 9. คำสั่งแสดงเฉพาะส่วน config ของ interface ทั้งหมดจาก running-config
 10. `reload in 10` มีประโยชน์อย่างไรเมื่อแก้ config ผ่าน SSH
 
@@ -269,9 +307,9 @@ show ip int brief: admin down = shutdown · down/down = L1 · up/down = L2 · er
 
 1. `>` → `enable` → `#` → `configure terminal` → `(config)#` → `interface g0/0` → `(config-if)#`
 2. `copy running-config startup-config` (หรือ `write memory`) — ถ้าไม่บันทึก ค่าที่แก้จะหายหลัง reload
-3. secret เก็บเป็น hash ที่ถอดกลับไม่ได้ง่าย; password เก็บเป็นข้อความหรือ type 7 ที่ถอดได้
+3. secret เก็บเป็น hash *(ค่าสรุปคงที่ที่คำนวณจากข้อมูล ใช้ตรวจความถูกต้องหรือเลือกลิงก์/เส้นทาง)* ที่ถอดกลับไม่ได้ง่าย; password เก็บเป็นข้อความหรือ type 7 ที่ถอดได้
 4. ตั้ง hostname + `ip domain-name` → `crypto key generate rsa modulus 2048` → `ip ssh version 2` → สร้าง username/secret → line vty: `login local`, `transport input ssh`
-5. ปิด Telnet ที่ไม่เข้ารหัส และจำกัดให้เข้าได้เฉพาะจาก management network
+5. ปิด Telnet *(การเข้าจัดการระยะไกลแบบไม่เข้ารหัส (ไม่ควรใช้))* ที่ไม่เข้ารหัส และจำกัดให้เข้าได้เฉพาะจาก management network
 6. เข้า interface แล้วสั่ง `no shutdown`
 7. Data Link (L2) — เช่น encapsulation/keepalive ไม่ตรงกัน
 8. ตั้ง IP ที่ `interface vlan <mgmt>` + `no shutdown` และใช้ `ip default-gateway <IP>`

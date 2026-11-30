@@ -2,6 +2,49 @@
 
 > อ่านจบแล้วจะ: เข้าใจ Source of Truth (intended vs actual state) · ทำไม Excel ไม่พอ · โครงสร้างข้อมูลของ NetBox (DCIM, IPAM, circuits, virtualization) · ลำดับการใส่ข้อมูล · ใช้ REST/GraphQL API และ pynetbox · ใช้ NetBox เป็น inventory ของ Ansible/Nornir · generate config จาก NetBox · webhooks/event rules · reconciliation · data governance · Nautobot และทางเลือกอื่น
 
+<!-- glossary:start -->
+
+### 📘 คำศัพท์ในบทนี้
+
+> ศัพท์เฉพาะที่พบในบทนี้ (เนื้อหาจะมีคำอธิบายสั้น ๆ ในวงเล็บทุกครั้งที่ศัพท์ปรากฏครั้งแรกของแต่ละหัวข้อ · ดูทั้งหมดที่ [อภิธานศัพท์ A–Z](../GLOSSARY.md))
+
+| คำ | ชื่อเต็ม | ความหมาย |
+|---|---|---|
+| **Source of Truth** | — | แหล่งข้อมูลอ้างอิงหลักที่ถือว่าถูกต้องที่สุด |
+| **IPAM** | IP Address Management | ระบบจัดการและจองการใช้ IP |
+| **NetBox** | — | ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง |
+| **API** | Application Programming Interface | ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ |
+| **Git** | — | ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด |
+| **Telemetry** | — | การส่งข้อมูลสถานะจากอุปกรณ์อย่างต่อเนื่อง |
+| **VLAN** | Virtual LAN | การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน |
+| **IP** | Internet Protocol | protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย |
+| **RBAC** | Role-Based Access Control | กำหนดสิทธิ์ตามบทบาท |
+| **REST** | — | รูปแบบ API ผ่าน HTTP ที่นิยมที่สุด |
+| **Docker** | — | แพลตฟอร์มสร้างและรัน container |
+| **ISP** | Internet Service Provider | ผู้ให้บริการอินเทอร์เน็ต |
+| **Bandwidth** | — | ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที |
+| **VM** | Virtual Machine | เครื่องเสมือนที่รันบน hypervisor |
+| **JSON** | JavaScript Object Notation | รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้ |
+| **NTP** | Network Time Protocol | ตั้งเวลาอุปกรณ์ให้ตรงกัน |
+| **Syslog** | — | มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server |
+| **DNS** | Domain Name System | ระบบแปลงชื่อโดเมนเป็น IP |
+| **Ansible** | — | เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML |
+| **Nornir** | — | framework Python รัน automation กับอุปกรณ์จำนวนมาก |
+| **Switch** | — | อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2) |
+| **HTTP** | HyperText Transfer Protocol | protocol ของเว็บ |
+| **NAPALM** | — | ไลบรารี Python จัดการอุปกรณ์หลายยี่ห้อด้วยคำสั่งเดียวกัน |
+| **LLDP** | Link Layer Discovery Protocol | protocol มาตรฐานบอกข้อมูลอุปกรณ์ข้างเคียง |
+| **ARP** | Address Resolution Protocol | หา MAC address จาก IP ในวงเดียวกัน |
+| **Cloud** | — | บริการ server/เครือข่าย/ซอฟต์แวร์ผ่านอินเทอร์เน็ตแบบจ่ายตามใช้ |
+| **DHCP** | Dynamic Host Configuration Protocol | แจก IP และค่าเครือข่ายให้เครื่องอัตโนมัติ |
+| **SIEM** | Security Information and Event Management | ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย |
+| **AWS** | Amazon Web Services | ผู้ให้บริการ cloud ของ Amazon |
+| **VPC** | Virtual Private Cloud | เครือข่ายส่วนตัวเสมือนบน cloud |
+| **Azure** | — | ผู้ให้บริการ cloud ของ Microsoft |
+| **CMDB** | Configuration Management Database | ฐานข้อมูลรายการอุปกรณ์/ระบบและความสัมพันธ์ |
+
+<!-- glossary:end -->
+
 ---
 
 ## 1. Source of Truth (SoT) คืออะไร
@@ -17,7 +60,7 @@
 **ความต่างระหว่างสองอย่าง = drift/ปัญหา** → ตรวจจับและแก้ (reconciliation)
 
 ### ปัญหาเมื่อไม่มี SoT
-- IP plan อยู่ใน Excel หลายไฟล์ หลายเวอร์ชัน → **IP ชน**, ไม่รู้ว่า IP ไหนว่าง
+- IP *(Internet Protocol: protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* plan อยู่ใน Excel หลายไฟล์ หลายเวอร์ชัน → **IP ชน**, ไม่รู้ว่า IP ไหนว่าง
 - ไม่รู้ว่าสาย port 23 ของ patch panel ไปที่ไหน
 - automation ไม่มีข้อมูลที่เชื่อถือได้ให้ใช้ → เขียนค่า hard-code ในสคริปต์
 - ข้อมูลอยู่ในหัวคนคนเดียว — คนลาออก ความรู้หายไป
@@ -36,8 +79,8 @@
 
 ## 2. NetBox คืออะไร
 
-**NetBox** = open source (Python/Django) สำหรับ **DCIM + IPAM** และ SoT ของเครือข่าย (เริ่มที่ DigitalOcean, ปัจจุบันดูแลโดย NetBox Labs) — มี UI, REST API, GraphQL, plugins, webhooks/event rules, custom fields
-**Nautobot** = fork ของ NetBox ที่เน้น automation platform (Jobs, GraphQL, Git integration) — แนวคิดคล้ายกัน
+**NetBox** = open source (Python/Django) สำหรับ **DCIM + IPAM** *(IP Address Management: ระบบจัดการและจองการใช้ IP)* และ SoT ของเครือข่าย (เริ่มที่ DigitalOcean, ปัจจุบันดูแลโดย NetBox Labs) — มี UI, REST *(รูปแบบ API ผ่าน HTTP ที่นิยมที่สุด)* API *(Application Programming Interface: ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)*, GraphQL, plugins, webhooks/event rules, custom fields
+**Nautobot** = fork ของ NetBox ที่เน้น automation platform (Jobs, GraphQL, Git *(ระบบเก็บประวัติการแก้ไขไฟล์/โค้ด)* integration) — แนวคิดคล้ายกัน
 
 ### ติดตั้ง (lab) ด้วย Docker
 ```bash
@@ -80,15 +123,15 @@ docker compose exec netbox /opt/netbox/netbox/manage.py createsuperuser
  VLAN Group (scope = site) → VLAN (20 USERS)
  ASN, Route target, Service (port/protocol บนอุปกรณ์)
 ```
-- **"Get next available prefix/IP"** — จองอัตโนมัติผ่าน UI/API (กัน IP ชน)
+- **"Get next available prefix/IP"** — จองอัตโนมัติผ่าน UI/API (กัน IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ชน)
 - ตรวจ **utilization** ของ prefix
 
 ### อื่น ๆ
-- **Circuits:** provider (ISP), circuit ID, bandwidth, termination ที่ site — ผูก contract
-- **Virtualization:** cluster, VM, VM interfaces
+- **Circuits:** provider (ISP), circuit ID, bandwidth *(ความจุสูงสุดของลิงก์ที่ส่งข้อมูลได้ต่อวินาที)*, termination ที่ site — ผูก contract
+- **Virtualization:** cluster, VM *(Virtual Machine: เครื่องเสมือนที่รันบน hypervisor)*, VM interfaces
 - **Tenancy:** ลูกค้า/แผนก · **Contacts** · **Tags** · **Custom fields** (เช่น "maintenance contract end")
-- **Config contexts:** ข้อมูล JSON ต่อ site/role/platform (เช่น NTP, syslog, DNS ของแต่ละ site) — ใช้ใน template
-- **Config templates (Jinja2) + render config** ในตัว (NetBox 3.5+)
+- **Config contexts:** ข้อมูล JSON *(JavaScript Object Notation: รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้)* ต่อ site/role/platform (เช่น NTP *(Network Time Protocol: ตั้งเวลาอุปกรณ์ให้ตรงกัน)*, syslog *(มาตรฐานการส่ง log จากอุปกรณ์ไปยัง server)*, DNS *(Domain Name System: ระบบแปลงชื่อโดเมนเป็น IP)* ของแต่ละ site) — ใช้ใน template
+- **Config templates (Jinja2) + render config** ในตัว (NetBox *(ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง)* 3.5+)
 
 ---
 
@@ -105,7 +148,7 @@ docker compose exec netbox /opt/netbox/netbox/manage.py createsuperuser
  8. Circuits / Providers
 ```
 - **devicetype-library** (GitHub community) มี device type หลายพันรุ่นพร้อม interface — import ได้ไม่ต้องพิมพ์เอง
-- ข้อมูลเริ่มต้นจำนวนมาก: **CSV/YAML bulk import** ใน UI หรือสคริปต์ API
+- ข้อมูลเริ่มต้นจำนวนมาก: **CSV/YAML bulk import** ใน UI หรือสคริปต์ API *(ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)*
 
 ### Naming convention ตัวอย่าง
 ```
@@ -176,7 +219,7 @@ ansible-playbook -i netbox_inventory.yml site.yml --limit sites_bkk_hq
 ### Nornir
 `nornir_netbox` plugin ใช้ NetBox เป็น inventory (filter ตาม site/role/tag)
 
-**ผลลัพธ์:** เพิ่ม switch ใหม่ใน NetBox → automation รู้จักทันที — ไม่ต้องแก้ไฟล์ hosts
+**ผลลัพธ์:** เพิ่ม switch *(อุปกรณ์เชื่อมเครื่องในวงเดียวกัน ส่งต่อตาม MAC address (L2))* ใหม่ใน NetBox → automation รู้จักทันที — ไม่ต้องแก้ไฟล์ hosts
 
 ---
 
@@ -207,9 +250,9 @@ interface {{ intf.name }}
 ```
 
 ### Webhooks / Event Rules
-เมื่อข้อมูลใน NetBox เปลี่ยน → ส่ง HTTP POST ไปยังระบบอื่น
-- สร้าง VLAN ใหม่ใน NetBox → trigger pipeline (GitHub Actions/AWX) → generate config → PR → deploy
-- เพิ่ม IP ใน NetBox → อัปเดต DNS (Infoblox/PowerDNS)
+เมื่อข้อมูลใน NetBox เปลี่ยน → ส่ง HTTP *(HyperText Transfer Protocol: protocol ของเว็บ)* POST ไปยังระบบอื่น
+- สร้าง VLAN *(Virtual LAN: การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* ใหม่ใน NetBox → trigger pipeline (GitHub Actions/AWX) → generate config → PR → deploy
+- เพิ่ม IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ใน NetBox → อัปเดต DNS (Infoblox/PowerDNS)
 - อุปกรณ์ status = decommissioning → ลบจาก monitoring
 
 ---
@@ -238,10 +281,10 @@ for d in nb.dcim.devices.filter(status="active", platform="cisco_ios"):
 
 ## 9. Data Governance
 
-- **ใครแก้อะไรได้** (RBAC: helpdesk อ่าน, network team แก้ IPAM, automation account เฉพาะ API)
-- **กระบวนการ:** การเปลี่ยนเครือข่ายเริ่มที่ NetBox ก่อน (planned → active) ไม่ใช่แก้อุปกรณ์แล้วค่อยมาอัปเดต
+- **ใครแก้อะไรได้** (RBAC *(Role-Based Access Control: กำหนดสิทธิ์ตามบทบาท)*: helpdesk อ่าน, network team แก้ IPAM *(ระบบจัดการและจองการใช้ IP)*, automation account เฉพาะ API *(ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)*)
+- **กระบวนการ:** การเปลี่ยนเครือข่ายเริ่มที่ NetBox *(ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง)* ก่อน (planned → active) ไม่ใช่แก้อุปกรณ์แล้วค่อยมาอัปเดต
 - **มาตรฐาน:** naming, tag, custom fields ที่บังคับ, **custom validators** (เช่น device ต้องมี tenant)
-- **Change log/journal** เก็บประวัติ, ส่ง log ไป SIEM
+- **Change log/journal** เก็บประวัติ, ส่ง log ไป SIEM *(Security Information and Event Management: ระบบรวมและวิเคราะห์ log ด้านความปลอดภัย)*
 - สำรองข้อมูล DB (PostgreSQL) และ media ประจำ, ทดสอบ restore
 - เริ่มจาก **ขอบเขตเล็กแต่ถูกต้อง** (IPAM + devices ของ 1 site) ดีกว่าใส่ทุกอย่างแต่ผิดครึ่งหนึ่ง
 
@@ -290,12 +333,12 @@ Governance: RBAC · process (NetBox first) · naming · validators · backup
 
 ## 13. แบบทดสอบ 10 ข้อ
 
-1. Source of Truth ต่างจาก monitoring อย่างไร
-2. ทำไม Excel ไม่เหมาะเป็น IPAM ระยะยาว (4 ข้อ)
-3. Device Type และ Platform ใน NetBox ใช้ทำอะไร
+1. Source of Truth *(แหล่งข้อมูลอ้างอิงหลักที่ถือว่าถูกต้องที่สุด)* ต่างจาก monitoring อย่างไร
+2. ทำไม Excel ไม่เหมาะเป็น IPAM *(ระบบจัดการและจองการใช้ IP)* ระยะยาว (4 ข้อ)
+3. Device Type และ Platform ใน NetBox *(ระบบเก็บข้อมูลอุปกรณ์และ IP เป็นแหล่งข้อมูลจริง)* ใช้ทำอะไร
 4. ลำดับการใส่ข้อมูลใน NetBox ที่เหมาะสม
 5. จะจอง /24 ถัดไปที่ว่างจาก 10.10.0.0/16 ด้วย pynetbox อย่างไร
-6. NetBox ช่วย Ansible ได้อย่างไร
+6. NetBox ช่วย Ansible *(เครื่องมือ automation ที่เขียนขั้นตอนเป็นไฟล์ YAML)* ได้อย่างไร
 7. Config context ใช้ทำอะไร
 8. Webhook ของ NetBox ใช้ทำ automation อะไรได้บ้าง (2 ตัวอย่าง)
 9. Reconciliation คืออะไร ยกตัวอย่าง
@@ -304,13 +347,13 @@ Governance: RBAC · process (NetBox first) · naming · validators · backup
 <details><summary><b>เฉลย</b></summary>
 
 1. SoT เก็บสถานะที่ตั้งใจ (ควรเป็น); monitoring แสดงสถานะจริงปัจจุบัน
-2. ไม่มี API, ไม่มี validation (IP ซ้ำ/ผิดรูปแบบ), ข้อมูลไม่สัมพันธ์กัน, แก้พร้อมกันชน/ไม่มีประวัติ, ไม่มี RBAC
+2. ไม่มี API *(ช่องทางให้โปรแกรมสั่งงาน/ดึงข้อมูลจากระบบ)*, ไม่มี validation (IP *(protocol ที่กำหนดที่อยู่และส่งข้อมูลข้ามเครือข่าย)* ซ้ำ/ผิดรูปแบบ), ข้อมูลไม่สัมพันธ์กัน, แก้พร้อมกันชน/ไม่มีประวัติ, ไม่มี RBAC *(กำหนดสิทธิ์ตามบทบาท)*
 3. Device Type เป็นแม่แบบรุ่น (สร้าง interface/power port อัตโนมัติ); Platform บอก OS/driver สำหรับ automation (เช่น cisco_ios)
 4. Sites/locations/tenants → manufacturers/device types/roles/platforms → racks → IPAM (aggregates/VRF/prefixes/VLANs) → devices → IP ผูก interface → cables → circuits
 5. `nb.ipam.prefixes.get(prefix="10.10.0.0/16").available_prefixes.create({"prefix_length": 24, ...})`
 6. เป็น dynamic inventory (nb_inventory) จัดกลุ่มตาม site/role/platform พร้อมตัวแปรและ config context — เพิ่มอุปกรณ์ใน NetBox แล้ว automation รู้จักทันที
-7. เก็บข้อมูล JSON ตาม site/role/platform (เช่น NTP/syslog/DNS) ให้อุปกรณ์รับค่าตามบริบท ใช้ใน template
-8. เพิ่ม VLAN แล้ว trigger pipeline generate/deploy config, เพิ่ม IP แล้วอัปเดต DNS, เปลี่ยน status แล้วอัปเดต monitoring
+7. เก็บข้อมูล JSON *(รูปแบบข้อมูลแบบมีโครงสร้างที่ API นิยมใช้)* ตาม site/role/platform (เช่น NTP/syslog/DNS) ให้อุปกรณ์รับค่าตามบริบท ใช้ใน template
+8. เพิ่ม VLAN *(การแบ่ง switch เป็นหลายเครือข่ายเสมือนที่แยกกัน)* แล้ว trigger pipeline generate/deploy config, เพิ่ม IP แล้วอัปเดต DNS *(ระบบแปลงชื่อโดเมนเป็น IP)*, เปลี่ยน status แล้วอัปเดต monitoring
 9. การเทียบข้อมูลใน NetBox กับของจริงแล้วแก้ส่วนต่าง เช่น serial/VLAN/IP ของอุปกรณ์ไม่ตรงกับที่บันทึกไว้
 10. เกิด drift — ข้อมูลใน NetBox ผิด automation อาจเขียนทับหรือทำผิดพลาด — แก้ด้วยกระบวนการ (เปลี่ยนที่ NetBox ก่อน/ผ่าน pipeline หรือ self-service), RBAC, และ reconciliation report ประจำ
 </details>
