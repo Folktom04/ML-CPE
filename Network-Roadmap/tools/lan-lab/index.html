@@ -136,7 +136,7 @@ textarea.script:focus-visible{outline:2px solid var(--accent)}
 .qcard b{font-family:var(--display);font-weight:600}
 .qcard small{grid-column:1/-1;color:var(--muted);font-size:.78rem;line-height:1.4}
 .lvl{font-size:.7rem;border:1px solid currentColor;border-radius:99px;padding:0 8px;align-self:start;white-space:nowrap}
-.lvl.e{color:var(--ok)} .lvl.m{color:var(--warn)} .lvl.h{color:var(--bad)}
+.lvl.e{color:var(--ok)} .lvl.m{color:var(--warn)} .lvl.h{color:var(--bad)} .lvl.a{color:var(--wifi)}
 .done-chip{color:var(--ok);font-size:.75rem}
 .ticket{background:var(--bg);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 3px 0 0 var(--warn)}
 ul.goals,ul.hints{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.85rem}
@@ -336,7 +336,7 @@ function nextHop(fromId,dstId,inLinkId){
   const prev={}, q=[fromId], seen=new Set([fromId]);
   while(q.length){ const id=q.shift(); if(id===dstId) break;
     for(const l of linksOf(id)){ if(id===fromId&&l.id===inLinkId) continue; const o=other(l,id); if(seen.has(o)) continue;
-      const on=byId(o); if(o!==dstId&&isHost(on)) continue; seen.add(o); prev[o]={id,l:l.id}; q.push(o); } }
+      const on=byId(o); if(o!==dstId&&(isHost(on)||on.type==='internet')) continue; seen.add(o); prev[o]={id,l:l.id}; q.push(o); } }
   if(!prev[dstId]) return null; let cur=dstId; while(prev[cur].id!==fromId) cur=prev[cur].id; return prev[cur].l;
 }
 const subnetOf=n=>n.ip&&n.ip.startsWith('169.254.')?'169.254':n.ip&&n.ip.startsWith('192.168.')?n.ip.split('.').slice(0,3).join('.'):n.ip?'x'+n.ip:'';
@@ -475,7 +475,7 @@ function arrive(pk,nodeId,inLink){
   { const s0=byId(pk.src), d0=byId(pk.dst); if(node.type!=='wrouter'&&s0&&d0&&isHost(s0)&&isHost(d0)&&subnetOf(s0)===subnetOf(d0)) return; }
   pk.routed=true;
   const l=nextHop(node.id,pk.dst,inLink);
-  if(!l){ mark(node,'drop','✕'); log(`${node.name} ไม่มีเส้นทางไป ${byId(pk.dst)?.name||'ปลายทาง'}`,'bad'); pk.noroute=1; return; }
+  if(!l){ mark(node,'drop','✕'); log(`${node.name} ไม่มีเส้นทางไป ${byId(pk.dst)?.name||'ปลายทาง'}${pathNodes(node.id,pk.dst,true)?' (ทางเดียวที่มีต้องข้ามอินเทอร์เน็ต แต่ IP ภายใน 192.168.x.x ส่งข้ามอินเทอร์เน็ตไม่ได้ ต้องมีสาย WAN ตรงหรือ VPN)':''}`,'bad'); pk.noroute=1; return; }
   send(pk,node.id,linkById(l));
 }
 function mkPk(type,label,src,dst,extra={}){ return Object.assign({id:++pseq,type,label,src,dst,seen:new Set([src]),live:0,hops:0},extra); }
@@ -738,10 +738,10 @@ out('พิมพ์ help เพื่อดูคำสั่ง หรือ�
 
 /* ---------------- troubleshooting scenarios ---------------- */
 // path of forwarding devices between two nodes (same rule as the packet engine)
-function pathNodes(aId,bId){
+function pathNodes(aId,bId,viaNet){
   const prev={}, q=[aId], seen=new Set([aId]);
   while(q.length){ const id=q.shift(); if(id===bId) break;
-    for(const l of linksOf(id)){ const o=other(l,id); if(seen.has(o)) continue; const on=byId(o); if(o!==bId&&isHost(on)) continue; seen.add(o); prev[o]=id; q.push(o); } }
+    for(const l of linksOf(id)){ const o=other(l,id); if(seen.has(o)) continue; const on=byId(o); if(o!==bId&&(isHost(on)||(!viaNet&&on.type==='internet'))) continue; seen.add(o); prev[o]=id; q.push(o); } }
   if(!(bId in prev)) return null; const p=[bId]; let c=bId; while(c!==aId){ c=prev[c]; p.unshift(c); } return p.map(byId);
 }
 // silent check that a ping would succeed, with the first reason it would not
@@ -750,7 +750,7 @@ function reach(an,bn){
   for(const x of [a,b]){ if(!linksOf(x.id).length) return `${x.name} ยังไม่ได้ต่อสาย`;
     if(!x.ip) return `${x.name} ยังไม่มี IP`;
     const dup=S.nodes.find(o=>o!==x&&o.ip===x.ip); if(dup) return `${x.name} กับ ${dup.name} ใช้ IP ${x.ip} ซ้ำกัน`; }
-  const p=pathNodes(a.id,b.id); if(!p) return `ไม่มีเส้นทางจาก ${a.name} ไป ${b.name} (สายขาดหรือยังไม่ได้ต่อ)`;
+  const p=pathNodes(a.id,b.id); if(!p) return pathNodes(a.id,b.id,true)?`${a.name} ไป ${b.name} ได้ทางเดียวคือข้ามอินเทอร์เน็ต แต่ IP ภายใน (192.168.x.x) ส่งข้ามอินเทอร์เน็ตไม่ได้ ต้องมีสาย WAN ตรงหรือ VPN`:`ไม่มีเส้นทางจาก ${a.name} ไป ${b.name} (สายขาดหรือยังไม่ได้ต่อ)`;
   const mid=p.slice(1,-1), routed=mid.some(n=>T[n.type].fwd==='route');
   for(const x of [a,b]) if(x.ip.startsWith('169.254')&&(routed||!(a.ip.startsWith('169.254')&&b.ip.startsWith('169.254')))) return `${x.name} ได้ IP ${x.ip} (APIPA) แปลว่าหา DHCP ไม่เจอ`;
   if(isHost(a)&&isHost(b)&&subnetOf(a)!==subnetOf(b)&&!routed) return `${a.name} (${a.ip}) กับ ${b.name} (${b.ip}) อยู่คนละ subnet`;
@@ -808,11 +808,27 @@ const QUIZ=[
  {id:'outage',lv:'h',title:'อินเทอร์เน็ตล่มหลังย้ายอุปกรณ์',who:'ผู้จัดการสำนักงาน',text:'"หลังช่างย้ายตู้แร็ก ทั้งออฟฟิศเข้าเน็ตไม่ได้ และ PC2 เข้าเซิร์ฟเวอร์ไม่ได้ด้วย ช่างบอกว่าแก้ไฟร์วอลล์นิดหน่อยตอนทดสอบ"',
   setup:BASE+'\nautoip\nunlink ONU FW\nfw FW ping off\nip PC2 192.168.10.20 192.168.10.1',goals:[['ping','PC1','NET'],['ping','PC2','SRV'],['ping','PC2','NET']],
   hints:['มีปัญหามากกว่า 1 จุด ให้ไล่ทีละชั้น: สาย → IP → กฎไฟร์วอลล์','show links: ONU กับ FW ยังต่อกันอยู่ไหม · show ip: PC2 อยู่วงเดียวกับเพื่อนไหม','link ONU FW · ip PC2 dhcp · fw FW ping on'],
-  learn:'ปัญหาจริงมักซ้อนกันหลายจุด ไล่ตามชั้น OSI จากล่างขึ้นบน (สาย → IP → นโยบาย) จะหาเจอเร็วที่สุด'}
+  learn:'ปัญหาจริงมักซ้อนกันหลายจุด ไล่ตามชั้น OSI จากล่างขึ้นบน (สาย → IP → นโยบาย) จะหาเจอเร็วที่สุด'},
+ {id:'branch',lv:'a',title:'เปิดสาขาใหม่ เข้าเซิร์ฟเวอร์สำนักงานใหญ่ไม่ได้',who:'ผู้จัดการสาขา (BR1, BR2)',text:'"สาขาใหม่มีเราเตอร์ R2 ของตัวเองแล้ว แต่เปิดไฟล์บน SRV ที่สำนักงานใหญ่ไม่ได้ และ BR2 ที่ช่างตั้งค่าโดยคัดลอกจากเครื่องที่สำนักงานใหญ่ ใช้อะไรไม่ได้เลย"',
+  setup:BASE+'\nadd router R2 900 120\nadd switch SW2 900 300\nadd pc BR1 860 450\nadd pc BR2 960 560\nlink R2 SW2\nlink SW2 BR1\nlink SW2 BR2\nautoip\nip BR2 192.168.1.77 192.168.1.1',goals:[['ping','BR1','SRV'],['ping','BR2','SRV'],['ping','BR1','NET']],
+  hints:['สาขาเป็นอีกวงหนึ่ง (192.168.2.0/24 ของ R2) ต้องมีเส้นทางเชื่อม R2 กับ R1 ของสำนักงานใหญ่','IP ภายในส่งข้ามอินเทอร์เน็ตไม่ได้ จะต่อ R2 เข้า NET เฉย ๆ ไม่พอ ต้องมีวงจร WAN ตรง (หรือ VPN ในงานจริง) · และดู show ip ว่า BR2 อยู่วงไหน','link R2 R1 fiber · ip BR2 dhcp'],
+  learn:'แต่ละสาขาเป็นคนละ subnet คุยกันผ่านเราเตอร์ด้วยวงจร WAN/MPLS หรือ VPN (L41, L57, L58) และห้ามคัดลอก IP จากอีกวงมาใช้ เพราะ gateway จะผิด'},
+ {id:'guest',lv:'a',title:'แขกเข้าเซิร์ฟเวอร์ภายในได้',who:'ผู้ตรวจสอบความปลอดภัย (Audit)',text:'"มือถือแขกที่ต่อ Wi-Fi ในล็อบบี้เปิดไฟล์บน SRV และสั่งปริ้นได้ ต้องแยก Wi-Fi แขกให้ใช้ได้แค่อินเทอร์เน็ต โดยพนักงานยังใช้งานได้ตามปกติ"',
+  setup:BASE+'\nadd ap GAP 820 90\nadd phone G1 950 200\nadd laptop G2 930 430\nlink GAP SW1\nlink GAP G1 wifi\nlink GAP G2 wifi\nautoip',goals:[['ping','G1','NET'],['ping','G2','NET'],['noreach','G1','SRV'],['noreach','G2','PRN'],['ping','PC1','SRV'],['ping','PC1','NET']],
+  hints:['ตอนนี้ AP แขก (GAP) เสียบอยู่ในสวิตช์ภายใน SW1 แขกจึงอยู่วงเดียวกับเซิร์ฟเวอร์','ทำวงแขกแยก: วางเราเตอร์ไร้สายใหม่ ต่อออกอินเทอร์เน็ตเอง แล้วย้ายแขกไปอยู่วงนั้น (แขกต้องขอ IP ใหม่)','add wrouter GR · link GR NET fiber · unlink GAP SW1 · link GAP GR · ip G1 dhcp · ip G2 dhcp'],
+  learn:'แขกต้องอยู่คนละวงกับเครื่องภายใน ในงานจริงใช้ VLAN แขก + firewall policy ที่ให้ออกได้แค่อินเทอร์เน็ต (L32, L52, L67) แล็บนี้จำลองด้วยเราเตอร์แยก'},
+ {id:'redund',lv:'a',title:'สายเส้นเดียวขาด เซิร์ฟเวอร์ล่มทั้งออฟฟิศ',who:'ผู้บริหาร',text:'"เดือนที่แล้วสายระหว่างสวิตช์ขาดเส้นเดียว ทุกคนเข้าเซิร์ฟเวอร์ไม่ได้ครึ่งวัน ช่วยทำให้ถ้าสายเส้นใดเส้นหนึ่งขาดอีก PC1 กับ PC2 ยังเข้า SRV ได้"',
+  setup:'reset\nadd internet NET 500 60\nadd router R1 500 170\nadd switch SWA 300 320\nadd switch SWB 700 320\nadd pc PC1 180 500\nadd pc PC2 380 520\nadd server SRV 700 500\nlink NET R1 fiber\nlink R1 SWA\nlink SWA SWB fiber\nlink SWB SRV\nlink SWA PC1\nlink SWA PC2\nautoip',goals:[['ping','PC1','SRV'],['survive','PC1','SRV'],['survive','PC2','SRV']],
+  hints:['หา Single Point of Failure: ลองนึกว่าถ้าสายเส้นไหนขาด PC1 จะไปถึง SRV ไม่ได้ (สายเส้นเดียวของ PC เองไม่นับ เพราะ PC มีการ์ดแลนแค่พอร์ตเดียว)','สาย SWA↔SWB และสาย SRV↔SWB เป็นจุดเสียจุดเดียว · SRV มีการ์ดแลน 2 พอร์ต','link SRV SWA (ต่อการ์ดแลนพอร์ตที่สองของ SRV เข้าอีกสวิตช์)'],
+  learn:'ระบบสำคัญต้องไม่มี Single Point of Failure: เซิร์ฟเวอร์ต่อ 2 สวิตช์ (NIC teaming/LACP), สวิตช์มี uplink 2 เส้น และเปิด STP กันลูป (L35, L37, L93)'},
+ {id:'design',lv:'a',title:'ออกแบบออฟฟิศใหม่ตั้งแต่ศูนย์',who:'ลูกค้าบริษัทเปิดใหม่ (งานจริง)',text:'"ออฟฟิศใหม่มีอินเทอร์เน็ตไฟเบอร์แล้ว ขอให้ทุกเครื่องได้ IP อัตโนมัติ ใช้ไฟล์เซิร์ฟเวอร์และปริ้นเตอร์ได้ โน้ตบุ๊กใช้ Wi-Fi ทุกการออกอินเทอร์เน็ตต้องผ่านไฟร์วอลล์ และห้ามใช้ฮับ"',
+  setup:'reset\nadd internet NET 90 80\nadd modem ONU 230 80\nlink NET ONU fiber\nadd pc PC1 160 500\nadd pc PC2 300 540\nadd pc PC3 440 500\nadd server SRV 600 540\nadd printer PRN 760 500\nadd laptop LT1 900 330',goals:[['allip'],['ping','PC1','SRV'],['ping','PC3','PRN'],['ping','LT1','SRV'],['ping','PC2','NET'],['via','PC2','NET','firewall'],['via','LT1','NET','firewall'],['wifi','LT1'],['nohub']],
+  hints:['เรียงจากขอบเข้ามาข้างใน: ONU → ไฟร์วอลล์ → เราเตอร์ (DHCP) → สวิตช์ → เครื่องผู้ใช้ และ AP สำหรับ Wi-Fi','add firewall FW · add router R1 · add switch SW1 · add ap AP1 · link ONU FW · link FW R1 · link R1 SW1','link SW1 PC1 · link SW1 PC2 · link SW1 PC3 · link SW1 SRV · link SW1 PRN · link AP1 SW1 · link AP1 LT1 wifi · dhcp all'],
+  learn:'งานติดตั้งจริงเริ่มจากออกแบบลำดับอุปกรณ์ (ขอบ → แกน → ผู้ใช้) แจก IP ด้วย DHCP ให้ทุกการออกนอกผ่านไฟร์วอลล์ แล้วทดสอบทุกเส้นทางก่อนส่งมอบ พร้อมทำแผนผังและเอกสาร (L40, L92, L95)'}
 ];
 let curQ=null, qStart=0, qHints=0, qTimerI=null;
 let qDone={}; try{ qDone=JSON.parse(localStorage.getItem('lanlab-quiz')||'{}'); }catch(e){}
-const LVN={e:'ง่าย',m:'กลาง',h:'ยาก'};
+const LVN={e:'ง่าย',m:'กลาง',h:'ยาก',a:'แอดวานซ์'};
 function qList(){ const box=$('#qList'); box.textContent='';
   const intro=document.createElement('p'); intro.className='sub'; intro.style.fontSize='.82rem'; intro.textContent='เลือกโจทย์ ระบบจะสร้างเครือข่ายที่มีปัญหาให้ แก้ด้วยการเดินสาย ตั้งค่า หรือพิมพ์คำสั่งในเทอร์มินัล แล้วกด "ตรวจคำตอบ"'; box.append(intro);
   QUIZ.forEach(q=>{ const b=document.createElement('button'); b.className='qcard';
@@ -830,10 +846,19 @@ async function startQ(id){
   log(`เปิดโจทย์ "${q.title}" · ${q.text}`,'info'); out(`โจทย์: ${q.title} · ใช้ check เพื่อตรวจ, hint เพื่อขอคำใบ้`,'c');
   const hs=S.nodes.filter(n=>isHost(n)); if(hs[0]) $('#pSrc').value=hs[0].id;
 }
-function goalText(g){ return g[0]==='ping'?`${g[1]} ping ${g[2]} ได้`:g[0]==='nodup'?'ไม่มี IP ซ้ำกันในวง':'ทุกเครื่องได้ IP จริง (ไม่ใช่ 169.254)'; }
+function goalText(g){ return g[0]==='ping'?`${g[1]} ping ${g[2]} ได้`:g[0]==='nodup'?'ไม่มี IP ซ้ำกันในวง':g[0]==='noreach'?`${g[1]} ต้องเข้า ${g[2]} ไม่ได้ (แยกวงแล้ว)`:g[0]==='survive'?`${g[1]} ถึง ${g[2]} ได้ แม้สายเส้นใดเส้นหนึ่งขาด`:g[0]==='via'?`${g[1]} ไป ${g[2]} ผ่าน${T[g[3]].n}`:g[0]==='wifi'?`${g[1]} เชื่อมต่อด้วย Wi-Fi`:g[0]==='nohub'?'ไม่มีฮับในเครือข่าย':'ทุกเครื่องได้ IP จริง (ไม่ใช่ 169.254)'; }
 function evalGoal(g){ try{
   if(g[0]==='ping') return reach(g[1],g[2]);
   if(g[0]==='nodup'){ const seen={}; for(const n of S.nodes){ if(!n.ip) continue; if(seen[n.ip]) return `${seen[n.ip]} กับ ${n.name} ใช้ ${n.ip} ซ้ำกัน`; seen[n.ip]=n.name; } return ''; }
+  if(g[0]==='noreach'){ return reach(g[1],g[2])?'':`${g[1]} ยังเข้าถึง ${g[2]} ได้ ต้องแยกให้อยู่คนละวงที่ไม่มีเส้นทางถึงกัน`; }
+  if(g[0]==='survive'){ const r0=reach(g[1],g[2]); if(r0) return r0; const A=find(g[1]), B=find(g[2]);
+    const single=(l,n)=>(l.a===n.id||l.b===n.id)&&T[n.type].ports<=1;
+    for(const l of S.links.slice()){ if(single(l,A)||single(l,B)) continue; const i=S.links.indexOf(l); S.links.splice(i,1);
+      let r; try{ r=reach(g[1],g[2]); } finally{ S.links.splice(i,0,l); }
+      if(r) return `ถ้าสาย ${byId(l.a).name}↔${byId(l.b).name} ขาด: ${r}`; } return ''; }
+  if(g[0]==='via'){ const r0=reach(g[1],g[2]); if(r0) return r0; const p=pathNodes(find(g[1]).id,find(g[2]).id); return p.some(n=>n.type===g[3])?'':`เส้นทาง ${g[1]} → ${g[2]} ไม่ผ่าน${T[g[3]].n}`; }
+  if(g[0]==='wifi'){ const n=find(g[1]); return linksOf(n.id).some(l=>l.kind==='wifi')?'':`${g[1]} ยังไม่ได้ต่อ Wi-Fi`; }
+  if(g[0]==='nohub'){ const h=S.nodes.filter(n=>n.type==='hub'); return h.length?`ยังมีฮับ: ${h.map(n=>n.name).join(', ')} (ใช้สวิตช์แทน)`:''; }
   if(g[0]==='allip'){ const bad=S.nodes.filter(n=>isHost(n)&&(!n.ip||n.ip.startsWith('169.254'))); return bad.length?`ยังไม่มี IP ที่ใช้ได้: ${bad.map(n=>n.name).join(', ')}`:''; }
  }catch(e){ return e.message; } }
 function drawGoals(res){ const ul=$('#qGoals'); ul.textContent='';
