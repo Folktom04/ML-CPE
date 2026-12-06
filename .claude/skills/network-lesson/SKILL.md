@@ -16,6 +16,8 @@ Curriculum: 100 Levels in 10 Tiers, written in Thai for beginners → expert.
 | `Network-Roadmap/cheatsheets/` | command cheat sheets → see skill `network-cheatsheet` |
 | `Network-Roadmap/glossary.yaml`, `GLOSSARY.md` | terms → see skill `lesson-glossary` |
 | `Network-Roadmap/print/` | print PDFs → see skill `print-lessons-pdf` |
+| `Network-Roadmap/tools/lan-lab/index.html` | single-file browser LAN simulator (devices, cables, DHCP/ping/broadcast animation, terminal/scripts, 8 troubleshooting tickets Easy/Medium/Hard); mirror of claude.ai artifact V9RFh4X7MYAEu6R2heE3Z1 — when the artifact changes, re-read it and copy again; quest ↔ lesson table in its README |
+| `Network-Roadmap/CCNA-Dec-2026-plan.md` | dated CCNA sprint + 4 skill levels + January work-ready plan |
 
 ## Lesson template (every LNN file, keep exactly this shape)
 
