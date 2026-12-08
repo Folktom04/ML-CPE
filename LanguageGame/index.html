@@ -308,6 +308,22 @@ details.again summary { cursor: pointer; color: var(--lv); font-size: .9rem; pad
 .bar.two i { position: absolute; left: 0; top: 0; }
 .bar.two i.seen { opacity: .35; }
 
+/* SAT */
+.passage.satp { white-space: pre-line; background: var(--surface); border: 1px solid var(--line); font-size: 1rem; max-height: none; overflow: visible; }
+.satdoms { display: flex; flex-wrap: wrap; gap: 6px; }
+.satdoms .pill { white-space: normal; }
+.sattable { border-collapse: collapse; margin-top: 10px; font-size: .9rem; white-space: normal; }
+.sattable th, .sattable td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+.sattable th { background: var(--chip); font-weight: 600; }
+.satskill { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.satclock { font-size: .85rem; padding: 2px 8px; border-radius: 6px; background: var(--chip); }
+.satclock.low { background: var(--bad-bg); color: var(--bad); }
+.satskills td { font-size: .88rem; }
+table.vocab.satskills td:first-child { white-space: normal; }
+.satskills td small { display: block; }
+.satskills td:nth-child(3) { width: 30%; }
+.satskills .bar { display: block; min-width: 60px; }
+
 /* skip + remedial */
 .weaknote { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; background: var(--surface); border-radius: 10px; padding: 8px 12px; }
 .weaknote .done { color: var(--good); font-weight: 600; }
@@ -6417,6 +6433,236 @@ C2: [
 ]
 };
 
+/* ------------------------------------------------------------------ */
+/* SAT Reading and Writing practice.                                   */
+/* Format follows the College Board Digital SAT specifications: four   */
+/* content domains (Craft and Structure ≈28%, Information and Ideas    */
+/* ≈26%, Standard English Conventions ≈26%, Expression of Ideas ≈20%), */
+/* one question per passage of 25–150 words, ~71 seconds per question. */
+/* All passages and questions are original practice items written for */
+/* this game, not official College Board questions.                    */
+/* item: { k: skill, p: passage, t: table rows (optional), q: question */
+/*         (optional, else the skill's standard stem), a: answer,      */
+/*         o: [wrong], e: Thai explanation, w: target word (optional) } */
+/* ------------------------------------------------------------------ */
+const SAT_DOMAINS = {
+  cs: { en: 'Craft and Structure', th: 'การใช้ภาษาและโครงสร้าง', share: '≈28%' },
+  ii: { en: 'Information and Ideas', th: 'ข้อมูลและแนวคิด', share: '≈26%' },
+  sec: { en: 'Standard English Conventions', th: 'หลักภาษาอังกฤษมาตรฐาน', share: '≈26%' },
+  ei: { en: 'Expression of Ideas', th: 'การเรียบเรียงความคิด', share: '≈20%' }
+};
+const SAT_SKILLS = {
+  wic:      { d: 'cs',  en: 'Words in Context', th: 'ความหมายคำในบริบท', stem: 'Which choice completes the text with the most logical and precise word or phrase?' },
+  purpose:  { d: 'cs',  en: 'Text Structure and Purpose', th: 'โครงสร้างและจุดประสงค์ของบทความ' },
+  cross:    { d: 'cs',  en: 'Cross-Text Connections', th: 'เชื่อมโยงสองบทความ' },
+  central:  { d: 'ii',  en: 'Central Ideas and Details', th: 'ใจความสำคัญและรายละเอียด' },
+  evidence: { d: 'ii',  en: 'Command of Evidence: Textual', th: 'ใช้หลักฐานจากข้อความ' },
+  quant:    { d: 'ii',  en: 'Command of Evidence: Quantitative', th: 'ใช้หลักฐานจากตัวเลขและตาราง' },
+  infer:    { d: 'ii',  en: 'Inferences', th: 'การอนุมาน' },
+  bound:    { d: 'sec', en: 'Boundaries', th: 'ขอบเขตประโยคและเครื่องหมายวรรคตอน', stem: 'Which choice completes the text so that it conforms to the conventions of Standard English?' },
+  form:     { d: 'sec', en: 'Form, Structure, and Sense', th: 'รูปคำ โครงสร้าง และความสอดคล้อง', stem: 'Which choice completes the text so that it conforms to the conventions of Standard English?' },
+  trans:    { d: 'ei',  en: 'Transitions', th: 'คำเชื่อมความ', stem: 'Which choice completes the text with the most logical transition?' },
+  synth:    { d: 'ei',  en: 'Rhetorical Synthesis', th: 'สังเคราะห์ข้อมูลจากบันทึก', stem: 'Which choice most effectively uses relevant information from the notes to accomplish this goal?' }
+};
+const SAT_ORDER = ['wic', 'purpose', 'cross', 'central', 'evidence', 'quant', 'infer', 'bound', 'form', 'trans', 'synth'];
+const SAT_TIERS = {
+  easy:   { th: 'ง่าย', en: 'Easy', lv: 'B1', vocab: 'Oxford B1–B2', desc: 'บทความสั้น 40–80 คำ ศัพท์ระดับ B1–B2 ตัวเลือกผิดเห็นได้ชัด' },
+  medium: { th: 'กลาง', en: 'Medium', lv: 'B2', vocab: 'Oxford B2–C1', desc: 'บทความ 60–110 คำ ศัพท์ระดับ B2–C1 มีความหมายรองของคำและตัวเลือกที่ใกล้เคียงกัน' },
+  hard:   { th: 'ยาก', en: 'Hard', lv: 'C1', vocab: 'Oxford C1 และศัพท์ C2', desc: 'บทความ 80–150 คำ ศัพท์ C1–C2 วรรณกรรมและบทความวิชาการ ตัวเลือกผิดดูถูกบางส่วน' }
+};
+
+const SAT = {
+easy: [
+  { k: 'wic', w: 'accessible', p: 'The new public library was designed to be ______ to everyone in the community. It has ramps for wheelchairs, signs in several languages, and is open until late in the evening.',
+    a: 'accessible', o: ['expensive', 'hidden', 'unfamiliar'], e: 'ทางลาด ป้ายหลายภาษา และเปิดถึงดึก ล้วนทำให้ "ทุกคนเข้าถึงได้" จึงเป็น accessible ส่วน expensive, hidden, unfamiliar ขัดกับรายละเอียดที่ให้มา' },
+  { k: 'wic', w: 'analyze', p: 'Although the team’s first robot design failed during testing, the engineers did not give up. Instead, they carefully ______ the problems, made changes, and tested the robot again.',
+    a: 'analyzed', o: ['ignored', 'celebrated', 'hid'], e: '"Instead" บอกว่าไม่ยอมแพ้ แล้วตามด้วยการแก้ไข จึงต้องเป็นการ "วิเคราะห์" ปัญหา (analyzed) ไม่ใช่เพิกเฉยหรือซ่อนปัญหา' },
+  { k: 'wic', w: 'store', p: 'Many desert plants have adapted to survive with very little rain. The saguaro cactus, for example, can ______ water in its thick stem and use it slowly during long dry periods.',
+    a: 'store', o: ['waste', 'lose', 'deliver'], e: 'ใช้น้ำ "อย่างช้าๆ ในช่วงแล้ง" แปลว่าต้อง "เก็บสะสม" น้ำไว้ก่อน จึงเป็น store' },
+  { k: 'purpose', p: 'Honeybees share the location of food through a movement called the “waggle dance.” A bee returning to the hive moves in a figure-eight pattern. The direction of the dance shows the direction of the food, and the length of the dance shows how far away the food is.',
+    q: 'Which choice best states the main purpose of the text?',
+    a: 'To explain how honeybees communicate where food can be found', o: ['To argue that honeybees are more intelligent than other insects', 'To describe how honeybees produce honey', 'To compare the dances of several kinds of insects'],
+    e: 'ทุกประโยคอธิบายว่าการเต้นบอก "ทิศทาง" และ "ระยะ" ของอาหารอย่างไร จุดประสงค์จึงเป็นการอธิบายวิธีสื่อสาร ไม่มีการโต้แย้ง ไม่พูดถึงการทำน้ำผึ้ง และไม่เปรียบเทียบกับแมลงอื่น' },
+  { k: 'cross', p: 'Text 1\nSome researchers argue that homework in elementary school has little benefit. They point out that young students who do a lot of homework do not perform much better on tests than students who do less.\n\nText 2\nOther educators believe homework is still valuable for young children, even if test scores do not change much. They say homework helps students build habits such as planning their time and working independently.',
+    q: 'Based on the texts, how would the educators in Text 2 most likely respond to the researchers’ argument in Text 1?',
+    a: 'By claiming that homework has benefits that test scores do not measure', o: ['By agreeing that young students should never be given homework', 'By arguing that students who do more homework always get higher test scores', 'By suggesting that tests for young students should be more difficult'],
+    e: 'Text 2 ยอมรับว่าคะแนนอาจไม่ต่าง ("even if test scores do not change much") แต่บอกว่าการบ้านสร้างนิสัยที่ดี คือประโยชน์ที่คะแนนสอบวัดไม่ได้' },
+  { k: 'central', p: 'Maria Tallchief was one of the most celebrated American ballet dancers of the twentieth century. Born in Oklahoma in 1925 and a member of the Osage Nation, she became the first Native American prima ballerina, or principal dancer, of a major company. Her performances with the New York City Ballet helped make ballet more popular across the United States.',
+    q: 'Which choice best states the main idea of the text?',
+    a: 'Maria Tallchief was an important dancer whose career helped ballet gain popularity in the United States.', o: ['Maria Tallchief learned ballet in New York City before moving to Oklahoma.', 'Ballet was the most popular art form in the twentieth century.', 'Few Native American dancers have ever performed ballet.'],
+    e: 'บทความบอกว่าเธอมีชื่อเสียง เป็นนักบัลเลต์หลักชาวพื้นเมืองอเมริกันคนแรก และทำให้บัลเลต์เป็นที่นิยม ตัวเลือกอื่นเป็นข้อมูลผิดลำดับ หรือสรุปเกินกว่าที่บทความบอก' },
+  { k: 'central', p: 'In 2023, the city of Riverton started a bike-sharing program. Residents can rent a bike for thirty minutes for one dollar by scanning a code with a phone app. The bikes can be returned to any of the program’s forty stations, which are located near bus stops, schools, and parks.',
+    q: 'According to the text, how do residents rent a bike?',
+    a: 'By scanning a code with a phone app', o: ['By paying a driver at a bus stop', 'By visiting the city office in person', 'By signing up at a school or park'],
+    e: 'ข้อความบอกตรงๆ ว่า "by scanning a code with a phone app" ส่วนป้ายรถเมล์ โรงเรียน และสวน เป็นที่ตั้งของจุดคืนจักรยาน ไม่ใช่วิธีเช่า' },
+  { k: 'evidence', p: 'A student in an environmental science class is researching how green spaces affect cities. The student claims that large city parks can lower summer temperatures in nearby neighborhoods.',
+    q: 'Which finding, if true, would most directly support the student’s claim?',
+    a: 'On hot days, streets next to large parks were on average 2°C cooler than streets far from parks.', o: ['Parks with more trees attract more visitors in the summer.', 'Many people prefer to exercise in parks early in the morning.', 'Some cities spend more money on parks than on roads.'],
+    e: 'ข้อกล่าวอ้างคือสวนทำให้ "อุณหภูมิของย่านใกล้เคียงลดลง" มีเพียงข้อแรกที่พูดถึงอุณหภูมิของถนนใกล้สวนเทียบกับถนนที่ไกลออกไป' },
+  { k: 'quant', p: 'A school surveyed its students about how they usually travel to school. A student reviewing the results notes that the bus is the most common way students get to school, ______',
+    t: [['Way of travel', 'Percentage of students'], ['Walking', '35%'], ['Bus', '40%'], ['Car', '20%'], ['Bicycle', '5%']],
+    q: 'Which choice most effectively uses data from the table to complete the statement?',
+    a: 'with 40% of students taking the bus.', o: ['with 35% of students taking the bus.', 'while only 5% of students walk to school.', 'since more students travel by car than by bus.'],
+    e: 'ตารางแสดงว่ารถบัส 40% ซึ่งมากที่สุด ข้อ 35% เป็นตัวเลขของการเดิน ส่วน 5% เป็นจักรยาน และรถยนต์ (20%) น้อยกว่ารถบัส' },
+  { k: 'infer', p: 'Sea otters eat large numbers of sea urchins, and sea urchins feed on kelp, a type of large seaweed. In coastal areas where sea otters disappeared, scientists observed that kelp forests became much smaller. This observation suggests that ______',
+    q: 'Which choice most logically completes the text?',
+    a: 'sea otters help protect kelp forests by keeping the number of sea urchins low.', o: ['sea urchins are the main food source for kelp.', 'kelp forests grow faster when there are more sea urchins.', 'sea otters eat kelp when sea urchins are not available.'],
+    e: 'นากกินเม่นทะเล เม่นทะเลกินสาหร่าย เมื่อนากหายไป เม่นทะเลจะเพิ่มขึ้นและกินสาหร่ายจนป่าสาหร่ายเล็กลง จึงอนุมานได้ว่านากช่วยปกป้องป่าสาหร่าย' },
+  { k: 'bound', p: 'The museum’s newest exhibit features paintings by local ______ will be open to the public until the end of June.',
+    a: 'artists, and it', o: ['artists, it', 'artists it', 'artists; and, it'],
+    e: 'มีสองประโยคสมบูรณ์ ต้องเชื่อมด้วย ", and" (จุลภาค + คำเชื่อม) ถ้าใช้แค่จุลภาคจะเป็น comma splice ถ้าไม่มีอะไรเลยจะเป็น run-on' },
+  { k: 'bound', p: 'Penguins cannot ______ are excellent swimmers that can reach speeds of more than 10 kilometers per hour underwater.',
+    a: 'fly; they', o: ['fly, they', 'fly they', 'fly; and they'],
+    e: 'สองประโยคสมบูรณ์เชื่อมด้วยอัฒภาค (;) ได้โดยไม่ต้องมีคำเชื่อม จุลภาคอย่างเดียวผิด (comma splice) และหลังอัฒภาคไม่ควรมี and' },
+  { k: 'form', p: 'The collection of old maps in the city library ______ visitors from around the world every year.',
+    a: 'attracts', o: ['attract', 'are attracting', 'have attracted'],
+    e: 'ประธานจริงคือ "The collection" (เอกพจน์) ไม่ใช่ maps จึงใช้ attracts และ "every year" บอกว่าเป็นสิ่งที่เกิดเป็นประจำ (Present Simple)' },
+  { k: 'form', p: 'Last summer, the volunteers ______ more than two hundred trees along the banks of the river.',
+    a: 'planted', o: ['plant', 'will plant', 'are planting'],
+    e: '"Last summer" เป็นเวลาในอดีตที่จบแล้ว จึงใช้ Past Simple: planted' },
+  { k: 'form', p: 'The ______ new song was played on the radio more than a thousand times during its first week.',
+    a: 'band’s', o: ['bands', 'bands’', 'band'],
+    e: 'เพลงเป็น "ของวงดนตรีหนึ่งวง" ใช้ ’s ของเอกพจน์: band’s (its ท้ายประโยคบอกว่าเป็นเอกพจน์)' },
+  { k: 'trans', p: 'Octopuses have no bones in their bodies. ______ they can squeeze through openings that are only slightly larger than their eyes.',
+    a: 'As a result,', o: ['However,', 'For example,', 'In contrast,'],
+    e: 'การไม่มีกระดูกเป็น "เหตุ" ที่ทำให้มุดผ่านช่องเล็กได้ จึงใช้คำแสดงผล As a result' },
+  { k: 'trans', p: 'Most frog species lay their eggs in water. ______ some species, such as the coquí frog of Puerto Rico, lay their eggs on land.',
+    a: 'However,', o: ['Therefore,', 'Similarly,', 'For instance,'],
+    e: 'ประโยคที่สองขัดกับประโยคแรก (ในน้ำ → บนบก) จึงใช้คำแสดงความขัดแย้ง However' },
+  { k: 'synth', p: 'While researching a topic, a student has taken the following notes:\n• The Amazon rainforest covers about 5.5 million square kilometers.\n• It is located in nine countries in South America.\n• It is home to about 10% of all known species on Earth.\n\nThe student wants to emphasize the rainforest’s importance for biodiversity.',
+    a: 'The Amazon rainforest is home to about 10% of all known species on Earth.', o: ['The Amazon rainforest is located in nine countries in South America.', 'The Amazon rainforest covers about 5.5 million square kilometers.', 'The Amazon rainforest, which covers a large area, is in South America.'],
+    e: 'เป้าหมายคือ "biodiversity" (ความหลากหลายทางชีวภาพ) มีเพียงข้อที่พูดถึงจำนวนสายพันธุ์ที่ตรงเป้าหมาย ข้ออื่นเป็นเรื่องขนาดหรือที่ตั้ง' }
+],
+medium: [
+  { k: 'wic', w: 'bold', p: 'In a study of urban birds, ecologist Dana Ruiz found that crows living in cities were more ______ than crows in rural areas: when an unfamiliar object was placed near their food, city crows approached it within minutes, while rural crows often waited for hours.',
+    a: 'bold', o: ['cautious', 'aggressive', 'numerous'],
+    e: 'ส่วนหลังเครื่องหมาย : อธิบายว่ากาในเมืองเข้าหาวัตถุแปลกหน้าเร็วกว่า แปลว่า "กล้า" (bold) ส่วน cautious ตรงข้าม aggressive คือก้าวร้าวต่อสิ่งอื่น ซึ่งไม่มีในข้อความ และ numerous หมายถึงจำนวน' },
+  { k: 'wic', w: 'dismiss', p: 'Critics initially ______ the novel as a simple adventure story, but later readers recognized its sharp commentary on social class and the limits placed on women.',
+    a: 'dismissed', o: ['memorized', 'adapted', 'sponsored'],
+    e: '"initially … but later readers recognized" บอกว่าตอนแรกนักวิจารณ์ "ปัดตก มองข้าม" ว่าเป็นแค่นิยายผจญภัย จึงใช้ dismissed … as' },
+  { k: 'wic', w: 'qualify', p: 'The committee’s report was careful not to overstate its conclusions. The authors ______ their recommendations by noting that the data came from only three schools and might not apply elsewhere.',
+    a: 'qualified', o: ['celebrated', 'accelerated', 'multiplied'],
+    e: 'ความหมายรองของ qualify = "ตั้งเงื่อนไข จำกัดขอบเขต" ของข้อสรุป ตรงกับการบอกว่าข้อมูลมาจากแค่สามโรงเรียน (เป็นคำที่ SAT ชอบถามความหมายรอง)' },
+  { k: 'purpose', p: 'The house had been empty for years, yet the garden still seemed to remember its owner. Roses climbed over the broken fence in tidy rows, and the herb bed beside the door still held thyme and mint, as though someone might step outside at any moment to pick them.',
+    q: 'Which choice best describes the overall structure of the text?',
+    a: 'It establishes that a place has been abandoned and then presents details suggesting that its former owner’s care is still visible.', o: ['It describes a garden and then explains why the house was abandoned.', 'It compares two houses on the same street.', 'It presents the owner’s memories of planting the garden.'],
+    e: 'ประโยคแรกบอกว่าบ้านร้าง แล้วที่เหลือให้รายละเอียดว่าสวนยังเป็นระเบียบเหมือนมีคนดูแล ไม่มีการอธิบายสาเหตุ ไม่มีบ้านหลังที่สอง และไม่ได้เล่าจากความทรงจำของเจ้าของ' },
+  { k: 'cross', p: 'Text 1\nMany historians have argued that the printing press spread quickly across fifteenth-century Europe mainly because it made books far cheaper to produce than handwritten copies.\n\nText 2\nHistorian Lena Ortiz agrees that lower costs mattered, but she emphasizes another factor: the growth of universities and trade networks had created a large group of readers who wanted texts quickly. Without this demand, she argues, cheaper production alone would not have led to such rapid spread.',
+    q: 'Based on the texts, how would Ortiz (Text 2) most likely respond to the historians in Text 1?',
+    a: 'She would say that they are partly correct but have overlooked the importance of demand from readers.', o: ['She would reject the idea that printing lowered the cost of books.', 'She would argue that universities opposed the spread of the printing press.', 'She would claim that the printing press actually spread slowly.'],
+    e: 'Ortiz "agrees that lower costs mattered" (เห็นด้วยบางส่วน) "but emphasizes another factor" คือความต้องการของผู้อ่าน จึงเป็นการบอกว่าถูกบางส่วนแต่มองข้ามปัจจัยสำคัญ' },
+  { k: 'central', p: 'Researchers studying sleep have found that the brain does not simply rest at night. During deep sleep, it replays patterns of activity from the day, strengthening connections linked to newly learned skills. In one experiment, participants who slept after practicing a piano melody played it more accurately the next day than participants who stayed awake for the same number of hours.',
+    q: 'Which choice best states the main idea of the text?',
+    a: 'Sleep appears to play an active role in strengthening newly learned skills.', o: ['The brain is completely inactive during deep sleep.', 'Learning the piano requires more practice than learning other skills.', 'Staying awake after practice improves memory more than sleeping does.'],
+    e: 'ทั้งบทความบอกว่าสมอง "ไม่ได้พัก" แต่ทบทวนสิ่งที่เรียน และการทดลองยืนยันว่าคนที่ได้นอนเล่นเพลงได้ดีกว่า ข้ออื่นขัดกับข้อความหรือเป็นเรื่องที่ไม่ได้กล่าวถึง' },
+  { k: 'central', p: 'Katherine Johnson, a mathematician at NASA, calculated the flight paths for several early American space missions. In 1962, before his historic orbital flight, astronaut John Glenn reportedly asked that Johnson personally check the numbers produced by the agency’s new electronic computers. Only after she confirmed the results did he say he was ready to fly.',
+    q: 'According to the text, why did John Glenn ask for Johnson’s help?',
+    a: 'He wanted her to verify the computers’ calculations before his flight.', o: ['He wanted her to design the spacecraft for his mission.', 'He asked her to teach him how to calculate flight paths.', 'He needed her to fly with him on the mission.'],
+    e: 'ข้อความบอกว่าเขาขอให้เธอ "personally check the numbers produced by … computers" คือการตรวจสอบผลคำนวณของคอมพิวเตอร์' },
+  { k: 'evidence', p: 'In the short story “The Lantern,” the narrator’s grandmother is portrayed as someone who values practical skills more than formal education.',
+    q: 'Which quotation from the story most effectively illustrates this claim?',
+    a: '“Books will tell you about the river,” she said, “but only your hands can teach you to build a boat.”', o: ['“She kept every letter my mother wrote, tied together with blue string.”', '“Each morning she walked to the market before the sun came up.”', '“Her laugh filled the kitchen whenever my brother told a joke.”'],
+    e: 'ข้อกล่าวอ้างคือยายให้ค่าทักษะลงมือทำมากกว่าความรู้ในตำรา มีเพียงคำพูดเรื่อง "หนังสือ vs มือ" ที่เปรียบเทียบสองสิ่งนี้โดยตรง' },
+  { k: 'quant', p: 'A researcher claims that screen time tends to increase with age among young people. The researcher collected survey data on average daily screen time for three age groups (data are illustrative).',
+    t: [['Age group', 'Average daily screen time (hours)'], ['8–10', '4.4'], ['11–14', '6.1'], ['15–18', '7.3']],
+    q: 'Which choice best describes data from the table that support the researcher’s claim?',
+    a: 'Average daily screen time rises from 4.4 hours for ages 8–10 to 7.3 hours for ages 15–18.', o: ['Children aged 8–10 spend more than 4 hours a day using screens.', 'Young people aged 11–14 have more screen time than those aged 15–18.', 'Average screen time is about the same for all three age groups.'],
+    e: 'ข้อกล่าวอ้างคือ "เพิ่มขึ้นตามอายุ" ต้องเลือกข้อที่แสดงแนวโน้มเพิ่มขึ้น ข้อแรกถูกแต่ไม่ได้แสดงการเพิ่ม ข้อ 11–14 มากกว่า 15–18 ผิด และข้อ "เท่ากันหมด" ผิด' },
+  { k: 'infer', p: 'Some species of fig trees can be pollinated only by a single species of tiny wasp, and those wasps can reproduce only inside the flowers of that particular fig species. If one of these wasp species were to disappear from a region, then ______',
+    q: 'Which choice most logically completes the text?',
+    a: 'the fig trees that depend on that wasp would most likely be unable to produce seeds there.', o: ['the fig trees would quickly be pollinated by other insects instead.', 'other wasp species would begin to reproduce inside those figs.', 'the fig trees would produce more fruit because fewer insects were present.'],
+    e: 'ข้อความบอกว่าต้นมะเดื่อผสมเกสรได้ "only" กับต่อชนิดเดียว ถ้าต่อหายไปก็ผสมเกสรไม่ได้และไม่มีเมล็ด ข้ออื่นขัดกับคำว่า only' },
+  { k: 'bound', p: 'The expedition carried only three essential ______ water, rope, and a satellite phone.',
+    a: 'supplies:', o: ['supplies;', 'supplies, such as:', 'supplies, which'],
+    e: 'ใช้ทวิภาค (:) หลังประโยคสมบูรณ์เพื่อขยายรายการ อัฒภาคต้องตามด้วยประโยคสมบูรณ์ และ "such as:" ห้ามมีทวิภาคตาม' },
+  { k: 'bound', p: 'Marie ______ was the first person to win Nobel Prizes in two different sciences.',
+    a: 'Curie, who discovered polonium and radium,', o: ['Curie, who discovered polonium and radium', 'Curie who discovered polonium and radium,', 'Curie; who discovered polonium and radium,'],
+    e: 'อนุประโยค who… เป็นข้อมูลเสริมที่ไม่จำเป็น ต้องมีจุลภาคทั้งหน้าและหลัง (คู่กัน) ห้ามใช้อัฒภาค' },
+  { k: 'form', p: 'The results of the survey, which included more than 2,000 participants, ______ that most people sleep less than they believe they do.',
+    a: 'suggest', o: ['suggests', 'has suggested', 'is suggesting'],
+    e: 'ประธานคือ "The results" (พหูพจน์) อย่าหลงกับ survey หรือ participants ที่อยู่ระหว่างกลาง จึงใช้ suggest' },
+  { k: 'form', p: 'Walking through the forest at dawn, ______',
+    a: 'the hikers heard the songs of dozens of different birds.', o: ['the songs of dozens of different birds were heard by the hikers.', 'dozens of different birds sang songs that the hikers heard.', 'there were songs from dozens of different birds that the hikers heard.'],
+    e: 'วลี "Walking through the forest" ต้องขยายคนที่เดิน คือ the hikers ซึ่งต้องอยู่ติดกันทันทีหลังจุลภาค (หลีกเลี่ยง dangling modifier)' },
+  { k: 'form', p: 'The summer program teaches students to write computer code, ______ real-world problems, and present their projects to an audience.',
+    a: 'solve', o: ['solving', 'solved', 'to solving'],
+    e: 'โครงสร้างขนานกัน (parallel): to write…, solve…, and present… ทุกตัวเป็นกริยาช่องที่ 1 ต่อจาก to' },
+  { k: 'trans', p: 'The first steam engines were large and inefficient, wasting most of the fuel they burned. ______ engineers such as James Watt introduced improvements that greatly increased their efficiency.',
+    a: 'Over time,', o: ['For example,', 'Similarly,', 'In other words,'],
+    e: 'ประโยคที่สองเป็นสิ่งที่เกิด "ภายหลัง" การพัฒนาตามเวลา จึงใช้ Over time ไม่ใช่ตัวอย่าง การเปรียบเทียบ หรือการพูดซ้ำ' },
+  { k: 'trans', p: 'Coral reefs cover less than 1 percent of the ocean floor. ______ they support roughly a quarter of all known marine species.',
+    a: 'Nevertheless,', o: ['Consequently,', 'Likewise,', 'For instance,'],
+    e: 'พื้นที่เล็กมาก "แต่ถึงกระนั้น" รองรับสิ่งมีชีวิตจำนวนมาก เป็นความขัดแย้งกับสิ่งที่คาด จึงใช้ Nevertheless' },
+  { k: 'synth', p: 'While researching a topic, a student has taken the following notes:\n• Zora Neale Hurston was an American writer and anthropologist.\n• She collected African American folklore in Florida in the late 1920s.\n• Her folklore collection Mules and Men was published in 1935.\n• Her novel Their Eyes Were Watching God was published in 1937.\n\nThe student wants to introduce the novel to an audience unfamiliar with Hurston.',
+    a: 'Zora Neale Hurston, an American writer and anthropologist, published the novel Their Eyes Were Watching God in 1937.', o: ['Their Eyes Were Watching God was published in 1937, two years after Mules and Men.', 'Hurston collected African American folklore in Florida in the late 1920s.', 'Mules and Men, a folklore collection, was published by Hurston in 1935.'],
+    e: 'ผู้ฟังไม่รู้จัก Hurston จึงต้องแนะนำว่าเธอเป็นใคร "และ" พูดถึงนวนิยาย ข้อแรกในตัวเลือกผิดไม่แนะนำตัวผู้แต่ง ส่วนอีกสองข้อไม่ได้พูดถึงนวนิยายเลย' }
+],
+hard: [
+  { k: 'wic', w: 'illusory', p: 'Although the senator’s speech was widely described as conciliatory, close readers noted that its gestures toward compromise were largely ______: every concession was paired with a condition that the opposing party had already rejected.',
+    a: 'illusory', o: ['generous', 'unprecedented', 'spontaneous'],
+    e: 'ทุกข้อเสนอที่ดูเหมือนยอมถอย มีเงื่อนไขที่อีกฝ่ายปฏิเสธไปแล้ว การประนีประนอมจึง "เป็นภาพลวง ไม่จริง" (illusory) ส่วน generous ตรงข้ามกับใจความ' },
+  { k: 'wic', w: 'refine', p: 'The biologist’s findings did not overturn the prevailing theory so much as ______ it, adding detail about how the process works in colder climates without challenging the theory’s central claim.',
+    a: 'refine', o: ['refute', 'ignore', 'popularize'],
+    e: '"did not overturn … so much as ___" ต้องเป็นสิ่งที่อ่อนกว่าการล้มทฤษฎี และส่วนหลังบอกว่า "เพิ่มรายละเอียดโดยไม่ท้าทายแก่นหลัก" = ขัดเกลาให้ละเอียดขึ้น (refine) ส่วน refute คือหักล้าง ซึ่งขัดกับข้อความ' },
+  { k: 'wic', w: 'codify', p: 'Historians have long debated whether the treaty marked a genuine shift in policy. Its language was certainly new, but the practices it described had been in place for decades; the agreement, in other words, largely ______ an existing arrangement rather than creating a new one.',
+    a: 'codified', o: ['abolished', 'concealed', 'anticipated'],
+    e: 'สิ่งที่ทำกันมาหลายสิบปีแล้ว ถูกเขียนลงเป็นข้อตกลงอย่างเป็นทางการ = codified (บัญญัติเป็นลายลักษณ์อักษร) ส่วน anticipated (คาดการณ์ล่วงหน้า) ขัดกับการที่สิ่งนั้นมีอยู่ก่อนแล้ว' },
+  { k: 'purpose', p: 'Many people assume that the tallest trees in a forest gain the greatest advantage from sunlight. Researchers studying coast redwoods, however, have found that the tallest trees struggle to pull water up to their highest branches, where the leaves are often smaller and less efficient at capturing light as a result. In this sense, extreme height carries hidden costs.',
+    q: 'Which choice best describes the function of the second sentence in the overall structure of the text?',
+    a: 'It presents a finding that complicates the assumption described in the first sentence.', o: ['It provides an example that supports the assumption described in the first sentence.', 'It states the main conclusion that the rest of the text supports.', 'It introduces a counterargument that the third sentence then rejects.'],
+    e: 'ประโยคที่สองขึ้นต้นด้วย "however" และให้ข้อค้นพบที่แย้งความเชื่อในประโยคแรก ส่วนประโยคที่สามเป็นข้อสรุปที่ "เห็นด้วย" กับประโยคที่สอง ไม่ได้ปฏิเสธ' },
+  { k: 'cross', p: 'Text 1\nEconomist R. Hale argues that remote work reduces innovation. Spontaneous conversations in shared offices, Hale contends, are the main source of new ideas, and video calls simply cannot replicate them.\n\nText 2\nA 2023 study of software firms found that remote teams produced as many patentable ideas as office-based teams, but only when they held regular, informal virtual meetings with no fixed agenda. Remote teams that met online only for scheduled project updates produced far fewer ideas.',
+    q: 'Based on the texts, how would the authors of the study in Text 2 most likely respond to Hale’s argument in Text 1?',
+    a: 'They would agree that unplanned interaction matters but argue that it can occur in remote settings if teams create opportunities for it.', o: ['They would agree that remote teams cannot produce as many ideas as office-based teams.', 'They would argue that scheduled project updates are the main source of new ideas.', 'They would claim that innovation does not depend on conversation at all.'],
+    e: 'ผลการศึกษาสนับสนุนว่าการคุยแบบไม่เป็นทางการสำคัญ (ทีมที่มีประชุมแบบไม่มีวาระทำได้ดี) แต่แย้งว่าทำแบบออนไลน์ได้ จึงเห็นด้วยบางส่วนและแย้งบางส่วน ข้ออื่นขัดกับผลการศึกษา' },
+  { k: 'central', p: 'Every autumn, Theo’s father repainted the boat, though it had not left the dock in years. Theo once asked why he bothered. His father kept working, drawing the same careful blue along the hull, and said only that a thing should be ready, even if no one ever asks it to go anywhere. Theo did not understand then. It was only after his father’s death, when he found himself sanding the old wood each autumn, that he began to suspect the boat had never been the point.',
+    q: 'Which choice best states the main idea of the text?',
+    a: 'Theo gradually comes to see that his father’s ritual held a meaning beyond its practical purpose.', o: ['Theo’s father hoped to sell the boat after repainting it.', 'Theo continues to sail the boat as his father once did.', 'Theo regrets that he never asked his father about the boat.'],
+    e: '"the boat had never been the point" บอกว่าการทาสีมีความหมายมากกว่าการดูแลเรือ และ Theo เพิ่งเข้าใจเมื่อทำเอง เรือไม่เคยออกจากท่า (ตัดข้อแล่นเรือ) และ Theo "เคยถาม" แล้ว (ตัดข้อสุดท้าย)' },
+  { k: 'central', p: 'Tardigrades, microscopic animals often called water bears, can survive extreme dehydration by entering a state known as cryptobiosis. In this state, they lose nearly all of their body water, and their metabolism slows to less than 0.01 percent of its normal rate. Researchers have identified proteins found only in tardigrades that form a gel-like matrix inside their cells as they dry out, a structure that appears to protect other molecules from damage.',
+    q: 'According to the text, what role do the proteins identified by researchers appear to play?',
+    a: 'They help protect other molecules in tardigrade cells as the animals lose water.', o: ['They allow tardigrades to speed up their metabolism under extreme conditions.', 'They completely replace the water in tardigrades’ bodies.', 'They are found in many other microscopic animals besides tardigrades.'],
+    e: 'ประโยคสุดท้ายบอกว่าโปรตีนสร้างเจลที่ "appears to protect other molecules from damage" ส่วนข้ออื่น: การเผาผลาญช้าลง (ไม่ใช่เร็วขึ้น) ไม่ได้บอกว่าแทนที่น้ำทั้งหมด และโปรตีน "found only in tardigrades"' },
+  { k: 'evidence', p: 'Linguist Amara Okafor hypothesizes that infants who hear two languages from birth begin to distinguish between the two language systems earlier than researchers once believed.',
+    q: 'Which finding, if true, would most directly support Okafor’s hypothesis?',
+    a: 'Bilingual infants as young as ten months responded differently to speech sounds from each of their two languages.', o: ['Bilingual children usually begin reading slightly later than monolingual children.', 'Adults learning a second language often mix grammatical rules from both languages.', 'Many children raised with two languages prefer one of them by their teenage years.'],
+    e: 'สมมติฐานพูดถึง "ทารก" ที่ "แยกสองภาษาได้เร็ว" มีเพียงข้อแรกที่เป็นทารกอายุน้อยและแสดงการแยกเสียงสองภาษา ข้ออื่นเป็นเด็กโต ผู้ใหญ่ หรือเรื่องการอ่าน' },
+  { k: 'quant', p: 'Ecologists suspect that artificial lighting near beaches reduces the nesting success of loggerhead sea turtles. They compared beaches with and without nearby artificial lights over three years (data are illustrative). The data support the ecologists’ view, since ______',
+    t: [['Year', 'Nesting success, lit beaches', 'Nesting success, dark beaches'], ['2019', '41%', '63%'], ['2020', '38%', '66%'], ['2021', '44%', '61%']],
+    q: 'Which choice most effectively uses data from the table to complete the text?',
+    a: 'in each year shown, nesting success was lower on lit beaches than on dark beaches.', o: ['nesting success on lit beaches increased every year from 2019 to 2021.', 'nesting success on dark beaches was highest in 2021.', 'the difference between lit and dark beaches was greatest in 2019.'],
+    e: 'ทุกปีชายหาดมีไฟต่ำกว่าชายหาดมืด ซึ่งสนับสนุนข้อสงสัย ข้ออื่นผิดตามตาราง: หาดมีไฟ 41→38→44 ไม่ได้เพิ่มทุกปี, หาดมืดสูงสุดคือปี 2020 (66%), ส่วนต่างมากที่สุดคือปี 2020 (28 จุด)' },
+  { k: 'infer', p: 'In the 1800s, many European visitors to the Peruvian Andes described the potato fields they saw as disorganized, with dozens of varieties planted together in small, scattered plots. Modern agronomists, however, have found that this practice reduces the risk that a single disease or frost will destroy a farmer’s entire harvest, since different varieties respond differently to such threats. The visitors’ descriptions therefore suggest that ______',
+    q: 'Which choice most logically completes the text?',
+    a: 'they judged the farming practices by standards that did not account for the specific risks Andean farmers faced.', o: ['Andean farmers adopted European farming methods after the 1800s.', 'the Andean fields were less productive than fields in Europe.', 'the visitors understood the benefits of planting many varieties together.'],
+    e: 'ผู้มาเยือนมองว่า "ไม่เป็นระเบียบ" แต่วิธีนี้ช่วยลดความเสี่ยงจริง แปลว่าเขาตัดสินด้วยมาตรฐานของตัวเองโดยไม่เข้าใจเหตุผล ข้อสุดท้ายขัดกัน ส่วนข้อผลผลิตและการรับวิธียุโรปไม่มีในข้อความ' },
+  { k: 'bound', p: 'The committee approved the ______ it requested that the cost estimates be revised before the next meeting.',
+    a: 'proposal; however,', o: ['proposal, however,', 'proposal; however', 'proposal however,'],
+    e: 'however เป็นคำเชื่อมแบบ adverb เชื่อมสองประโยคสมบูรณ์ต้องใช้ "; however," (อัฒภาคหน้า จุลภาคหลัง) ถ้าใช้จุลภาคหน้าจะเป็น comma splice' },
+  { k: 'bound', p: 'Jocelyn Bell Burnell’s 1967 ______ transformed the field of astronomy and opened a new way to study the remains of dead stars.',
+    a: 'discovery—the first known pulsar—', o: ['discovery—the first known pulsar,', 'discovery, the first known pulsar—', 'discovery the first known pulsar—'],
+    e: 'วลีแทรก "the first known pulsar" ต้องปิดด้วยเครื่องหมายชนิดเดียวกับที่เปิด (ขีดยาว—ขีดยาว) ห้ามผสมขีดยาวกับจุลภาค และห้ามมีขีดยาวข้างเดียว' },
+  { k: 'form', p: 'Among the artifacts recovered from the ancient shipwreck ______ a set of bronze navigation instruments and a sealed jar of olive oil.',
+    a: 'were', o: ['was', 'has been', 'is'],
+    e: 'ประโยคกลับลำดับ (inversion): ประธานอยู่หลังกริยา คือ "a set … and a sealed jar" สองสิ่งเชื่อมด้วย and จึงเป็นพหูพจน์ และเป็นเหตุการณ์ในอดีต จึงใช้ were' },
+  { k: 'form', p: 'By the time the museum reopened in 2022, its curators ______ more than half of the damaged collection.',
+    a: 'had restored', o: ['have restored', 'restore', 'will have restored'],
+    e: '"By the time + อดีต" → งานซ่อมเสร็จก่อนการเปิดใหม่ จึงใช้ Past Perfect: had restored' },
+  { k: 'form', p: 'The Tower Bridge in London is known for ______ unusual design, which allows its central sections to lift so that tall ships can pass.',
+    a: 'its', o: ['it’s', 'their', 'its’'],
+    e: 'ต้องการคำแสดงความเป็นเจ้าของของ bridge (เอกพจน์) = its ส่วน it’s = it is และ its’ ไม่มีในภาษาอังกฤษ' },
+  { k: 'trans', p: 'Early accounts of the polar expedition credited its success almost entirely to its leader. ______ letters written by other members of the crew, published only decades later, reveal that several crucial decisions were made by junior officers.',
+    a: 'However,', o: ['Accordingly,', 'Similarly,', 'Furthermore,'],
+    e: 'จดหมายที่ตีพิมพ์ภายหลังแย้งกับบันทึกช่วงแรก จึงเป็นความขัดแย้ง: However' },
+  { k: 'trans', p: 'The novelist rarely gave interviews and refused to appear at literary festivals. ______ her books, filled with intimate details of family life, led many readers to feel that they knew her personally.',
+    a: 'Paradoxically,', o: ['Consequently,', 'Specifically,', 'Likewise,'],
+    e: 'นักเขียนเก็บตัวมาก "แต่ย้อนแย้งที่" ผู้อ่านกลับรู้สึกสนิทกับเธอ จึงใช้ Paradoxically ส่วน Consequently ผิดเพราะการไม่ให้สัมภาษณ์ไม่ได้เป็นเหตุของความรู้สึกนั้น' },
+  { k: 'synth', p: 'While researching a topic, a student has taken the following notes:\n• The Rosetta Stone was discovered in Egypt in 1799.\n• It records the same decree in three scripts: hieroglyphic, Demotic, and ancient Greek.\n• Scholars at the time could already read ancient Greek.\n• Jean-François Champollion announced his decipherment of hieroglyphs in 1822.\n\nThe student wants to explain why the stone was useful for deciphering hieroglyphs.',
+    a: 'Because the Rosetta Stone recorded the same decree both in hieroglyphs and in ancient Greek, which scholars could already read, it gave them a key to deciphering hieroglyphs.', o: ['Discovered in Egypt in 1799, the Rosetta Stone records a decree in three different scripts.', 'Jean-François Champollion announced in 1822 that he had deciphered Egyptian hieroglyphs.', 'The Rosetta Stone records a decree in hieroglyphic, Demotic, and ancient Greek, the most widely used of the three scripts.'],
+    e: 'เป้าหมายคือ "ทำไม" ศิลาจึงช่วยถอดรหัสได้ ต้องเชื่อมสองข้อมูล: ข้อความเดียวกันมีภาษากรีกที่อ่านออกแล้ว ข้ออื่นให้ข้อเท็จจริงแต่ไม่ได้อธิบายเหตุผล และข้อสุดท้ายมีข้อมูลที่ไม่อยู่ในบันทึก' }
+]
+};
+
 const SKILLS = [
   { key: 'understand', th: 'เข้าใจ', en: 'Reading & Listening', modes: ['reading', 'interpret', 'listen'] },
   { key: 'knowledge',  th: 'ความรู้ภาษา', en: 'Vocabulary & Grammar', modes: ['vocab', 'grammar', 'errors'] },
@@ -6441,6 +6687,7 @@ const MODES = {
   judge:     { th: 'ถูกหรือผิด', tag: 'TRUE / FALSE', desc: '' },
   cloze:     { th: 'เติมคำจากเรื่อง', tag: 'CLOZE', desc: '' },
   remedial:  { th: 'สอบแก้จุดอ่อน', tag: 'REMEDIAL', desc: '' },
+  sat:       { th: 'ข้อสอบ SAT', tag: 'SAT', desc: '' },
   exam:      { th: 'สอบผ่านระดับ', tag: 'LEVEL EXAM', desc: '' }
 };
 
@@ -6508,6 +6755,7 @@ function speak(text, slow) {
 function build(id) {
   if (id.startsWith('ox|')) return buildOx(id);
   if (id.startsWith('gen|')) return buildGen(id);
+  if (id.startsWith('sat|')) return buildSat(id);
   const [lv, mode, a, b] = id.split('|');
   if (mode === 'story' || mode === 'sword') return buildStory(id);
   const D = DATA[lv], li = lvIndex(lv), i = +a;
@@ -6642,6 +6890,7 @@ function home() {
       </div>
       <button class="btn lv" id="placement">${S.placement ? 'ทดสอบใหม่' : 'วัดระดับ'}</button>
     </section>
+    <section class="banner"><div><b>ข้อสอบ SAT · Reading and Writing</b><span class="muted" style="font-size:.9rem">ตามรูปแบบ Digital SAT 3 ระดับ (ง่าย กลาง ยาก) จับเวลาได้ และจำลองสอบแบบปรับระดับ 2 โมดูลพร้อมประมาณคะแนน</span></div><button class="btn lv" id="satHome">เปิดข้อสอบ SAT</button></section>
     <section class="banner"><div><b>คลังคำศัพท์ Oxford 5000</b><span class="muted" style="font-size:.9rem">จำได้แล้ว ${OX_LEVELS.reduce((n, l) => n + oxStats(l).known, 0)} จาก 5,000 คำ (A1–C1) พร้อมคำแปลไทย ค้นหาได้ และทวนคำที่ใกล้ลืมให้อัตโนมัติ</span></div><button class="btn lv" id="oxHome">เปิดคลังคำ</button></section>
     <section class="banner"><div><b>คลังเรื่องอ่าน</b><span class="muted" style="font-size:.9rem">${LEVELS.reduce((n, l) => n + STORIES[l].length, 0)} เรื่อง เรียงจากสั้นไปยาว แตะคำเพื่อดูคำแปล พร้อมคำแปลและโครงสร้างทุกประโยค</span></div><button class="btn lv" id="library">เปิดคลังเรื่อง</button></section>
     <section class="banner"><div><b>คู่มือไวยากรณ์</b><span class="muted" style="font-size:.9rem">ตาราง 12 tense และกฎทั้งหมด ${Object.keys(RULES).length} ข้อ พร้อมตัวอย่างง่ายๆ</span></div><button class="btn ghost" id="handbook">เปิดคู่มือ</button></section>
@@ -6668,6 +6917,7 @@ function home() {
   $('#handbook').onclick = handbook;
   if ($('#remedialHome')) $('#remedialHome').onclick = startRemedial;
   $('#library').onclick = library;
+  $('#satHome').onclick = satHome;
   $('#oxHome').onclick = () => oxford(OX_LEVELS.includes(S.placement) ? S.placement : S.placement === 'C2' ? 'C1' : 'A1');
   if (missCount) $('#review').onclick = startReview;
   $('#rate').oninput = e => { S.rate = +e.target.value; save(); };
@@ -7213,6 +7463,7 @@ function markWeak(keys, ok, qid, rid) {
 function weakName(k) {
   if (k.startsWith('rule:')) return RULES[k.slice(5)] ? 'กฎ ' + RULES[k.slice(5)].name : k;
   if (k.startsWith('word:')) return 'คำ ' + k.slice(5);
+  if (k.startsWith('sat:')) return 'SAT ' + (SAT_SKILLS[k.slice(4)] ? SAT_SKILLS[k.slice(4)].th : k.slice(4));
   return 'ข้อนี้';
 }
 function weakNoteHTML(notes) {
@@ -7235,7 +7486,10 @@ function weakSummary() {
 const fitsOrder = en => { const n = en.split(' ').length; return n >= 4 && n <= 16; };
 function candidatesFor(k) {
   const out = [];
-  if (k.startsWith('rule:')) {
+  if (k.startsWith('sat:')) {
+    const sk = k.slice(4);
+    Object.keys(SAT).forEach(t => SAT[t].forEach((x, i) => { if (x.k === sk) out.push(`sat|${t}|${i}`); }));
+  } else if (k.startsWith('rule:')) {
     const R = k.slice(5);
     for (const lv of LEVELS) {
       (TAGS[lv].grammar || []).forEach((t, i) => { if (t === R) out.push(`gen|judge|${lv}|${i}|${Math.floor(Math.random() * 4)}`); });
@@ -7320,6 +7574,163 @@ function buildGen(id) {
   }
 }
 
+/* ---------------- SAT mode: tier tests, adaptive two-module simulation ---------------- */
+const SAT_SEC = 71; // seconds per question, as on the real section (64 min / 54 questions)
+// Questions of the same skill sit together, as on the real test.
+function satIds(tier) {
+  const list = SAT[tier].map((x, i) => ({ x, i }));
+  return SAT_ORDER.flatMap(k => shuffle(list.filter(o => o.x.k === k))).map(o => `sat|${tier}|${o.i}`);
+}
+function buildSat(id) {
+  const [, tier, i] = id.split('|'), x = SAT[tier][+i], sk = SAT_SKILLS[x.k];
+  return { id, lv: SAT_TIERS[tier].lv, mode: 'sat', type: 'mc', sat: true, tier, skill: x.k,
+    passage: x.p, table: x.t, prompt: x.q || sk.stem, choices: shuffle([x.a, ...x.o]), answer: x.a,
+    orig: x.p.replace(/\s+/g, ' ').slice(0, 90) + '…',
+    explain: `<span class="satskill">${esc(SAT_DOMAINS[sk.d].en)} · ${esc(sk.en)} (${esc(sk.th)})</span><br>${esc(x.e)}`,
+    weak: ['sat:' + x.k, id, ...(x.w ? ['word:' + key(x.w)] : [])] };
+}
+function satTableHTML(t) {
+  return `<div class="gridwrap"><table class="sattable"><thead><tr>${t[0].map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.slice(1).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+let SAT_TIMER = null;
+function satStop() { if (SAT_TIMER) { clearInterval(SAT_TIMER); SAT_TIMER = null; } }
+function satArm(n) {
+  satStop();
+  if (S.satTimed === false) { G.deadline = null; return; }
+  G.deadline = Date.now() + n * SAT_SEC * 1000;
+  SAT_TIMER = setInterval(satTick, 1000);
+}
+function satTick() {
+  if (!G || !G.deadline || !(G.kind === 'sat' || G.kind === 'satfull')) { satStop(); return; }
+  const left = Math.max(0, Math.round((G.deadline - Date.now()) / 1000));
+  const el = document.getElementById('satClock');
+  if (el) { el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; el.classList.toggle('low', left <= 300); }
+  if (left <= 0) satTimeUp();
+}
+function satTimeUp() {
+  satStop();
+  const end = G.kind === 'satfull' && G.stage === 1 ? 18 : G.queue.length;
+  const from = G.answered ? G.i + 1 : G.i;
+  G.timeout = (G.timeout || 0) + Math.max(0, end - from);
+  for (let k = from; k < end; k++) { const q = buildSat(G.queue[k]); (G.log = G.log || []).push({ k: q.skill, ok: false, sk: true, st: G.stage || 1 }); }
+  G.i = end;
+  if (G.kind === 'satfull' && G.stage === 1) return satModuleBreak(true);
+  result();
+}
+function startSat(tier) {
+  touchStreak(); save(); closeSheet();
+  G = { kind: 'sat', mode: 'sat', tier, lv: SAT_TIERS[tier].lv, queue: satIds(tier), i: 0, right: 0, hearts: null, combo: 0, xp: 0, misses: [], skips: [], log: [] };
+  satArm(G.queue.length);
+  next();
+}
+function startSatFull() {
+  touchStreak(); save(); closeSheet();
+  G = { kind: 'satfull', mode: 'sat', tier: 'medium', stage: 1, lv: 'B2', queue: satIds('medium'), i: 0, right: 0, hearts: null, combo: 0, xp: 0, misses: [], skips: [], log: [] };
+  satArm(18);
+  next();
+}
+// After module 1, the second module is harder or easier depending on the result (two-stage adaptive design).
+function satModuleBreak(timedOut) {
+  satStop();
+  const m1 = G.log.filter(x => x.st === 1 && x.ok).length;
+  const tier2 = m1 >= 12 ? 'hard' : 'easy';
+  G.m1 = m1; G.tier2 = tier2;
+  app.innerHTML = `
+    <header style="display:flex;flex-direction:column;gap:8px"><p class="eyebrow">SAT Reading and Writing · จำลองสอบ</p><h1>จบโมดูล 1</h1></header>
+    ${timedOut ? '<p class="sub">หมดเวลาโมดูล 1 ข้อที่ยังไม่ได้ทำนับเป็นข้อที่ข้าม</p>' : ''}
+    <div class="row" style="align-items:flex-end"><div><div class="score num">${m1}<span style="font-size:1.6rem;color:var(--muted)">/18</span></div><span class="muted">ตอบถูกในโมดูล 1</span></div></div>
+    <div class="cando"><p class="eyebrow">โมดูล 2</p><p>${tier2 === 'hard'
+      ? 'ตอบถูกตั้งแต่ 12 ข้อ ได้ไปต่อ <b>โมดูลยาก</b> ซึ่งเปิดโอกาสได้คะแนนช่วงสูง'
+      : 'ตอบถูกไม่ถึง 12 ข้อ ไปต่อ <b>โมดูลง่าย</b> ช่วงคะแนนสูงสุดจะต่ำกว่า เหมือนระบบปรับระดับของข้อสอบจริง'} · 18 ข้อ${S.satTimed === false ? '' : ' · 21 นาที'}</p></div>
+    <button class="btn lv block" id="go2">เริ่มโมดูล 2</button>`;
+  $('#go2').onclick = () => { G.stage = 2; G.tier = tier2; G.queue = G.queue.slice(0, 18).concat(satIds(tier2)); satArm(18); next(); };
+  window.scrollTo(0, 0);
+}
+function satEstimate(c, tier2) {
+  // Rough estimate only: the real SAT scores each question by difficulty with item response theory.
+  const base = tier2 === 'hard' ? 400 : 200;
+  return Math.max(200, Math.min(800, Math.round((base + c / 36 * 400) / 10) * 10));
+}
+function satResult() {
+  satStop();
+  const log = G.log || [];
+  const right = log.filter(x => x.ok).length, total = log.length || 1;
+  S.sat = S.sat || { best: {}, skills: {} };
+  log.forEach(x => { const r = S.sat.skills[x.k] = S.sat.skills[x.k] || [0, 0]; r[1]++; if (x.ok) r[0]++; });
+  let head = '', est = null;
+  if (G.kind === 'satfull') {
+    est = satEstimate(right, G.tier2);
+    S.sat.best.full = Math.max(S.sat.best.full || 0, est);
+    head = `<div class="cando"><p class="eyebrow">คะแนนโดยประมาณ (Reading and Writing 200–800)</p>
+      <p><b class="num" style="font-size:2rem;color:var(--lv)">${est}</b> <span class="muted">± 60 · โมดูล 1 ถูก ${G.m1}/18 → โมดูล 2 ระดับ${SAT_TIERS[G.tier2].th}</span></p>
+      <p class="foot">เป็นการประมาณคร่าวๆ จาก 36 ข้อ ข้อสอบจริงคิดคะแนนจากความยากของแต่ละข้อด้วยวิธีทางสถิติ ใช้เป็นแนวทางเท่านั้น</p></div>`;
+  } else S.sat.best[G.tier] = Math.max(S.sat.best[G.tier] || 0, right);
+  save();
+  const pct = Math.round(right / total * 100);
+  const rows = SAT_ORDER.map(k => { const xs = log.filter(x => x.k === k); if (!xs.length) return ''; const r = xs.filter(x => x.ok).length;
+    return `<tr><td>${esc(SAT_SKILLS[k].th)}<small class="muted"> · ${esc(SAT_SKILLS[k].en)}</small></td><td class="num">${r}/${xs.length}</td><td><span class="bar" style="--lv:var(--${r === xs.length ? 'A1' : r ? 'B1' : 'C2'})"><i style="width:${Math.round(r / xs.length * 100)}%"></i></span></td></tr>`; }).join('');
+  const doms = Object.entries(SAT_DOMAINS).map(([d, D]) => { const xs = log.filter(x => SAT_SKILLS[x.k].d === d); const r = xs.filter(x => x.ok).length; return xs.length ? `<span class="pill" style="background:var(--lv)">${esc(D.th)} ${r}/${xs.length}</span>` : ''; }).join(' ');
+  const W = weakSummary();
+  app.innerHTML = `
+    <header style="display:flex;flex-direction:column;gap:8px"><p class="eyebrow">SAT Reading and Writing · ${G.kind === 'satfull' ? 'จำลองสอบ 2 โมดูล' : 'ระดับ' + SAT_TIERS[G.tier].th}</p>
+      <h1>${pct >= 85 ? 'ยอดเยี่ยม' : pct >= 65 ? 'ทำได้ดี' : 'ฝึกต่ออีกนิด'}</h1></header>
+    <div class="row" style="align-items:flex-end">
+      <div><div class="score num">${right}<span style="font-size:1.6rem;color:var(--muted)">/${log.length}</span></div><span class="muted">ตอบถูก ${pct}%${G.timeout ? ` · หมดเวลา ${G.timeout} ข้อ` : ''}</span></div>
+      <div style="text-align:right"><div class="num" style="font-size:1.6rem;font-weight:500">+${G.xp} XP</div><span class="muted">รวม ${S.xp} XP</span></div>
+    </div>
+    ${head}
+    <section class="list"><p class="eyebrow">ผลตามหมวด</p><div class="satdoms">${doms}</div>
+      <div class="gridwrap"><table class="vocab satskills"><tbody>${rows}</tbody></table></div></section>
+    ${W.total ? `<section class="banner remedial"><div><b>ข้อที่พลาดถูกเก็บเป็นจุดอ่อนแล้ว</b><span class="muted" style="font-size:.9rem">สอบแก้จะดึงข้อ SAT ประเภทเดียวกันมาให้ฝึกจนถูกครบ 3 ครั้ง</span></div><button class="btn lv" id="remedial">สอบแก้</button></section>` : ''}
+    ${missList()}
+    <div class="row"><button class="btn ghost" id="toSat">หน้าข้อสอบ SAT</button><button class="btn lv" id="again">ทำอีกครั้ง</button></div>`;
+  const kind = G.kind, tier = G.tier;
+  $('#toSat').onclick = satHome;
+  $('#again').onclick = () => kind === 'satfull' ? startSatFull() : startSat(tier);
+  if ($('#remedial')) $('#remedial').onclick = startRemedial;
+  window.scrollTo(0, 0);
+}
+
+function satHome() {
+  satStop(); G = null; RD = null; closeSheet(); setLv('B2');
+  S.sat = S.sat || { best: {}, skills: {} };
+  const best = S.sat.best;
+  const skillRows = SAT_ORDER.map(k => { const r = S.sat.skills[k]; const p = r && r[1] ? Math.round(r[0] / r[1] * 100) : null;
+    return `<tr><td>${esc(SAT_SKILLS[k].th)}<small class="muted"> · ${esc(SAT_SKILLS[k].en)}</small></td><td class="muted" style="font-size:.78rem">${esc(SAT_DOMAINS[SAT_SKILLS[k].d].th)}</td><td class="num">${p == null ? '–' : p + '%'}</td></tr>`; }).join('');
+  app.innerHTML = `
+    <div class="playbar"><button class="x" id="back" aria-label="กลับหน้าหลัก">←</button><span class="muted">หน้าหลัก</span></div>
+    <header style="display:flex;flex-direction:column;gap:8px"><p class="eyebrow">Digital SAT · Reading and Writing</p><h1>ข้อสอบ SAT</h1>
+      <p class="muted">ข้อสอบฝึกตามรูปแบบ Digital SAT จริง: บทความสั้น 25–150 คำ ข้อละ 1 คำถาม 4 ตัวเลือก ครบ 4 หมวด 11 ประเภทข้อ ตามสัดส่วนของ College Board</p></header>
+    <label class="toggle" for="satTimed"><input type="checkbox" id="satTimed" ${S.satTimed === false ? '' : 'checked'}> จับเวลาเหมือนสอบจริง (ข้อละ 71 วินาที หมดเวลาแล้วส่งอัตโนมัติ)</label>
+    <div class="modes">
+      ${Object.entries(SAT_TIERS).map(([t, T]) => `
+        <button class="mode" style="--lv:var(--${T.lv})" id="sat-${t}"><span class="tag">${T.en.toUpperCase()} · 18 ข้อ${S.satTimed === false ? '' : ' · 21 นาที'}</span><b>ระดับ${T.th}</b>
+          <small>${T.desc}${best[t] != null ? ` · ดีที่สุด ${best[t]}/18` : ''}</small></button>`).join('')}
+      <button class="mode exam" id="sat-full"><span class="tag">ADAPTIVE · 2 โมดูล · 36 ข้อ${S.satTimed === false ? '' : ' · 43 นาที'}</span><b>จำลองสอบจริงแบบปรับระดับ</b>
+        <small>โมดูล 1 ระดับกลาง ถ้าถูก 12/18 ขึ้นไปโมดูล 2 จะยาก ไม่ถึงจะง่าย แล้วประมาณคะแนน 200–800${best.full ? ` · ดีที่สุด ~${best.full}` : ''}</small></button>
+    </div>
+    <section class="skill"><div class="skillhead"><h3>ศัพท์สำหรับ SAT</h3><span class="eyebrow">Words in Context</span></div>
+      <p class="sub">ข้อ Words in Context วัดศัพท์วิชาการที่ใช้บ่อย ฝึกจากคลังคำ Oxford ตามระดับ พร้อมระบบทวนอัตโนมัติ</p>
+      <div class="row"><button class="btn ghost" id="satv1">ง่าย · Oxford B2</button><button class="btn ghost" id="satv2">กลาง · Oxford C1</button><button class="btn ghost" id="satv3">ยาก · ศัพท์ C2</button></div></section>
+    <section class="skill"><div class="skillhead"><h3>ความแม่นยำแต่ละประเภทข้อ</h3><span class="eyebrow">สะสมทุกครั้งที่ทำ</span></div>
+      <div class="gridwrap"><table class="vocab satskills"><tbody>${skillRows}</tbody></table></div></section>
+    <section class="cando"><p class="eyebrow">ที่มาของรูปแบบและข้อมูล</p>
+      <p class="foot">รูปแบบข้อสอบ หมวด สัดส่วน (Craft and Structure ≈28%, Information and Ideas ≈26%, Standard English Conventions ≈26%, Expression of Ideas ≈20%) ความยาวบทความ และเวลา ตาม College Board:
+        <a href="https://satsuite.collegeboard.org/digital/whats-on-the-test/reading-writing" target="_blank" rel="noopener">Reading and Writing Section</a> ·
+        <a href="https://satsuite.collegeboard.org/k12-educators/about/alignment/reading/psat-10-psat-nmsqt-sat" target="_blank" rel="noopener">Reading and Writing Specifications</a> ·
+        <a href="https://satsuite.collegeboard.org/media/pdf/assessment-framework-for-digital-sat-suite.pdf" target="_blank" rel="noopener">Assessment Framework</a>
+        · ระดับศัพท์อ้างอิง Oxford 3000/5000 · ข้อสอบทั้ง 54 ข้อเขียนขึ้นใหม่สำหรับเกมนี้ ไม่ใช่ข้อสอบของ College Board · ตัวเลขในตารางของบางข้อเป็นข้อมูลสมมุติ
+        · ข้อสอบจริงมีส่วนคณิตศาสตร์ (Math) อีกส่วน ซึ่งไม่อยู่ในเกมนี้ · ฝึกข้อสอบทางการได้ฟรีในแอป Bluebook ของ College Board</p></section>`;
+  $('#back').onclick = home;
+  $('#satTimed').onchange = e => { S.satTimed = e.target.checked; save(); satHome(); };
+  Object.keys(SAT_TIERS).forEach(t => { $('#sat-' + t).onclick = () => startSat(t); });
+  $('#sat-full').onclick = startSatFull;
+  $('#satv1').onclick = () => startOx('B2');
+  $('#satv2').onclick = () => startOx('C1');
+  $('#satv3').onclick = () => startRound('C2', 'vocab');
+  window.scrollTo(0, 0);
+}
+
 /* ---------------- game loop ---------------- */
 function startRound(lv, mode) {
   touchStreak(); save();
@@ -7349,7 +7760,8 @@ function next() {
   if (G.kind === 'placement') {
     if (G.i >= G.total) return placementResult();
     G.queue[G.i] = placementId();
-  } else if (G.i >= G.queue.length || G.hearts === 0) return result();
+  } else if (G.kind === 'satfull' && G.stage === 1 && G.i >= 18) return satModuleBreak(false);
+  else if (G.i >= G.queue.length || G.hearts === 0) return result();
   const q = build(G.queue[G.i]);
   G.q = q; G.answered = false;
   setLv(q.lv);
@@ -7360,18 +7772,20 @@ function header() {
   const total = G.kind === 'placement' ? G.total : G.queue.length;
   const pct = Math.round(G.i / total * 100);
   const right = G.hearts == null ? `<span class="num muted">${G.i + 1}/${total}</span>` : `<span class="hearts" aria-label="หัวใจเหลือ ${G.hearts}">${'♥'.repeat(G.hearts)}${'♡'.repeat(3 - G.hearts)}</span>`;
+  const left = G.deadline ? Math.max(0, Math.round((G.deadline - Date.now()) / 1000)) : 0;
+  const clock = G.deadline ? `<span class="num satclock ${left <= 300 ? 'low' : ''}" id="satClock" aria-label="เวลาที่เหลือ">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : '';
   return `<div class="playbar"><button class="x" id="quit" aria-label="ออก">×</button>
-    <div class="progress"><i style="width:${pct}%"></i></div>${right}</div>
+    <div class="progress"><i style="width:${pct}%"></i></div>${clock}${right}</div>
     <div class="combo">${G.combo >= 3 ? 'คอมโบ ×' + G.combo : ''}</div>`;
 }
 
 function render(q) {
-  const label = G.kind === 'placement' ? 'วัดระดับ' : G.kind === 'exam' ? 'สอบผ่านระดับ' : G.kind === 'review' ? 'ทบทวน' : G.kind === 'remedial' ? 'สอบแก้' : MODES[q.mode].th;
+  const label = G.kind === 'placement' ? 'วัดระดับ' : G.kind === 'exam' ? 'สอบผ่านระดับ' : G.kind === 'review' ? 'ทบทวน' : G.kind === 'remedial' ? 'สอบแก้' : G.kind === 'satfull' ? `จำลองสอบ · โมดูล ${G.stage}` : q.sat ? SAT_SKILLS[q.skill].en : MODES[q.mode].th;
   let body = '';
   if (q.type === 'mc') {
     const prompt = q.gap ? esc(q.prompt).replace('___', '<span class="gap"></span>') : esc(q.prompt);
     body = `
-      ${q.passage ? `<div class="passage ${q.quote ? 'quote' : ''}" tabindex="0">${esc(q.passage)}</div>` : ''}
+      ${q.passage ? `<div class="passage ${q.quote ? 'quote' : ''} ${q.sat ? 'satp' : ''}" tabindex="0">${q.sat ? esc(q.passage).replace(/_{3,}/, '<span class="gap"></span>') : esc(q.passage)}${q.table ? satTableHTML(q.table) : ''}</div>` : ''}
       ${q.storyText ? `<details class="again"><summary>อ่านเรื่องอีกครั้ง</summary><div class="passage" style="white-space:pre-line">${esc(q.storyText)}</div></details>` : ''}
       <div style="display:flex;flex-direction:column;gap:6px">
         <p class="prompt ${q.big ? 'word' : ''}">${prompt}</p>
@@ -7379,7 +7793,7 @@ function render(q) {
       </div>
       ${hasTTS && q.speakText && !q.speakAfter ? `<div class="speakrow"><button class="speak" id="say">🔊 ฟังเสียง</button></div>` : ''}
       ${hasTTS && q.speakPassage ? `<div class="speakrow"><button class="speak" id="sayP">🔊 ฟังบทความ</button></div>` : ''}
-      <div class="choices">${q.choices.map((c, k) => `<button class="choice" data-k="${k}" id="c${k}"><kbd>${k + 1}</kbd><span>${esc(c)}</span></button>`).join('')}</div>
+      <div class="choices">${q.choices.map((c, k) => `<button class="choice" data-k="${k}" id="c${k}"><kbd>${q.sat ? 'ABCD'[k] : k + 1}</kbd><span>${esc(c)}</span></button>`).join('')}</div>
       <button class="btn ghost skip" id="skip">ไม่รู้ · ข้ามข้อนี้</button>`;
   } else if (q.type === 'order') {
     body = `
@@ -7414,11 +7828,11 @@ function render(q) {
   }
   app.innerHTML = `${header()}
     <article class="card">
-      <div class="kind"><span class="pill">${q.lv} · ${MODES[q.mode].tag}</span><span class="muted" style="font-size:.85rem">${label}</span></div>
+      <div class="kind"><span class="pill">${q.sat ? 'SAT · ' + SAT_TIERS[q.tier].en : q.lv + ' · ' + MODES[q.mode].tag}</span><span class="muted" style="font-size:.85rem">${label}</span></div>
       ${body}
       <div id="fb"></div>
     </article>`;
-  $('#quit').onclick = () => G.oxLv ? oxford(G.oxLv) : G.story != null ? openStory(G.lv, G.story, 'quiz') : (G.kind === 'practice' || G.kind === 'exam') ? level(G.lv) : home();
+  $('#quit').onclick = () => (G.kind === 'sat' || G.kind === 'satfull') ? satHome() : G.oxLv ? oxford(G.oxLv) : G.story != null ? openStory(G.lv, G.story, 'quiz') : (G.kind === 'practice' || G.kind === 'exam') ? level(G.lv) : home();
 
   if (q.type === 'mc') {
     app.querySelectorAll('.choice').forEach(b => b.onclick = () => answerMC(+b.dataset.k));
@@ -7543,6 +7957,7 @@ function finish(ok, given, detail, skipped) {
     G.weakNotes = null;
   }
   if (q.mode === 'ox') oxGrade(q.id, ok); else oxCredit(q, ok);
+  if (q.sat) (G.log = G.log || []).push({ k: q.skill, ok, sk: !!skipped, st: G.stage || 1 });
   save();
   const rq = ruleOf(q);
   const last = G.kind === 'placement' ? G.i + 1 >= G.total : (G.i + 1 >= G.queue.length || G.hearts === 0);
@@ -7571,16 +7986,17 @@ document.addEventListener('keydown', e => {
 });
 
 function missList() {
-  const row = m => `<div class="miss"><span class="muted">${esc(m.q.lv)} · ${esc(m.q.orig || m.q.prompt || (m.q.isWord ? 'ฟังคำศัพท์' : 'ฟังประโยค'))}</span>
+  const row = m => `<div class="miss"><span class="muted">${esc(m.q.sat ? 'SAT' : m.q.lv)} · ${esc(m.q.orig || m.q.prompt || (m.q.isWord ? 'ฟังคำศัพท์' : 'ฟังประโยค'))}</span>
       <span>คำตอบที่ถูก: <b>${esc(m.q.answer)}</b></span></div>`;
   const sk = (G.skips || []).length ? `<section class="list"><p class="eyebrow">ข้อที่ข้าม ${G.skips.length} ข้อ</p>${G.skips.map(row).join('')}</section>` : '';
   if (!G.misses.length) return sk;
   return sk + `<section class="list"><p class="eyebrow">ข้อที่ตอบผิด · เก็บไว้ในรายการทบทวนแล้ว</p>
-    ${G.misses.map(m => `<div class="miss"><span class="muted">${esc(m.q.lv)} · ${esc(m.q.orig || m.q.prompt || (m.q.isWord ? 'ฟังคำศัพท์' : 'ฟังประโยค'))}</span>
+    ${G.misses.map(m => `<div class="miss"><span class="muted">${esc(m.q.sat ? 'SAT' : m.q.lv)} · ${esc(m.q.orig || m.q.prompt || (m.q.isWord ? 'ฟังคำศัพท์' : 'ฟังประโยค'))}</span>
       <span>คำตอบที่ถูก: <b>${esc(m.q.answer)}</b></span></div>`).join('')}</section>`;
 }
 
 function result() {
+  if (G.kind === 'sat' || G.kind === 'satfull') return satResult();
   const total = G.queue.length, done = Math.max(1, G.i);
   const pct = total ? Math.round(G.right / done * 100) : 0;
   let headline = G.hearts === 0 ? 'หัวใจหมดแล้ว' : pct >= 90 ? 'ยอดเยี่ยม' : pct >= 70 ? 'ทำได้ดี' : 'ฝึกต่ออีกนิด';

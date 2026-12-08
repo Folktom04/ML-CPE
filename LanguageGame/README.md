@@ -22,6 +22,21 @@
 ## ระดับ
 ครบ 6 ระดับตามกรอบ CEFR: A1, A2, B1, B2, C1, C2 ระดับละ 104 ข้อ (รวม 624 ข้อ)
 
+## ข้อสอบ SAT (Reading and Writing)
+ข้อสอบฝึก 54 ข้อตามรูปแบบ Digital SAT ของ College Board แบ่ง 3 ระดับ ระดับละ 18 ข้อ แต่ละระดับมีครบ 4 หมวด 11 ประเภทข้อตามสัดส่วนจริง
+| หมวด (สัดส่วนจริง) | ประเภทข้อ |
+|---|---|
+| Craft and Structure (≈28%) | Words in Context, Text Structure and Purpose, Cross-Text Connections |
+| Information and Ideas (≈26%) | Central Ideas and Details, Command of Evidence (ข้อความ / ตาราง), Inferences |
+| Standard English Conventions (≈26%) | Boundaries, Form, Structure, and Sense |
+| Expression of Ideas (≈20%) | Transitions, Rhetorical Synthesis |
+
+- **ง่าย / กลาง / ยาก**: ต่างกันที่ความยาวบทความ (ไม่เกิน 150 คำตามข้อกำหนด) ระดับศัพท์ (อ้างอิง Oxford B1–B2 / B2–C1 / C1–C2) และความใกล้เคียงของตัวเลือกผิด
+- **จับเวลา**: ข้อละ 71 วินาทีเท่าข้อสอบจริง (64 นาที / 54 ข้อ) หมดเวลาส่งอัตโนมัติ ปิดได้
+- **จำลองสอบแบบปรับระดับ**: โมดูล 1 ระดับกลาง ถ้าถูก 12/18 ขึ้นไปโมดูล 2 เป็นระดับยาก ไม่ถึงเป็นระดับง่าย แล้วประมาณคะแนน 200–800 (คร่าวๆ ไม่ใช่วิธีคิดคะแนนจริง)
+- ผลแยกตามหมวดและประเภทข้อ ข้อที่ผิดหรือข้ามเข้าระบบสอบแก้จุดอ่อน และมีปุ่มฝึกศัพท์ SAT จากคลังคำ Oxford
+- ที่มา: [Reading and Writing Section](https://satsuite.collegeboard.org/digital/whats-on-the-test/reading-writing), [Reading and Writing Specifications](https://satsuite.collegeboard.org/k12-educators/about/alignment/reading/psat-10-psat-nmsqt-sat), [Assessment Framework](https://satsuite.collegeboard.org/media/pdf/assessment-framework-for-digital-sat-suite.pdf) ของ College Board · ข้อสอบทุกข้อเขียนขึ้นใหม่ ไม่ใช่ข้อสอบทางการ · ไม่มีส่วนคณิตศาสตร์
+
 ## คลังคำศัพท์ Oxford 5000
 คำศัพท์ 5,000 คำจาก The Oxford 3000™ และ The Oxford 5000™ (© Oxford University Press) พร้อมระดับ CEFR ตามรายการของ Oxford และคำแปลไทย
 | ระดับ | A1 | A2 | B1 | B2 | C1 |
