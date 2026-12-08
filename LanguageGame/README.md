@@ -34,6 +34,7 @@
 - **ง่าย / กลาง / ยาก**: ต่างกันที่ความยาวบทความ (ไม่เกิน 150 คำตามข้อกำหนด) ระดับศัพท์ (อ้างอิง Oxford B1–B2 / B2–C1 / C1–C2) และความใกล้เคียงของตัวเลือกผิด
 - **จับเวลา**: ข้อละ 71 วินาทีเท่าข้อสอบจริง (64 นาที / 54 ข้อ) หมดเวลาส่งอัตโนมัติ ปิดได้
 - **จำลองสอบแบบปรับระดับ**: โมดูล 1 ระดับกลาง ถ้าถูก 12/18 ขึ้นไปโมดูล 2 เป็นระดับยาก ไม่ถึงเป็นระดับง่าย แล้วประมาณคะแนน 200–800 (คร่าวๆ ไม่ใช่วิธีคิดคะแนนจริง)
+- **ศัพท์ SAT 295 คำ** (ง่าย 93 · กลาง 95 · ยาก 107) อยู่ในคลังคำศัพท์ร่วมกับ Oxford 5000 ทุกคำมีคำแปลไทยและตัวอย่างประโยค ฝึกด้วยระบบทวนอัตโนมัติเดียวกัน และ 40% ของข้อเป็นแบบ Words in Context (เติมคำในประโยค) ระดับกลางมีหมวดความหมายรองที่ SAT ชอบถาม เช่น qualify, sound, check, novel, warrant, yield
 - ผลแยกตามหมวดและประเภทข้อ ข้อที่ผิดหรือข้ามเข้าระบบสอบแก้จุดอ่อน และมีปุ่มฝึกศัพท์ SAT จากคลังคำ Oxford
 - ที่มา: [Reading and Writing Section](https://satsuite.collegeboard.org/digital/whats-on-the-test/reading-writing), [Reading and Writing Specifications](https://satsuite.collegeboard.org/k12-educators/about/alignment/reading/psat-10-psat-nmsqt-sat), [Assessment Framework](https://satsuite.collegeboard.org/media/pdf/assessment-framework-for-digital-sat-suite.pdf) ของ College Board · ข้อสอบทุกข้อเขียนขึ้นใหม่ ไม่ใช่ข้อสอบทางการ · ไม่มีส่วนคณิตศาสตร์
 

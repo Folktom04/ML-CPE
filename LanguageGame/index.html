@@ -282,7 +282,10 @@ details.again summary { cursor: pointer; color: var(--lv); font-size: .9rem; pad
 .oxlevels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .oxlv { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: center; }
 .oxlv b { font-family: var(--display); font-size: 1.25rem; color: var(--lv); }
-.oxlv .num { font-size: .72rem; color: var(--muted); }
+.oxlevels.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.oxlevels.three .oxlv b { font-size: 1.05rem; }
+.oxex { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; margin-top: 2px; white-space: normal; }
+.oxlv .num { font-size: .68rem; color: var(--muted); white-space: nowrap; }
 .oxlv.on { border-color: var(--lv); box-shadow: 0 0 0 2px var(--lv); }
 .row.oxtools { flex-wrap: nowrap; }
 .oxtools .textin { font-size: .95rem; padding: 10px 12px; }
@@ -6227,6 +6230,306 @@ yell||v.|C1|5|ตะโกน
 yield||n., v.|C1|5|ให้ผล, ยอมแพ้
 youngster||n.|C1|5|เด็กหนุ่มสาว`;
 
+/* SAT word list: '#E' easy, '#M' medium, '#H' hard. word|part of speech|Thai|example with {word} */
+const SATW_RAW = `#E
+abundant|adj.|อุดมสมบูรณ์, มีมาก|Fresh water was {abundant} in the valley, so farming spread quickly.
+accurate|adj.|แม่นยำ|The new map gave a more {accurate} picture of the coastline.
+acknowledge|v.|ยอมรับ|The author {acknowledges} that her data came from only one city.
+adapt|v.|ปรับตัว|Some birds {adapt} to city life by nesting on tall buildings.
+adequate|adj.|เพียงพอ|The village lacked {adequate} supplies of clean water.
+advocate|v.|สนับสนุนอย่างเปิดเผย|Many doctors {advocate} more exercise for children.
+allocate|v.|จัดสรร|The city will {allocate} more money to public parks.
+analyze|v.|วิเคราะห์|Researchers {analyzed} thousands of letters from the period.
+anticipate|v.|คาดการณ์|Engineers must {anticipate} how a bridge will react to strong winds.
+apparent|adj.|ชัดเจน, ดูเหมือน|Her talent was {apparent} from her very first performance.
+appropriate|adj.|เหมาะสม|Casual clothes are not {appropriate} for a job interview.
+assert|v.|ยืนยันอย่างมั่นใจ|The scientist {asserted} that the results could be repeated.
+assess|v.|ประเมิน|Teachers {assess} students' progress at the end of each term.
+assume|v.|สันนิษฐาน|Early scholars {assumed} that the poem had a single author.
+attribute|v.|ระบุว่าเป็นผลมาจาก|Historians {attribute} the city's growth to its busy port.
+authentic|adj.|แท้จริง|Experts confirmed that the letter was {authentic}.
+bias|n.|อคติ|The survey's questions showed a clear {bias} toward one answer.
+capable|adj.|มีความสามารถ|Young crows are {capable} of solving simple puzzles.
+collaborate|v.|ร่วมมือกัน|The two labs {collaborated} on a study of ocean plastic.
+compatible|adj.|เข้ากันได้|The new software is not {compatible} with older computers.
+compensate|v.|ชดเชย|Some animals {compensate} for poor eyesight with a strong sense of smell.
+complement|v.|เสริมกันให้สมบูรณ์|The music {complements} the film's quiet mood.
+comprehensive|adj.|ครอบคลุม|The report offers a {comprehensive} review of past research.
+consistent|adj.|สม่ำเสมอ, สอดคล้อง|Her results were {consistent} with earlier studies.
+contemporary|adj.|ร่วมสมัย, ร่วมยุค|{Contemporary} reviews of the novel were mostly negative.
+contradict|v.|ขัดแย้ง|The new findings {contradict} the popular theory.
+contribute|v.|มีส่วนช่วย|Warmer oceans {contribute} to stronger storms.
+controversial|adj.|เป็นที่ถกเถียง|The plan to close the library proved {controversial}.
+conventional|adj.|ตามแบบแผน|She rejected {conventional} methods and painted with her hands.
+crucial|adj.|สำคัญยิ่ง|Sleep is {crucial} for forming long-term memories.
+decline|v.|ลดลง|The number of honeybees has {declined} in many regions.
+demonstrate|v.|แสดงให้เห็น|The experiment {demonstrates} that plants respond to sound.
+derive|v.|ได้มาจาก|Many English words are {derived} from Latin.
+detect|v.|ตรวจจับ|The device can {detect} tiny changes in temperature.
+diminish|v.|ลดลง|The noise {diminished} as the train moved away.
+distinct|adj.|แตกต่างชัดเจน|The two species have {distinct} songs.
+diverse|adj.|หลากหลาย|The reef supports a {diverse} community of fish.
+dominant|adj.|มีอิทธิพลเหนือ|Oak trees are {dominant} in this part of the forest.
+emerge|v.|ปรากฏขึ้น|A new style of music {emerged} in the city's clubs.
+emphasize|v.|เน้นย้ำ|The speaker {emphasized} the need for clean energy.
+enhance|v.|ยกระดับ, เสริม|Good lighting can {enhance} the colors of a painting.
+essential|adj.|จำเป็นอย่างยิ่ง|Water is {essential} for all known forms of life.
+evaluate|v.|ประเมิน|The committee will {evaluate} each proposal carefully.
+evident|adj.|ชัดเจน|Her love of nature is {evident} in every poem.
+exceed|v.|เกิน|Sales {exceeded} the company's expectations.
+explicit|adj.|ชัดแจ้ง|The rules were {explicit}: no phones during the exam.
+facilitate|v.|อำนวยความสะดวก|The new bridge will {facilitate} trade between the towns.
+feasible|adj.|ทำได้จริง|Building the tunnel was not {feasible} with older tools.
+fluctuate|v.|ขึ้นๆ ลงๆ|Prices {fluctuate} depending on the season.
+fundamental|adj.|พื้นฐาน, สำคัญที่สุด|Gravity is a {fundamental} force of nature.
+generate|v.|สร้าง, ผลิต|Wind turbines {generate} electricity for the island.
+hypothesis|n.|สมมติฐาน|The data did not support her original {hypothesis}.
+identical|adj.|เหมือนกันทุกประการ|The twins wore {identical} jackets.
+illustrate|v.|แสดงให้เห็น, ยกตัวอย่าง|The story {illustrates} the cost of greed.
+implement|v.|นำไปปฏิบัติ|The school {implemented} a new reading program.
+imply|v.|บอกเป็นนัย|His silence seemed to {imply} agreement.
+indicate|v.|บ่งชี้|Dark clouds {indicate} that rain is coming.
+inevitable|adj.|หลีกเลี่ยงไม่ได้|Some delays were {inevitable} in such a large project.
+initial|adj.|เริ่มแรก|The {initial} results looked promising.
+innovative|adj.|สร้างสรรค์ใหม่|The architect is known for her {innovative} designs.
+integrate|v.|ผสาน, บูรณาการ|The museum {integrates} art and science in its exhibits.
+interpret|v.|ตีความ|Readers {interpret} the poem's ending in different ways.
+maintain|v.|รักษาไว้, ยืนยัน|The author {maintains} that the war could have been avoided.
+modify|v.|ดัดแปลง|Farmers {modified} the tool to work in rocky soil.
+notable|adj.|น่าสังเกต, โดดเด่น|The town is {notable} for its ancient walls.
+objective|adj.|เป็นกลาง, ไม่ลำเอียง|A judge must remain {objective}.
+obtain|v.|ได้รับ|Researchers {obtained} samples from the deep ocean.
+perspective|n.|มุมมอง|The novel is told from a child's {perspective}.
+phenomenon|n.|ปรากฏการณ์|The northern lights are a natural {phenomenon}.
+precise|adj.|แม่นยำ|The watch keeps {precise} time.
+preserve|v.|รักษา, อนุรักษ์|Cold, dry air {preserved} the ancient manuscripts.
+prevalent|adj.|แพร่หลาย|The disease was {prevalent} in crowded cities.
+primary|adj.|หลัก|The {primary} cause of the fire was a faulty wire.
+prior|adj.|ก่อนหน้า|No {prior} experience is needed for the course.
+prominent|adj.|โดดเด่น, มีชื่อเสียง|She became a {prominent} voice in the debate.
+promote|v.|ส่งเสริม|The program {promotes} reading among teenagers.
+propose|v.|เสนอ|The council {proposed} a new tax on plastic bags.
+pursue|v.|มุ่งหา, ไล่ตาม|He left his job to {pursue} a career in music.
+reinforce|v.|เสริมกำลัง|Steel bars {reinforce} the concrete walls.
+relevant|adj.|เกี่ยวข้อง|Only {relevant} details should be included in a summary.
+reluctant|adj.|ไม่เต็มใจ|The cat was {reluctant} to leave its warm spot.
+resolve|v.|แก้ไข, ตัดสินใจแน่วแน่|The two sides {resolved} their dispute peacefully.
+restrict|v.|จำกัด|The park {restricts} the number of daily visitors.
+reveal|v.|เปิดเผย|The diary {reveals} the writer's private fears.
+significant|adj.|สำคัญ, มีนัยสำคัญ|The study found a {significant} drop in pollution.
+sufficient|adj.|เพียงพอ|There was not {sufficient} evidence to prove the claim.
+sustain|v.|ค้ำจุน, รักษาให้ดำเนินต่อ|The soil could not {sustain} crops year after year.
+transform|v.|เปลี่ยนรูปแบบอย่างมาก|The internet {transformed} the way people shop.
+undergo|v.|ผ่าน (การเปลี่ยนแปลง)|Caterpillars {undergo} a complete change of form.
+unique|adj.|เป็นเอกลักษณ์|Each snowflake has a {unique} pattern.
+valid|adj.|ใช้ได้, มีเหตุผล|She raised a {valid} point about the costs.
+verify|v.|ตรวจสอบยืนยัน|Journalists must {verify} their sources.
+vital|adj.|สำคัญยิ่ง|Bees play a {vital} role in pollinating crops.
+#M
+abstract|adj.|เป็นนามธรรม|Justice is an {abstract} idea that is hard to define.
+acclaim|n.|การยกย่อง|Her first novel won wide critical {acclaim}.
+adverse|adj.|เป็นผลเสีย|The drug had few {adverse} effects.
+aesthetic|adj.|ทางความงาม|The building's {aesthetic} appeal drew many visitors.
+alleviate|v.|บรรเทา|New roads helped {alleviate} traffic in the city center.
+ambiguous|adj.|กำกวม|The ending is deliberately {ambiguous}.
+ambivalent|adj.|รู้สึกขัดแย้งในใจ|She felt {ambivalent} about leaving her hometown.
+anomaly|n.|ความผิดปกติ|The warm winter was an {anomaly} in the records.
+arbitrary|adj.|ตามอำเภอใจ ไม่มีเหตุผล|The rule seemed {arbitrary} to the students.
+articulate|v.|อธิบายให้ชัด|He struggled to {articulate} his feelings.
+attest|v.|ยืนยัน, เป็นพยาน|Old photos {attest} to the town's former wealth.
+augment|v.|เพิ่ม, เสริม|She {augmented} her income by teaching online.
+candid|adj.|ตรงไปตรงมา|The memoir offers a {candid} look at fame.
+coherent|adj.|เป็นเหตุเป็นผล สอดคล้อง|The essay lacked a {coherent} argument.
+commend|v.|ชมเชย|The mayor {commended} the volunteers for their work.
+compelling|adj.|หนักแน่นน่าเชื่อ, น่าสนใจ|The lawyer presented {compelling} evidence.
+complacent|adj.|ชะล่าใจ|After years of success, the team grew {complacent}.
+comprise|v.|ประกอบด้วย|The collection {comprises} over 300 paintings.
+concede|v.|ยอมรับ (อย่างไม่เต็มใจ)|The critic {conceded} that the film had some strengths.
+concise|adj.|กระชับ|Write a {concise} summary of the article.
+conducive|adj.|เอื้ออำนวย|A quiet room is {conducive} to study.
+conjecture|n.|การคาดเดา|Without evidence, his theory remains {conjecture}.
+consensus|n.|ฉันทามติ|There is a broad {consensus} among scientists on the issue.
+constrain|v.|จำกัด, บีบบังคับ|A small budget {constrained} the research team.
+contend|v.|โต้แย้ง, ยืนยันว่า|The author {contends} that the law was unfair.
+corroborate|v.|ยืนยันด้วยหลักฐานเพิ่ม|A second study {corroborated} the original results.
+credible|adj.|น่าเชื่อถือ|The witness gave a {credible} account of events.
+culminate|v.|ถึงจุดสูงสุด, จบลงด้วย|Years of protest {culminated} in a new law.
+curtail|v.|ตัดทอน, ลดลง|The drought forced farmers to {curtail} water use.
+depict|v.|พรรณนา, แสดงภาพ|The mural {depicts} daily life in the village.
+deter|v.|ยับยั้ง|High fines {deter} people from littering.
+deviate|v.|เบี่ยงเบน|The pilot had to {deviate} from the planned route.
+discern|v.|แยกแยะ, มองออก|It was hard to {discern} the path in the fog.
+disparate|adj.|แตกต่างกันมาก|The book connects {disparate} ideas from art and science.
+dispel|v.|ขจัด (ความเชื่อ, ความกลัว)|The study helped {dispel} common myths about sharks.
+divergent|adj.|แตกต่าง, แยกทาง|The two historians offer {divergent} views of the war.
+elicit|v.|กระตุ้นให้เกิด (คำตอบ, ปฏิกิริยา)|The question {elicited} a long silence.
+elusive|adj.|จับต้องยาก|A cure for the disease has proved {elusive}.
+empirical|adj.|อิงหลักฐานเชิงประจักษ์|The claim lacks {empirical} support.
+endorse|v.|รับรอง, สนับสนุน|Several scientists {endorsed} the new method.
+entail|v.|เกี่ยวข้องโดยจำเป็น|The job {entails} a lot of travel.
+erode|v.|กัดเซาะ, บั่นทอน|Repeated scandals {eroded} public trust.
+exacerbate|v.|ทำให้แย่ลง|Cutting trees {exacerbated} the flooding.
+exemplify|v.|เป็นตัวอย่างที่ดีของ|The cathedral {exemplifies} Gothic design.
+expedite|v.|เร่งให้เร็วขึ้น|Online forms {expedite} the application process.
+extrapolate|v.|อนุมานจากข้อมูลที่มี|We cannot {extrapolate} from such a small sample.
+hinder|v.|ขัดขวาง|Heavy rain {hindered} the rescue effort.
+hypothetical|adj.|เป็นการสมมุติ|Consider a {hypothetical} city with no cars.
+impartial|adj.|เป็นกลาง|An {impartial} referee is essential for a fair game.
+implicit|adj.|โดยนัย|There was {implicit} criticism in her praise.
+incentive|n.|สิ่งจูงใจ|Tax breaks give companies an {incentive} to go green.
+inconsequential|adj.|ไม่สำคัญ|The error was {inconsequential} to the final result.
+indifferent|adj.|ไม่ใส่ใจ, เฉยเมย|The audience seemed {indifferent} to the speech.
+inhibit|v.|ยับยั้ง|Cold temperatures {inhibit} the growth of bacteria.
+innate|adj.|ติดตัวมาแต่กำเนิด|Some researchers argue that language ability is {innate}.
+intricate|adj.|ซับซ้อนประณีต|The carpet has an {intricate} pattern.
+intrinsic|adj.|มีอยู่ในตัว|She valued learning for its {intrinsic} rewards.
+intuitive|adj.|ใช้งานง่าย, ตามสัญชาตญาณ|The app has an {intuitive} design.
+lucid|adj.|ชัดเจน เข้าใจง่าย|The professor gave a {lucid} explanation of the theory.
+meticulous|adj.|พิถีพิถัน|She kept {meticulous} records of every experiment.
+mitigate|v.|บรรเทา, ลดความรุนแรง|Trees can {mitigate} the effects of urban heat.
+negligible|adj.|น้อยมากจนไม่ต้องสนใจ|The cost of the change was {negligible}.
+nuanced|adj.|ละเอียดอ่อน มีมิติ|The film offers a {nuanced} portrait of its hero.
+obscure|adj.|ไม่เป็นที่รู้จัก, คลุมเครือ|The poem was written by an {obscure} local writer.
+paradox|n.|ความย้อนแย้ง|It is a {paradox} that more choice can make people less happy.
+paramount|adj.|สำคัญที่สุด|Safety is {paramount} on a construction site.
+pervasive|adj.|แพร่ไปทั่ว|Smartphones have become {pervasive} in daily life.
+pragmatic|adj.|เน้นความเป็นจริง|She took a {pragmatic} approach to the problem.
+precedent|n.|แบบอย่าง, บรรทัดฐาน|The ruling set an important legal {precedent}.
+preclude|v.|ทำให้เป็นไปไม่ได้|His injury {precluded} him from playing.
+proliferate|v.|แพร่ขยายอย่างรวดเร็ว|Coffee shops have {proliferated} downtown.
+prudent|adj.|รอบคอบ|It would be {prudent} to save some money.
+reconcile|v.|ทำให้ลงรอยกัน|It is hard to {reconcile} the two accounts of the event.
+rectify|v.|แก้ไขให้ถูก|The company moved quickly to {rectify} the error.
+redundant|adj.|ซ้ำซ้อน ไม่จำเป็น|Delete any {redundant} words in your essay.
+refute|v.|หักล้าง|New evidence {refuted} the old theory.
+reiterate|v.|ย้ำ|The coach {reiterated} the importance of teamwork.
+scrutinize|v.|พิจารณาอย่างละเอียด|Editors {scrutinize} every claim before publishing.
+speculative|adj.|เป็นการคาดเดา|Much of the article is {speculative}.
+substantiate|v.|พิสูจน์ด้วยหลักฐาน|She could not {substantiate} her accusations.
+subtle|adj.|แนบเนียน, ละเอียดอ่อน|There is a {subtle} difference between the two colors.
+succinct|adj.|กระชับได้ใจความ|His answer was {succinct} and clear.
+superficial|adj.|ผิวเผิน|The review offered only a {superficial} analysis.
+tentative|adj.|ยังไม่แน่นอน|They made {tentative} plans to meet in June.
+undermine|v.|บ่อนทำลาย|Constant criticism can {undermine} confidence.
+underscore|v.|เน้นย้ำ|The results {underscore} the need for more research.
+unprecedented|adj.|ไม่เคยมีมาก่อน|The city saw {unprecedented} levels of rainfall.
+qualify|v.|(ความหมายรอง) ตั้งเงื่อนไข จำกัดขอบเขต|The author {qualifies} her claim by noting several exceptions.
+sound|adj.|(ความหมายรอง) มีเหตุผลหนักแน่น|The argument is {sound}, but the evidence is thin.
+check|v.|(ความหมายรอง) ยับยั้ง ควบคุม|Courts {check} the power of the president.
+novel|adj.|(ความหมายรอง) แปลกใหม่|The team found a {novel} way to recycle plastic.
+warrant|v.|(ความหมายรอง) สมควรได้รับ|The results {warrant} further investigation.
+yield|v.|(ความหมายรอง) ให้ผล|The experiment {yielded} surprising results.
+appreciate|v.|(ความหมายรอง) มีมูลค่าเพิ่มขึ้น|Land in the area has {appreciated} quickly.
+grave|adj.|(ความหมายรอง) ร้ายแรง|The report raised {grave} concerns about safety.
+#H
+abate|v.|ลดลง (ความรุนแรง)|The storm finally {abated} after midnight.
+aberration|n.|สิ่งผิดปกติ|One poor exam was an {aberration} in her record.
+acquiesce|v.|ยอมตามโดยไม่โต้แย้ง|The board {acquiesced} to the workers' demands.
+acrimonious|adj.|ขมขื่น รุนแรง (การโต้เถียง)|The debate became {acrimonious}.
+admonish|v.|ตักเตือน|The teacher {admonished} the students for talking.
+adroit|adj.|คล่องแคล่ว ชำนาญ|She was {adroit} at handling difficult questions.
+ameliorate|v.|ทำให้ดีขึ้น|New policies helped {ameliorate} poverty in the region.
+anachronistic|adj.|ผิดยุคสมัย|A wristwatch in a film about ancient Rome is {anachronistic}.
+antithetical|adj.|ตรงกันข้ามโดยสิ้นเชิง|Censorship is {antithetical} to a free press.
+apathetic|adj.|เฉยเมย ไม่สนใจ|Many young voters were {apathetic} about the election.
+arduous|adj.|ยากลำบาก|The climb to the summit was long and {arduous}.
+ascetic|adj.|สมถะ เคร่งครัด|The monks lived an {ascetic} life.
+assiduous|adj.|ขยันขันแข็ง|Her {assiduous} research uncovered new evidence.
+astute|adj.|หลักแหลม|The {astute} investor sold before prices fell.
+audacious|adj.|กล้าหาญจนบ้าบิ่น|It was an {audacious} plan to cross the desert alone.
+austere|adj.|เรียบง่ายเคร่งขรึม|The room was {austere}, with bare walls and one chair.
+banal|adj.|จืดชืด ซ้ำซาก|The song's lyrics were {banal}.
+belie|v.|ปิดบัง ทำให้เข้าใจผิด|Her calm face {belied} her nervousness.
+bolster|v.|เสริมกำลัง|The new data {bolster} the theory.
+burgeoning|adj.|เติบโตอย่างรวดเร็ว|The city has a {burgeoning} tech industry.
+capricious|adj.|เอาแต่ใจ เปลี่ยนง่าย|The weather in the mountains is {capricious}.
+castigate|v.|ตำหนิอย่างรุนแรง|Critics {castigated} the director for the ending.
+censure|v.|ประณามอย่างเป็นทางการ|The senator was {censured} for misusing funds.
+circumspect|adj.|รอบคอบระมัดระวัง|Diplomats must be {circumspect} in public.
+cogent|adj.|หนักแน่นน่าเชื่อ|She made a {cogent} case for reform.
+complicit|adj.|มีส่วนรู้เห็น|Silence can make people {complicit} in injustice.
+conciliatory|adj.|ประนีประนอม|He wrote a {conciliatory} letter to his rival.
+confound|v.|ทำให้งง, หักล้าง|The results {confounded} the experts' predictions.
+conspicuous|adj.|เห็นได้ชัด|Her red coat was {conspicuous} in the crowd.
+contentious|adj.|เป็นที่โต้เถียง|Land rights remain a {contentious} issue.
+convoluted|adj.|ซับซ้อนวกวน|The plot is so {convoluted} that few viewers follow it.
+copious|adj.|มากมาย|She took {copious} notes during the lecture.
+cursory|adj.|ผ่านๆ ไม่ละเอียด|A {cursory} glance missed the error.
+debilitate|v.|ทำให้อ่อนแอ|The illness {debilitated} him for months.
+deference|n.|ความเคารพยอมตาม|They bowed in {deference} to the elders.
+deleterious|adj.|เป็นอันตราย|Smoking has {deleterious} effects on health.
+demur|v.|คัดค้าน (อย่างสุภาพ)|When asked to lead, she {demurred}.
+deride|v.|เยาะเย้ย|Critics {derided} the invention as useless.
+didactic|adj.|มุ่งสั่งสอน|The novel is too {didactic} to be enjoyable.
+diffident|adj.|ขาดความมั่นใจ ขี้อาย|The {diffident} student rarely spoke in class.
+disdain|n.|ความดูถูก|He spoke of fast food with obvious {disdain}.
+disparage|v.|ดูแคลน|It is unwise to {disparage} your competitors.
+dogmatic|adj.|ยึดมั่นถือมั่น|His {dogmatic} views left no room for debate.
+ebullient|adj.|ร่าเริงกระตือรือร้น|The {ebullient} host greeted every guest.
+eclectic|adj.|หลากหลายผสมผสาน|Her music taste is {eclectic}.
+efficacious|adj.|ได้ผล|The treatment proved {efficacious}.
+egregious|adj.|เลวร้ายอย่างเห็นได้ชัด|The report contained {egregious} errors.
+elucidate|v.|อธิบายให้กระจ่าง|The diagram {elucidates} how the engine works.
+enigmatic|adj.|ลึกลับยากเข้าใจ|The painting's {enigmatic} smile has puzzled viewers.
+ephemeral|adj.|อยู่เพียงชั่วครู่|Fame on social media is often {ephemeral}.
+equivocal|adj.|กำกวม สองแง่|The minister gave an {equivocal} answer.
+erudite|adj.|คงแก่เรียน|The {erudite} professor knew six languages.
+esoteric|adj.|รู้กันเฉพาะกลุ่ม|The lecture covered {esoteric} points of law.
+exonerate|v.|พ้นผิด|New DNA evidence {exonerated} the prisoner.
+extol|v.|ยกย่องสรรเสริญ|The article {extols} the benefits of walking.
+fastidious|adj.|จู้จี้ พิถีพิถันมาก|He is {fastidious} about keeping his desk tidy.
+fortuitous|adj.|เป็นไปโดยบังเอิญ (ที่ดี)|Their meeting was entirely {fortuitous}.
+frugal|adj.|ประหยัด มัธยัสถ์|The {frugal} family saved enough to buy a house.
+gregarious|adj.|ชอบเข้าสังคม|Dolphins are {gregarious} animals.
+hackneyed|adj.|ใช้จนเกร่อ|The speech was full of {hackneyed} phrases.
+iconoclast|n.|ผู้ท้าทายความเชื่อเดิม|The artist was an {iconoclast} who broke every rule.
+idiosyncratic|adj.|เฉพาะตัวแปลกๆ|His spelling was {idiosyncratic}.
+impervious|adj.|ไม่ได้รับผลกระทบ, กันซึม|She seemed {impervious} to criticism.
+impetuous|adj.|หุนหันพลันแล่น|An {impetuous} decision cost him his savings.
+incisive|adj.|เฉียบคม|The critic is known for her {incisive} reviews.
+incongruous|adj.|ไม่เข้ากัน|A modern sofa looked {incongruous} in the old castle.
+indolent|adj.|เกียจคร้าน|The {indolent} cat slept all afternoon.
+ineffable|adj.|เกินบรรยาย|They felt an {ineffable} joy at the sight.
+insipid|adj.|จืดชืด|The soup was {insipid} and cold.
+intransigent|adj.|ดื้อดึงไม่ยอมประนีประนอม|Both sides remained {intransigent}.
+laconic|adj.|พูดน้อยได้ใจความ|His {laconic} reply was a single word: "No."
+laud|v.|ยกย่อง|Critics {lauded} the young pianist.
+lethargic|adj.|เฉื่อยชา ไม่มีแรง|The heat made everyone {lethargic}.
+magnanimous|adj.|ใจกว้าง (แม้ต่อคู่แข่ง)|The champion was {magnanimous} in victory.
+malleable|adj.|ดัดได้, เปลี่ยนแปลงง่าย|Young children's opinions are often {malleable}.
+mercurial|adj.|อารมณ์เปลี่ยนเร็ว|The {mercurial} director changed plans daily.
+mundane|adj.|ธรรมดาน่าเบื่อ|The diary records {mundane} details of daily life.
+nebulous|adj.|คลุมเครือ ไม่ชัด|The plan's goals were {nebulous}.
+obdurate|adj.|ดื้อรั้น|The {obdurate} official refused to change the rule.
+obsequious|adj.|ประจบประแจง|The {obsequious} waiter praised every order.
+opaque|adj.|ทึบแสง, เข้าใจยาก|The contract's language was {opaque}.
+partisan|adj.|เข้าข้างฝ่ายใดฝ่ายหนึ่ง|The newspaper's coverage was openly {partisan}.
+paucity|n.|ความขาดแคลน|There is a {paucity} of data on the subject.
+perfunctory|adj.|ขอไปที|He gave a {perfunctory} nod and walked away.
+pernicious|adj.|ร้ายกาจแบบค่อยเป็นค่อยไป|Rumors had a {pernicious} effect on the team.
+placate|v.|ทำให้คลายโกรธ|The manager tried to {placate} the angry customer.
+polemical|adj.|เชิงโต้แย้งรุนแรง|The essay is more {polemical} than scholarly.
+precarious|adj.|ไม่มั่นคง ล่อแหลม|The climbers were in a {precarious} position.
+presumptuous|adj.|ถือวิสาสะ อวดดี|It was {presumptuous} to assume she would agree.
+prodigious|adj.|มหาศาล น่าทึ่ง|She had a {prodigious} memory for names.
+propensity|n.|แนวโน้มโดยนิสัย|He has a {propensity} to exaggerate.
+quixotic|adj.|ฝันเฟื่องไม่สมจริง|Their {quixotic} plan to end all traffic failed.
+reticent|adj.|สงวนท่าที ไม่ค่อยพูด|She was {reticent} about her past.
+sanguine|adj.|มองโลกในแง่ดี|The economist was {sanguine} about the recovery.
+scrupulous|adj.|รอบคอบซื่อตรง|He was {scrupulous} in reporting every expense.
+soporific|adj.|ชวนง่วง|The lecture had a {soporific} effect.
+spurious|adj.|ปลอม ไม่จริง|The claim was based on {spurious} data.
+stoic|adj.|อดทนไม่แสดงอารมณ์|She remained {stoic} despite the pain.
+superfluous|adj.|เกินจำเป็น|Remove {superfluous} details from the report.
+tenacious|adj.|ไม่ลดละ|The {tenacious} reporter kept asking questions.
+tenuous|adj.|เปราะบาง อ่อน (หลักฐาน)|The link between the two events is {tenuous}.
+ubiquitous|adj.|มีอยู่ทั่วไป|Plastic is {ubiquitous} in modern life.
+vacillate|v.|ลังเลกลับไปกลับมา|He {vacillated} between two job offers.
+venerate|v.|เคารพบูชา|The villagers {venerate} their ancestors.
+verbose|adj.|พูดมากเยิ่นเย้อ|The {verbose} report could be half as long.
+vindicate|v.|พิสูจน์ว่าถูกต้อง|Later research {vindicated} her theory.
+zealous|adj.|กระตือรือร้นอย่างแรงกล้า|The {zealous} fans waited all night for tickets.`;
+
 const STORIES = {
 A1: [
   { title: 'My Morning', th: 'เช้าของฉัน', topic: 'ชีวิตประจำวัน',
@@ -7248,6 +7551,21 @@ const OX_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const OX_BY_LV = Object.fromEntries(OX_LEVELS.map(l => [l, OX.filter(e => e.lv === l)]));
 const OX_MAP = new Map();
 OX.forEach(e => e.w.split(/,\s*/).forEach(w => { const k = key(w); if (!OX_MAP.has(k)) OX_MAP.set(k, e); }));
+// SAT word sets are added after the 5,000 Oxford words, so saved progress keeps its numbering.
+const OX_SETS = { 'SAT-E': { th: 'SAT ง่าย', lv: 'B2' }, 'SAT-M': { th: 'SAT กลาง', lv: 'C1' }, 'SAT-H': { th: 'SAT ยาก', lv: 'C2' } };
+(() => {
+  let set = 'SAT-E';
+  SATW_RAW.split('\n').forEach(ln => {
+    if (ln.startsWith('#')) { set = 'SAT-' + ln.slice(1); return; }
+    const [w, pos, th, ex] = ln.split('|');
+    const e = { i: OX.length, w, sense: '', pos, lv: OX_SETS[set].lv, set, src: 'sat', th, ex };
+    OX.push(e);
+    const k = key(w); if (!OX_MAP.has(k)) OX_MAP.set(k, e);
+  });
+  Object.keys(OX_SETS).forEach(s => { OX_BY_LV[s] = OX.filter(e => e.set === s); });
+})();
+const oxColor = l => OX_SETS[l] ? OX_SETS[l].lv : l;
+const oxSetName = l => OX_SETS[l] ? OX_SETS[l].th : 'ระดับ ' + l;
 const SRS_DAYS = [0, 1, 3, 7, 16, 35];
 const dayNo = () => Math.floor(Date.now() / 864e5);
 function oxRec(i) { S.ox = S.ox || {}; return S.ox[i]; }
@@ -7269,7 +7587,7 @@ function oxFind(raw) {
   return null;
 }
 const oxLabel = e => `${e.w}${e.sense ? ` (${e.sense})` : ''}`;
-const oxBadge = e => `<span class="oxbadge" style="--lv:var(--${e.lv})">Oxford ${e.src === '3' ? '3000' : '5000'} · ${e.lv}</span>`;
+const oxBadge = e => e.src === 'sat' ? `<span class="oxbadge" style="--lv:var(--${e.lv})">ศัพท์ ${OX_SETS[e.set].th}</span>` : `<span class="oxbadge" style="--lv:var(--${e.lv})">Oxford ${e.src === '3' ? '3000' : '5000'} · ${e.lv}</span>`;
 
 // Pick a round: due reviews first, then new words from the level.
 function oxRoundIds(lv, n = 10) {
@@ -7280,14 +7598,21 @@ function oxRoundIds(lv, n = 10) {
   return shuffle([...due, ...fresh, ...rest]).map(e => 'ox|' + e.i);
 }
 function buildOx(id) {
-  const e = OX[+id.split('|')[1]], pool = OX_BY_LV[e.lv];
+  const e = OX[+id.split('|')[1]], pool = OX_BY_LV[e.set || e.lv];
   const pos1 = e.pos.split(/[ ,./]/)[0];
   const same = pool.filter(x => x !== e && x.th !== e.th && x.w !== e.w);
   const near = shuffle(same.filter(x => x.pos.split(/[ ,./]/)[0] === pos1));
   const others = [...near, ...shuffle(same)].filter((x, k, a) => a.indexOf(x) === k);
   const thDir = Math.random() < (lvIndex(e.lv) <= 1 ? 0.65 : 0.5);
-  const q = { id, lv: e.lv, mode: 'ox', type: 'mc', speakText: e.w, big: true,
-    explain: `${oxBadge(e)}<br><b>${esc(oxLabel(e))}</b> <span class="num">${esc(e.pos)}</span> = ${esc(e.th)}` };
+  const exHTML = e.ex ? `<br><i>${esc(e.ex).replace(/\{([^}]*)\}/, '<mark>$1</mark>')}</i>` : '';
+  const q = { id, lv: e.lv, mode: 'ox', type: 'mc', speakText: e.w, big: true, satw: e.src === 'sat',
+    explain: `${oxBadge(e)}<br><b>${esc(oxLabel(e))}</b> <span class="num">${esc(e.pos)}</span> = ${esc(e.th)}${exHTML}` };
+  // SAT words: one in three questions is Words in Context, like the real test.
+  if (e.ex && Math.random() < 0.4) {
+    const ch = []; for (const x of others) { if (!ch.includes(x.w)) ch.push(x.w); if (ch.length === 3) break; }
+    return Object.assign(q, { big: false, gap: true, prompt: e.ex.replace(/\{[^}]*\}/, '___'), sub: 'Words in Context · เลือกคำที่เหมาะที่สุด (ตัวเลือกแสดงเป็นรูปพื้นฐานของคำ)',
+      answer: e.w, choices: shuffle([e.w, ...ch]), speakAfter: true, full: e.ex.replace(/[{}]/g, '') });
+  }
   if (thDir) {
     const ch = []; for (const x of others) { if (!ch.includes(x.th)) ch.push(x.th); if (ch.length === 3) break; }
     return Object.assign(q, { prompt: e.w, sub: (e.sense ? `ความหมาย: ${e.sense} · ` : '') + `${e.pos} · คำนี้แปลว่าอะไร`, answer: e.th, choices: shuffle([e.th, ...ch]) });
@@ -7322,7 +7647,7 @@ let OXV = { lv: 'A1', q: '', show: 60, filter: 'all' };
 function oxford(lv) {
   G = null; RD = null; closeSheet();
   if (lv) OXV = { lv, q: '', show: 60, filter: 'all' };
-  setLv(OXV.lv);
+  setLv(oxColor(OXV.lv));
   const st = oxStats(OXV.lv);
   const qn = key(OXV.q.trim());
   let list = qn
@@ -7335,32 +7660,33 @@ function oxford(lv) {
   const dot = e => { const r = oxRec(e.i); return r ? (r.b >= 3 ? '<i class="dot known" title="จำได้แล้ว"></i>' : '<i class="dot learning" title="กำลังเรียน"></i>') : '<i class="dot" title="ยังไม่เคยฝึก"></i>'; };
   app.innerHTML = `
     <div class="playbar"><button class="x" id="back" aria-label="กลับหน้าหลัก">←</button><span class="muted">หน้าหลัก</span></div>
-    <header style="display:flex;flex-direction:column;gap:8px"><p class="eyebrow">Oxford 3000 + Oxford 5000 · A1 → C1</p><h1>คลังคำศัพท์ Oxford 5000</h1>
-      <p class="muted">คำศัพท์สำคัญ 5,000 คำตามรายการของ Oxford แบ่งตามระดับ CEFR พร้อมคำแปลไทย ระบบจะทวนคำที่ใกล้ลืมให้อัตโนมัติ</p></header>
-    <section class="oxlevels">${OX_LEVELS.map(l => { const s = oxStats(l); return `
-      <button class="oxlv ${l === OXV.lv ? 'on' : ''}" style="--lv:var(--${l})" data-lv="${l}" id="oxlv-${l}">
-        <b>${l}</b><span class="num" title="จำได้แล้ว">✓ ${s.known}/${s.total}</span><span class="num" title="ฝึกแล้ว">ฝึก ${s.seen}</span>
+    <header style="display:flex;flex-direction:column;gap:8px"><p class="eyebrow">Oxford 3000 + Oxford 5000 · A1 → C1 · ศัพท์ SAT</p><h1>คลังคำศัพท์</h1>
+      <p class="muted">คำศัพท์สำคัญ 5,000 คำตามรายการของ Oxford แบ่งตามระดับ CEFR และศัพท์ SAT ${OX.length - 5000} คำ แบ่ง 3 ระดับ ทุกคำมีคำแปลไทย ระบบจะทวนคำที่ใกล้ลืมให้อัตโนมัติ</p></header>
+    ${[['Oxford 5000', OX_LEVELS], ['ศัพท์ SAT · Words in Context', Object.keys(OX_SETS)]].map(([title, sets]) => `<p class="eyebrow">${title}</p>
+    <section class="oxlevels ${sets.length === 3 ? 'three' : ''}">${sets.map(l => { const s = oxStats(l); return `
+      <button class="oxlv ${l === OXV.lv ? 'on' : ''}" style="--lv:var(--${oxColor(l)})" data-lv="${l}" id="oxlv-${l}">
+        <b>${OX_SETS[l] ? OX_SETS[l].th : l}</b><span class="num" title="จำได้แล้ว">✓ ${s.known}/${s.total}</span><span class="num" title="ฝึกแล้ว">ฝึก ${s.seen}</span>
         <span class="bar two"><i class="seen" style="width:${Math.round(s.seen / s.total * 100)}%"></i><i style="width:${Math.round(s.known / s.total * 100)}%"></i></span>
-      </button>`; }).join('')}</section>
+      </button>`; }).join('')}</section>`).join('')}
     <p class="sub">✓ = จำได้แล้ว (แถบสีเข้ม) · ฝึก = เคยฝึกแล้ว (แถบสีอ่อน)</p>
     <section class="banner">
-      <div><b>ระดับ ${OXV.lv}: จำได้แล้ว ${st.known} จาก ${st.total} คำ</b>
+      <div><b>${oxSetName(OXV.lv)}: จำได้แล้ว ${st.known} จาก ${st.total} คำ</b>
         <span class="muted" style="font-size:.9rem">ฝึกแล้ว ${st.seen} คำ · ถึงเวลาทบทวน ${st.due} คำ</span>
         <span class="sub">คำจะนับว่า "จำได้" เมื่อตอบถูก 3 ครั้งในวันต่างกัน: วันแรก → ทวนอีกใน 1 วัน → ทวนอีกใน 3 วัน จึงต้องใช้เวลาอย่างน้อย 4 วัน ตอบผิดเริ่มใหม่ · ฝึกคำศัพท์ในโหมดอื่นก็นับด้วย</span></div>
       <button class="btn lv" id="oxGo">${st.due ? `ทบทวน + คำใหม่ (10)` : 'ฝึก 10 คำ'}</button>
     </section>
     <div class="row oxtools">
-      <input class="textin" id="oxq" type="search" placeholder="ค้นหาคำ (อังกฤษหรือไทย) ทั้ง 5,000 คำ" value="${esc(OXV.q)}" autocomplete="off" aria-label="ค้นหาคำ">
+      <input class="textin" id="oxq" type="search" placeholder="ค้นหาคำ (อังกฤษหรือไทย) ทั้ง ${OX.length.toLocaleString()} คำ" value="${esc(OXV.q)}" autocomplete="off" aria-label="ค้นหาคำ">
       <select id="oxf" class="textin" aria-label="กรองคำ">
         ${[['all', 'ทั้งหมด'], ['new', 'ยังไม่ฝึก'], ['learning', 'กำลังเรียน'], ['known', 'จำได้แล้ว']].map(([v, t]) => `<option value="${v}" ${OXV.filter === v ? 'selected' : ''}>${t}</option>`).join('')}
       </select>
     </div>
-    <p class="sub">${qn ? `ผลการค้นหา ${list.length} คำ (ทุกระดับ)` : `${list.length} คำในระดับ ${OXV.lv}`} · <i class="dot"></i> ยังไม่ฝึก <i class="dot learning"></i> กำลังเรียน <i class="dot known"></i> จำได้แล้ว</p>
+    <p class="sub">${qn ? `ผลการค้นหา ${list.length} คำ (ทุกระดับ)` : `${list.length} คำใน ${oxSetName(OXV.lv)}`} · <i class="dot"></i> ยังไม่ฝึก <i class="dot learning"></i> กำลังเรียน <i class="dot known"></i> จำได้แล้ว</p>
     <div class="gridwrap"><table class="vocab oxtable"><tbody>${shown.map(e => `
-      <tr><td>${dot(e)}</td><td>${hasTTS ? `<button class="exsay" data-say="${esc(e.w)}" aria-label="ฟังเสียง">🔊</button> ` : ''}<b>${esc(e.w)}</b>${e.sense ? `<small class="muted"> (${esc(e.sense)})</small>` : ''}</td>
-        <td class="num muted">${esc(e.pos)}</td><td>${esc(e.th)}</td>${qn ? `<td><span class="pill" style="background:var(--${e.lv})">${e.lv}</span></td>` : ''}</tr>`).join('')}</tbody></table></div>
+      <tr><td>${dot(e)}</td><td>${hasTTS ? `<button class="exsay" data-say="${esc(e.w)}" aria-label="ฟังเสียง">🔊</button> ` : ''}<b>${esc(e.w)}</b>${e.sense ? `<small class="muted"> (${esc(e.sense)})</small>` : ''}${e.ex ? `<small class="oxex">${esc(e.ex).replace(/\{([^}]*)\}/, '<b>$1</b>')}</small>` : ''}</td>
+        <td class="num muted">${esc(e.pos)}</td><td>${esc(e.th)}</td>${qn ? `<td><span class="pill" style="background:var(--${e.lv})">${e.src === 'sat' ? 'SAT' : e.lv}</span></td>` : ''}</tr>`).join('')}</tbody></table></div>
     ${list.length > OXV.show ? `<button class="btn ghost block" id="oxMore">แสดงเพิ่มอีก ${Math.min(120, list.length - OXV.show)} คำ</button>` : ''}
-    <p class="foot">รายการคำและระดับจาก The Oxford 3000™ และ The Oxford 5000™ © Oxford University Press (oxfordlearnersdictionaries.com) ใช้เพื่อการเรียนส่วนตัว · คำแปลไทยเขียนสำหรับเกมนี้ เป็นความหมายหลักโดยย่อ · Oxford 5000 ครอบคลุมถึง C1 ส่วน C2 ใช้คำศัพท์ในโหมดคำศัพท์ของระดับ C2</p>`;
+    <p class="foot">รายการคำและระดับจาก The Oxford 3000™ และ The Oxford 5000™ © Oxford University Press (oxfordlearnersdictionaries.com) ใช้เพื่อการเรียนส่วนตัว · ศัพท์ SAT คัดจากคำวิชาการที่พบบ่อยในข้อสอบ SAT (ทั้ง Digital SAT ปัจจุบันและศัพท์คลาสสิก) รวมคำที่ข้อสอบชอบถามความหมายรอง ตัวอย่างประโยคเขียนขึ้นใหม่ · คำแปลไทยเขียนสำหรับเกมนี้ เป็นความหมายหลักโดยย่อ · Oxford 5000 ครอบคลุมถึง C1 ส่วน C2 ใช้คำศัพท์ในโหมดคำศัพท์ของระดับ C2</p>`;
   $('#back').onclick = home;
   app.querySelectorAll('.oxlv').forEach(b => b.onclick = () => { OXV = { lv: b.dataset.lv, q: '', show: 60, filter: OXV.filter }; oxford(); });
   $('#oxGo').onclick = () => startOx(OXV.lv);
@@ -7710,8 +8036,9 @@ function satHome() {
         <small>โมดูล 1 ระดับกลาง ถ้าถูก 12/18 ขึ้นไปโมดูล 2 จะยาก ไม่ถึงจะง่าย แล้วประมาณคะแนน 200–800${best.full ? ` · ดีที่สุด ~${best.full}` : ''}</small></button>
     </div>
     <section class="skill"><div class="skillhead"><h3>ศัพท์สำหรับ SAT</h3><span class="eyebrow">Words in Context</span></div>
-      <p class="sub">ข้อ Words in Context วัดศัพท์วิชาการที่ใช้บ่อย ฝึกจากคลังคำ Oxford ตามระดับ พร้อมระบบทวนอัตโนมัติ</p>
-      <div class="row"><button class="btn ghost" id="satv1">ง่าย · Oxford B2</button><button class="btn ghost" id="satv2">กลาง · Oxford C1</button><button class="btn ghost" id="satv3">ยาก · ศัพท์ C2</button></div></section>
+      <p class="sub">ศัพท์ SAT ${OX.length - 5000} คำ 3 ระดับ มีตัวอย่างประโยค ฝึกแบบเลือกความหมายและ Words in Context พร้อมระบบทวนอัตโนมัติ</p>
+      <div class="oxlevels three">${Object.keys(OX_SETS).map((l, n) => { const s = oxStats(l); return `<button class="oxlv" style="--lv:var(--${oxColor(l)})" id="satv${n + 1}"><b>${OX_SETS[l].th.replace('SAT ', '')}</b><span class="num">✓ ${s.known}/${s.total}</span><span class="num">ฝึก ${s.seen}</span></button>`; }).join('')}</div>
+      <button class="btn ghost block" id="satvList">ดูรายการศัพท์ SAT ทั้งหมด</button></section>
     <section class="skill"><div class="skillhead"><h3>ความแม่นยำแต่ละประเภทข้อ</h3><span class="eyebrow">สะสมทุกครั้งที่ทำ</span></div>
       <div class="gridwrap"><table class="vocab satskills"><tbody>${skillRows}</tbody></table></div></section>
     <section class="cando"><p class="eyebrow">ที่มาของรูปแบบและข้อมูล</p>
@@ -7725,9 +8052,10 @@ function satHome() {
   $('#satTimed').onchange = e => { S.satTimed = e.target.checked; save(); satHome(); };
   Object.keys(SAT_TIERS).forEach(t => { $('#sat-' + t).onclick = () => startSat(t); });
   $('#sat-full').onclick = startSatFull;
-  $('#satv1').onclick = () => startOx('B2');
-  $('#satv2').onclick = () => startOx('C1');
-  $('#satv3').onclick = () => startRound('C2', 'vocab');
+  $('#satv1').onclick = () => startOx('SAT-E');
+  $('#satv2').onclick = () => startOx('SAT-M');
+  $('#satv3').onclick = () => startOx('SAT-H');
+  $('#satvList').onclick = () => oxford('SAT-E');
   window.scrollTo(0, 0);
 }
 
@@ -7780,7 +8108,7 @@ function header() {
 }
 
 function render(q) {
-  const label = G.kind === 'placement' ? 'วัดระดับ' : G.kind === 'exam' ? 'สอบผ่านระดับ' : G.kind === 'review' ? 'ทบทวน' : G.kind === 'remedial' ? 'สอบแก้' : G.kind === 'satfull' ? `จำลองสอบ · โมดูล ${G.stage}` : q.sat ? SAT_SKILLS[q.skill].en : MODES[q.mode].th;
+  const label = G.kind === 'placement' ? 'วัดระดับ' : G.kind === 'exam' ? 'สอบผ่านระดับ' : G.kind === 'review' ? 'ทบทวน' : G.kind === 'remedial' ? 'สอบแก้' : G.kind === 'satfull' ? `จำลองสอบ · โมดูล ${G.stage}` : q.sat ? SAT_SKILLS[q.skill].en : q.satw ? 'ศัพท์ SAT' : MODES[q.mode].th;
   let body = '';
   if (q.type === 'mc') {
     const prompt = q.gap ? esc(q.prompt).replace('___', '<span class="gap"></span>') : esc(q.prompt);
@@ -7828,7 +8156,7 @@ function render(q) {
   }
   app.innerHTML = `${header()}
     <article class="card">
-      <div class="kind"><span class="pill">${q.sat ? 'SAT · ' + SAT_TIERS[q.tier].en : q.lv + ' · ' + MODES[q.mode].tag}</span><span class="muted" style="font-size:.85rem">${label}</span></div>
+      <div class="kind"><span class="pill">${q.sat ? 'SAT · ' + SAT_TIERS[q.tier].en : q.satw ? 'SAT · WORDS' : q.lv + ' · ' + MODES[q.mode].tag}</span><span class="muted" style="font-size:.85rem">${label}</span></div>
       ${body}
       <div id="fb"></div>
     </article>`;
@@ -8020,7 +8348,7 @@ function result() {
   }
   app.innerHTML = `
     <header style="display:flex;flex-direction:column;gap:8px">
-      <p class="eyebrow">${G.kind === 'review' ? 'ทบทวน' : G.kind === 'remedial' ? 'สอบแก้จุดอ่อน' : G.lv + ' · ' + MODES[G.mode].th}</p>
+      <p class="eyebrow">${G.kind === 'review' ? 'ทบทวน' : G.kind === 'remedial' ? 'สอบแก้จุดอ่อน' : G.oxLv ? oxSetName(G.oxLv) + ' · ฝึกท่องศัพท์' : G.lv + ' · ' + MODES[G.mode].th}</p>
       <h1>${headline}</h1>
     </header>
     <div class="row" style="align-items:flex-end">
