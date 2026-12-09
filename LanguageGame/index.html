@@ -33,12 +33,14 @@
   --body: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --lv: var(--B1);
+  --f0: #ffd9e2; --f1: #ffeab8; --f2: #e2dcff; --f3: #cfe4ff; --f8: #eceef7; --kbbg: #dfe3f7; --cur: #ffd23f;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0f1424; --surface: #182036; --ink: #e8ecf5; --muted: #9aa6c0; --line: #2b3550; --chip: #222b44;
     --good: #4fd187; --good-bg: #173a2a; --bad: #ff7083; --bad-bg: #42202a;
     --A1: #4cc46f; --A2: #9ccc3a; --B1: #40a6ec; --B2: #7b9cff; --C1: #b98af0; --C2: #d08cff;
+    --f0: #5a2a3c; --f1: #5a4a1e; --f2: #3c3470; --f3: #1e3d6a; --f8: #262c58; --kbbg: #060920; --cur: #ffd23f;
     color-scheme: dark;
   }
 }
@@ -46,9 +48,11 @@
   --bg: #0f1424; --surface: #182036; --ink: #e8ecf5; --muted: #9aa6c0; --line: #2b3550; --chip: #222b44;
   --good: #4fd187; --good-bg: #173a2a; --bad: #ff7083; --bad-bg: #42202a;
   --A1: #4cc46f; --A2: #9ccc3a; --B1: #40a6ec; --B2: #7b9cff; --C1: #b98af0; --C2: #d08cff;
+  --f0: #5a2a3c; --f1: #5a4a1e; --f2: #3c3470; --f3: #1e3d6a; --f8: #262c58; --kbbg: #060920; --cur: #ffd23f;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { min-height: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
@@ -310,6 +314,79 @@ details.again summary { cursor: pointer; color: var(--lv); font-size: .9rem; pad
 .bar.two { position: relative; }
 .bar.two i { position: absolute; left: 0; top: 0; }
 .bar.two i.seen { opacity: .35; }
+
+/* typing practice */
+.ty-segs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ty-seg { display: flex; flex-wrap: wrap; gap: 4px; background: var(--chip); border-radius: 12px; padding: 4px; }
+.ty-seg button { border: 0; background: none; padding: 8px 12px; border-radius: 9px; min-height: 40px; font-weight: 500; white-space: nowrap; }
+.ty-seg button[aria-pressed="true"] { background: var(--surface); color: var(--lv); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.ty-lessons { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.ty-les { flex: none; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); text-align: left; padding: 8px 10px; border-radius: 10px; min-height: 44px; }
+.ty-les[aria-current="true"] { border-color: var(--lv); box-shadow: 0 0 0 1px var(--lv); }
+.ty-les b { font-family: var(--display); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); flex: none; font-size: .85rem; }
+.ty-les[aria-current="true"] b { background: var(--lv); color: #fff; }
+.ty-stars { white-space: nowrap; font-size: .85rem; }
+.ty-stars i, .ty-big i { font-style: normal; color: var(--line); }
+.ty-stars i.on, .ty-big i.on { color: #f0b400; }
+.ty-levels { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ty-lv { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: .85rem; color: var(--lv); font-weight: 600; }
+.ty-lv.on { background: var(--lv); color: #fff; border-color: var(--lv); }
+.ty-levels .toggle { flex-basis: 100%; }
+.ty-stage { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.ty-top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.ty-top h2 { font-size: 1.15rem; }
+.ty-top p { margin: 0; color: var(--muted); font-size: .85rem; flex: 1 1 200px; }
+.ty-top .btn { padding: 6px 12px; font-size: .85rem; }
+.ty-meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ty-meters div { background: var(--chip); border-radius: 10px; padding: 4px 10px; }
+.ty-meters strong { font-family: var(--display); font-size: 1.35rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ty-meters small { display: block; color: var(--muted); font-size: .72rem; margin-top: -2px; }
+.ty-prog { height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; }
+.ty-prog i { display: block; height: 100%; width: 0; background: var(--lv); transition: width .15s; }
+.ty-text { font-family: var(--body); font-size: clamp(1.3rem, 2.6vw, 1.8rem); line-height: 2; max-height: 9.5em; overflow: auto; cursor: text; word-break: break-word; }
+.ty-text span { color: var(--muted); border-radius: 4px; }
+.ty-text .d { color: var(--ink); }
+.ty-text .c { background: var(--cur); color: #141836; box-shadow: 0 3px 0 var(--lv); }
+.ty-text .x { background: var(--bad); color: #fff; }
+.ty-mean { min-height: 1.6em; font-size: .95rem; }
+.ty-mean .exsay { margin-left: 4px; }
+.ty-warn { background: var(--bad-bg); border-radius: 10px; padding: 8px 12px; font-size: .85rem; }
+.ty-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; }
+.ty-hint p { margin: 0; }
+.ty-capkey { font-weight: 600; font-size: 1.5rem; min-width: 48px; height: 48px; padding: 0 10px; display: grid; place-items: center; border-radius: 12px; background: var(--lv); color: #fff; }
+.ty-kb { background: var(--kbbg); border-radius: 16px; padding: clamp(6px, 1.4vw, 12px); display: flex; flex-direction: column; gap: clamp(3px, .6vw, 6px); user-select: none; }
+.ty-kr { display: flex; gap: clamp(3px, .6vw, 6px); }
+.ty-k { flex: 1 1 0; aspect-ratio: 1 / 1; max-height: 52px; border-radius: 8px; background: var(--f8); box-shadow: 0 2px 0 rgba(0,0,0,.25); position: relative; display: grid; place-items: center; font-size: clamp(.7rem, 1.8vw, 1.2rem); font-weight: 500; color: var(--ink); }
+.ty-k sup { position: absolute; top: 2px; left: 4px; font-size: clamp(.5rem, 1vw, .7rem); color: var(--muted); font-weight: 400; }
+.ty-k.w { aspect-ratio: auto; font-size: clamp(.55rem, 1.1vw, .75rem); color: var(--muted); }
+.ty-k.g0 { background: var(--f0); } .ty-k.g1 { background: var(--f1); } .ty-k.g2 { background: var(--f2); } .ty-k.g3 { background: var(--f3); }
+.ty-k.home::after { content: ""; position: absolute; bottom: 5px; width: 10px; height: 2px; border-radius: 1px; background: var(--muted); }
+.ty-k.on { background: var(--lv); color: #fff; transform: translateY(2px); box-shadow: none; }
+.ty-k.on sup { color: #fff; }
+.ty-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--muted); }
+.ty-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.ty-sky { position: relative; height: 320px; border-radius: 14px; overflow: hidden; background: linear-gradient(var(--chip), var(--surface)); cursor: text; }
+.ty-wd { position: absolute; transform: translateX(-50%); background: var(--surface); border: 2px solid var(--lv); border-radius: 14px; padding: 2px 12px; font-size: 1.15rem; white-space: nowrap; text-align: center; line-height: 1.3; box-shadow: 0 3px 0 var(--line); }
+.ty-wd small { display: block; font-size: .7rem; color: var(--muted); max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+.ty-wd.t { border-color: var(--bad); }
+.ty-wd .d { color: var(--bad); font-weight: 600; }
+.ty-boom { position: absolute; transform: translate(-50%, 0); font-family: var(--display); font-weight: 700; color: var(--good); animation: tyup .6s forwards; pointer-events: none; }
+@keyframes tyup { to { opacity: 0; transform: translate(-50%, -30px); } }
+.ty-city { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 56px; }
+.ty-hearts { display: inline-flex; gap: 3px; vertical-align: middle; }
+.ty-over { position: absolute; inset: 0; background: color-mix(in srgb, var(--surface) 92%, transparent); display: grid; place-items: center; border-radius: 18px; z-index: 5; overflow: auto; }
+.ty-res { text-align: center; padding: 16px; max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+.ty-res h3 { font-size: 1.8rem; }
+.ty-big { font-size: 2.4rem; letter-spacing: 6px; }
+.ty-words { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: .82rem; }
+.ty-words span { background: var(--chip); border-radius: 8px; padding: 2px 8px; }
+.ty-hrow { display: grid; grid-template-columns: minmax(0, 1fr) 80px 60px; gap: 8px; align-items: center; font-size: .82rem; }
+.ty-hrow span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.ty-hrow .bar { display: block; }
+.ty-hrow em { font-style: normal; text-align: right; }
+.ty-cap { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; font-size: 16px; border: 0; padding: 0; resize: none; pointer-events: none; }
+@media (max-width: 600px) { .ty-meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ty-k sup { display: none; } .ty-legend { display: none; } .ty-sky { height: 270px; } }
+@media (prefers-reduced-motion: reduce) { .ty-prog i { transition: none; } .ty-boom { animation: none; opacity: 0; } }
 
 /* SAT */
 .passage.satp { white-space: pre-line; background: var(--surface); border: 1px solid var(--line); font-size: 1rem; max-height: none; overflow: visible; }
@@ -7167,6 +7244,7 @@ let confirmReset = false;
 
 function home() {
   G = null; sheet = null; RD = null; closeSheet(); setLv(S.placement || 'B1');
+  if (typeof tyStop === 'function') { tyStop(); TY.on = false; }
   if (hasTTS) speechSynthesis.cancel();
   const missCount = Object.keys(S.mistakes).length;
   const rungs = LEVELS.slice().reverse().map(l => {
@@ -7193,6 +7271,7 @@ function home() {
       </div>
       <button class="btn lv" id="placement">${S.placement ? 'ทดสอบใหม่' : 'วัดระดับ'}</button>
     </section>
+    <section class="banner"><div><b>ฝึกพิมพ์สัมผัส · นิ้วไว</b><span class="muted" style="font-size:.9rem">พิมพ์ไทยและอังกฤษ บทเรียน ทดสอบ 1 นาที เกมฝนคำ และพิมพ์คำศัพท์และประโยคตามระดับพร้อมคำแปล</span></div><button class="btn lv" id="typingHome">ฝึกพิมพ์</button></section>
     <section class="banner"><div><b>ข้อสอบ SAT · Reading and Writing</b><span class="muted" style="font-size:.9rem">ตามรูปแบบ Digital SAT 3 ระดับ (ง่าย กลาง ยาก) จับเวลาได้ และจำลองสอบแบบปรับระดับ 2 โมดูลพร้อมประมาณคะแนน</span></div><button class="btn lv" id="satHome">เปิดข้อสอบ SAT</button></section>
     <section class="banner"><div><b>คลังคำศัพท์ Oxford 5000</b><span class="muted" style="font-size:.9rem">จำได้แล้ว ${OX_LEVELS.reduce((n, l) => n + oxStats(l).known, 0)} จาก 5,000 คำ (A1–C1) พร้อมคำแปลไทย ค้นหาได้ และทวนคำที่ใกล้ลืมให้อัตโนมัติ</span></div><button class="btn lv" id="oxHome">เปิดคลังคำ</button></section>
     <section class="banner"><div><b>คลังเรื่องอ่าน</b><span class="muted" style="font-size:.9rem">${LEVELS.reduce((n, l) => n + STORIES[l].length, 0)} เรื่อง เรียงจากสั้นไปยาว แตะคำเพื่อดูคำแปล พร้อมคำแปลและโครงสร้างทุกประโยค</span></div><button class="btn lv" id="library">เปิดคลังเรื่อง</button></section>
@@ -7221,6 +7300,7 @@ function home() {
   if ($('#remedialHome')) $('#remedialHome').onclick = startRemedial;
   $('#library').onclick = library;
   $('#satHome').onclick = satHome;
+  $('#typingHome').onclick = typing;
   $('#oxHome').onclick = () => oxford(OX_LEVELS.includes(S.placement) ? S.placement : S.placement === 'C2' ? 'C1' : 'A1');
   if (missCount) $('#review').onclick = startReview;
   $('#rate').oninput = e => { S.rate = +e.target.value; save(); };
@@ -8057,6 +8137,350 @@ function satHome() {
   $('#satv3').onclick = () => startOx('SAT-H');
   $('#satvList').onclick = () => oxford('SAT-E');
   window.scrollTo(0, 0);
+}
+
+/* ---------------- typing practice (from the "นิ้วไว" trainer) ---------------- */
+/* Touch typing for Thai (Kedmanee) and English: lessons with stars, a 1-minute test and the
+   falling-words game, plus English-learning modes that type this game's own words and sentences. */
+const TY_ROWS = { en: ['`1234567890-=', 'qwertyuiop[]\\', "asdfghjkl;'", 'zxcvbnm,./'], enS: ['~!@#$%^&*()_+', 'QWERTYUIOP{}|', 'ASDFGHJKL:"', 'ZXCVBNM<>?'],
+  th: ['_ๅ/-ภถุึคตจขช', 'ๆไำพะัีรนยบลฃ', 'ฟหกดเ้่าสวง', 'ผปแอิืทมใฝ'], thS: ['%+๑๒๓๔ู฿๕๖๗๘๙', '๐"ฎฑธํ๊ณฯญฐ,ฅ', 'ฤฆฏโฌ็๋ษศซ.', '()ฉฮฺ์?ฒฬฦ'] };
+const TY_FING = [[0,0,1,2,3,3,4,4,5,6,7,7,7],[0,1,2,3,3,4,4,5,6,7,7,7,7],[0,1,2,3,3,4,4,5,6,7,7],[0,1,2,3,3,4,4,5,6,7]];
+const TY_FNAME = ['นิ้วก้อยซ้าย','นิ้วนางซ้าย','นิ้วกลางซ้าย','นิ้วชี้ซ้าย','นิ้วชี้ขวา','นิ้วกลางขวา','นิ้วนางขวา','นิ้วก้อยขวา','นิ้วโป้ง'];
+const tyGrp = f => f === 8 ? 8 : (f < 4 ? f : 7 - f);
+const tyA = s => Array.from(s);
+const tyIsMark = ch => { const c = ch.codePointAt(0); return c === 0xE31 || (c >= 0xE34 && c <= 0xE3A) || (c >= 0xE47 && c <= 0xE4E); };
+const tyIsCons = ch => { const c = ch.codePointAt(0); return c >= 0xE01 && c <= 0xE2E; };
+const tyShow = ch => tyIsMark(ch) ? '◌' + ch : ch;
+const TY_MAP = {};
+for (const L of ['th', 'en']) { const m = TY_MAP[L] = {}; TY_ROWS[L].forEach((row, r) => { tyA(row).forEach((ch, c) => m[ch] = { r, c, s: false }); tyA(TY_ROWS[L + 'S'][r]).forEach((ch, c) => { if (!m[ch]) m[ch] = { r, c, s: true }; }); }); m[' '] = { space: true }; }
+function tyClusters(t) { const a = tyA(t), out = []; let i = 0; while (i < a.length) { let j = i + 1; while (j < a.length && (tyIsMark(a[j]) || a[j] === 'ำ')) j++; out.push([i, j]); i = j; } return out; }
+// Make story text typeable on a normal keyboard: curly quotes, dashes and accents become plain keys.
+const tyPlain = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/é/g, 'e').replace(/™/g, '');
+
+const TY_THW = ["บ้าน","แมว","หมา","น้ำ","ไฟ","รถ","เรียน","ครู","นักเรียน","โรงเรียน","ทำงาน","กิน","ข้าว","นอน","เดิน","วิ่ง","อ่าน","เขียน","พูด","ฟัง","ดู","เล่น","เกม","ภาษา","ไทย","ความสุข","สวย","ดี","มาก","น้อย","ใหญ่","เล็ก","ร้อน","หนาว","ฝน","ฟ้า","ทะเล","ภูเขา","ต้นไม้","ดอกไม้","ผลไม้","มะม่วง","กล้วย","ส้ม","ตลาด","เพื่อน","พ่อ","แม่","พี่","น้อง","วันนี้","พรุ่งนี้","เมื่อวาน","เวลา","นาฬิกา","หนังสือ","ปากกา","ดินสอ","โต๊ะ","เก้าอี้","ประตู","หน้าต่าง","ถนน","เมือง","ประเทศ","อาหาร","อร่อย","หวาน","เค็ม","ขอบคุณ","สวัสดี","ยินดี","ช่วย","ทำ","ให้","ได้","คิด","รู้","เข้าใจ","ฝึก","พิมพ์","เร็ว","ช้า","ถูก","ผิด","แป้นพิมพ์","คอมพิวเตอร์","ดาว","ทอง","สีฟ้า"];
+const TY_THE = TY_THW.filter(w => tyA(w).length <= 4);
+const TY_THS = ["วันนี้อากาศดีมาก เราไปเดินเล่นที่สวนกัน","ฉันชอบกินข้าวผัดกับไข่ดาว","แมวสีส้มนอนหลับอยู่บนโต๊ะ","ฝึกพิมพ์ทุกวันแล้วจะเร็วขึ้นเอง","พรุ่งนี้มีสอบภาษาอังกฤษตอนเช้า","น้องชายเล่นเกมกับเพื่อนที่บ้าน","ทะเลสวยมากตอนพระอาทิตย์ตก","แม่ซื้อมะม่วงสุกมาจากตลาด","อย่ามองแป้นพิมพ์ ให้มองที่หน้าจอ","ฝนตกหนักจึงต้องพกร่มติดตัว"];
+const TY_ENW = "the of and to in is you that it he was for on are as with his they at be this have from or one had by word but not what all were we when your can said there use each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who oil its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run important until children side feet car mile night walk white sea began grow took river four carry state once book hear stop without second later miss idea enough eat face watch far really almost let above girl sometimes mountain cut young talk soon list song being leave family".split(' ');
+const TY_ENS = ["Practice a little every day and your hands will learn the keys.","Keep your eyes on the screen, not on the keyboard.","A calm rhythm beats fast and sloppy typing.","My cat sleeps on the warm laptop every morning.","We walked to the market and bought fresh mangoes.","Rain tapped on the window while I wrote my notes.","Slow is smooth, and smooth becomes fast.","The little robot learned to type with ten fingers."];
+const TY_LES = { th: [
+  { n: 'แป้นเหย้า', d: 'ฟ ห ก ด  ่ า ส ว', k: 'ฟหกด่าสว', g: 15 },
+  { n: 'เพิ่ม เ ้ ง', d: 'นิ้วชี้ยืดเข้ากลาง', k: 'ฟหกดเ้่าสวง', g: 15 },
+  { n: 'แถวบน', d: 'ไ ำ พ ะ ั ี ร น ย บ', k: 'ไำพะัีรนยบฟหกดาสว', g: 15 },
+  { n: 'แถวล่าง', d: 'ผ ป แ อ ิ ื ท ม ใ ฝ', k: 'ผปแอิืทมใฝฟหกดาสว', g: 15 },
+  { n: 'แถวตัวเลข', d: 'ภ ถ ุ ึ ค ต จ ข', k: 'ภถุึคตจขฟหกดาสว', g: 15 },
+  { n: 'ตัวที่ต้องกด Shift', d: 'ธ ณ ศ ษ โ ซ ฯลฯ', k: 'ฤฆฏโฌ็๋ษศซฎฑธณญฐกดาส', g: 12 },
+  { n: 'คำง่าย', d: 'คำสั้น 1–2 พยางค์', w: TY_THE, g: 20 },
+  { n: 'คำทั่วไป', d: 'คำที่ใช้บ่อย', w: TY_THW, g: 20 },
+  { n: 'ประโยค', d: 'ประโยคสั้น', s: TY_THS, g: 25 }],
+  en: [
+  { n: 'Home row', d: 'a s d f j k l ;', k: 'asdfjkl;', g: 15 },
+  { n: 'Add g h', d: 'index fingers stretch', k: 'asdfghjkl;', g: 15 },
+  { n: 'Top row', d: 'q w e r t y u i o p', k: 'qwertyuiopasdfjkl', g: 15 },
+  { n: 'Bottom row', d: 'z x c v b n m , . /', k: 'zxcvbnm,.asdfjkl', g: 15 },
+  { n: 'Numbers', d: '0 – 9', k: '1234567890asdfjkl', g: 15 },
+  { n: 'Capitals', d: 'Shift + letter', caps: true, g: 18 },
+  { n: 'Easy words', d: 'short words', w: TY_ENW.filter(w => w.length <= 4), g: 20 },
+  { n: 'Common words', d: 'everyday words', w: TY_ENW, g: 25 },
+  { n: 'Sentences', d: 'full sentences', s: TY_ENS, g: 28 }] };
+const TY_MODES = [['lesson', 'บทเรียน'], ['test', 'ทดสอบ 1 นาที'], ['rain', 'เกมฝนคำ'], ['vocab', 'พิมพ์คำศัพท์'], ['sent', 'พิมพ์ประโยค']];
+const TY_LEVELS = [...OX_LEVELS, 'SAT-E', 'SAT-M', 'SAT-H'];
+
+// Words of a level from the word bank (single words that a keyboard can type), with Thai meanings.
+function tyLevelWords(lv) {
+  return (OX_BY_LV[lv] || []).filter(e => /^[a-z][a-z'-]*$/i.test(tyPlain(e.w))).map(e => ({ w: tyPlain(e.w), th: e.th }));
+}
+// Sentences of a level: graded stories and word-order sentences, with Thai translations.
+function tyLevelSentences(lv) {
+  const l = OX_SETS[lv] ? oxColor(lv) : lv;
+  const lvls = LEVELS.includes(l) ? [l] : ['C2'];
+  return lvls.flatMap(x => [...STORIES[x].flatMap(st => sentencesOf(st).map(s => ({ w: tyPlain(s[0]), th: s[1] }))), ...DATA[x].order.map(o => ({ w: tyPlain(o[0]), th: o[1] }))]);
+}
+const tyPick = a => a[Math.floor(Math.random() * a.length)];
+function tyDrill(keys) { const all = tyA(keys), base = all.filter(c => !tyIsMark(c)); let g = []; for (let i = 0; i < 10; i++) { let w = tyPick(base); while (!tyIsCons(w) && base.some(tyIsCons) && /[฀-๿]/.test(w)) w = tyPick(base); let last = w; const n = 2 + Math.floor(Math.random() * 3); for (let j = 1; j < n; j++) { let c = tyPick(all); if (tyIsMark(c) && !tyIsCons(last)) c = tyPick(base); w += c; last = c; } g.push(w); } return g.join(' '); }
+
+let TY = { lang: 'en', mode: 'lesson', li: 0, lv: 'A1', hideEn: false, T: null, R: null, tick: null, on: false };
+try { const u = JSON.parse(localStorage.getItem('cefr-typing-ui')); if (u) Object.assign(TY, { lang: u.lang || 'en', mode: u.mode || 'lesson', li: u.li || 0, lv: u.lv || 'A1', hideEn: !!u.hideEn }); } catch (e) {}
+function tyStore() { S.typing = S.typing || { best: {}, hist: [], rain: {} }; return S.typing; }
+const tyFmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const tyWpm = (c, ms) => ms > 800 ? Math.round(c / 5 / (ms / 60000)) : 0;
+const tyAcc = (c, e) => c + e ? Math.round(c / (c + e) * 100) : 100;
+
+function tyStop() { clearInterval(TY.tick); TY.tick = null; if (TY.R) TY.R.run = false; TY.R = null; }
+function typing() {
+  tyStop(); G = null; RD = null; closeSheet(); setLv(OX_SETS[TY.lv] ? oxColor(TY.lv) : TY.lv in INFO ? TY.lv : 'B1');
+  if (TY.lang === 'th' && (TY.mode === 'vocab' || TY.mode === 'sent')) TY.mode = 'lesson';
+  TY.on = true;
+  const P = tyStore();
+  const learn = TY.lang === 'en' && (TY.mode === 'vocab' || TY.mode === 'sent' || TY.mode === 'rain');
+  app.innerHTML = `
+    <div class="playbar"><button class="x" id="back" aria-label="กลับหน้าหลัก">←</button><span class="muted">หน้าหลัก</span></div>
+    <header style="display:flex;flex-direction:column;gap:6px"><p class="eyebrow">Touch typing · นิ้วไว</p><h1>ฝึกพิมพ์สัมผัส</h1>
+      <p class="muted">ฝึกพิมพ์ไทยและอังกฤษโดยไม่มองแป้น พร้อมโหมดพิมพ์คำศัพท์และประโยคจากบทเรียน ให้จำคำไปพร้อมกับฝึกนิ้ว</p></header>
+    <div class="ty-segs">
+      <div class="ty-seg" role="group" aria-label="ภาษา">${[['en', 'English'], ['th', 'ไทย']].map(([l, t]) => `<button data-l="${l}" aria-pressed="${TY.lang === l}">${t}</button>`).join('')}</div>
+      <div class="ty-seg ty-wrap" role="group" aria-label="โหมด">${TY_MODES.filter(([m]) => TY.lang === 'en' || (m !== 'vocab' && m !== 'sent')).map(([m, t]) => `<button data-m="${m}" aria-pressed="${TY.mode === m}">${t}</button>`).join('')}</div>
+    </div>
+    ${TY.mode === 'lesson' ? `<div class="ty-lessons">${TY_LES[TY.lang].map((l, i) => { const b = P.best[TY.lang + i]; const st = b ? b.s : 0;
+      return `<button class="ty-les" data-i="${i}" aria-current="${i === TY.li}"><b>${i + 1}</b><span>${esc(l.n)}</span><span class="ty-stars">${[1, 2, 3].map(n => `<i class="${n <= st ? 'on' : ''}">★</i>`).join('')}</span></button>`; }).join('')}</div>` : ''}
+    ${learn ? `<div class="ty-levels"><span class="eyebrow">คำและประโยคจาก</span>${TY_LEVELS.map(l => `<button class="ty-lv ${TY.lv === l ? 'on' : ''}" data-lv="${l}" style="--lv:var(--${oxColor(l)})">${OX_SETS[l] ? OX_SETS[l].th : l}</button>`).join('')}
+      ${TY.mode !== 'sent' ? `<label class="toggle" for="tyHide"><input type="checkbox" id="tyHide" ${TY.hideEn ? 'checked' : ''}> โหมดทบทวน: ${TY.mode === 'rain' ? 'คำที่ร่วงลงมาแสดงเฉพาะคำแปลไทย' : 'ซ่อนคำอังกฤษ ให้พิมพ์จากคำแปล'}</label>` : ''}</div>` : ''}
+    <section class="ty-stage" id="tyStage">
+      <div class="ty-top"><h2 id="tyTitle"></h2><p id="tySub"></p><button class="btn ghost" id="tyRestart">เริ่มใหม่ (Esc)</button></div>
+      <div class="ty-meters">
+        <div><strong id="tyW">0</strong><small id="tyWl">WPM</small></div>
+        <div><strong id="tyA">100%</strong><small>ความแม่นยำ</small></div>
+        <div><strong id="tyT">0:00</strong><small id="tyTl">เวลา</small></div>
+        <div><strong id="tyP">0%</strong><small id="tyPl">ความคืบหน้า</small></div>
+      </div>
+      <div class="ty-prog"><i id="tyBar"></i></div>
+      <div class="ty-text" id="tyText" aria-live="off"></div>
+      <div class="ty-sky" id="tySky" hidden></div>
+      <div class="ty-mean" id="tyMean" aria-live="polite"></div>
+      <div class="ty-warn" id="tyWarn" hidden></div>
+      <div class="ty-hint" id="tyHint"></div>
+      <div class="ty-over" id="tyOver" hidden><div class="ty-res" id="tyRes"></div></div>
+    </section>
+    <div class="ty-kb" id="tyKb" aria-hidden="true"></div>
+    <div class="ty-legend"><span><i style="background:var(--f0)"></i>นิ้วก้อย</span><span><i style="background:var(--f1)"></i>นิ้วนาง</span><span><i style="background:var(--f2)"></i>นิ้วกลาง</span><span><i style="background:var(--f3)"></i>นิ้วชี้</span><span>ขีดเล็กใต้แป้น = ตำแหน่งวางนิ้วชี้</span></div>
+    <section class="cando"><p class="eyebrow">สถิติการพิมพ์</p><div id="tyHist"></div>
+      <p class="foot">WPM = ตัวอักษรที่พิมพ์ถูก ÷ 5 ต่อนาที · บนมือถือใช้คีย์บอร์ดของเครื่องได้ แต่ฝึกพิมพ์สัมผัสได้ผลที่สุดบนคอมพิวเตอร์ที่มีแป้นพิมพ์จริง</p></section>
+    <textarea id="tyCap" class="ty-cap" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="ช่องพิมพ์"></textarea>`;
+  $('#back').onclick = () => { tyStop(); TY.on = false; home(); };
+  app.querySelectorAll('.ty-seg [data-l]').forEach(b => b.onclick = () => { TY.lang = b.dataset.l; TY.li = 0; tySave(); typing(); });
+  app.querySelectorAll('.ty-seg [data-m]').forEach(b => b.onclick = () => { TY.mode = b.dataset.m; tySave(); typing(); });
+  app.querySelectorAll('.ty-les').forEach(b => b.onclick = () => { TY.li = +b.dataset.i; tySave(); typing(); });
+  app.querySelectorAll('.ty-lv').forEach(b => b.onclick = () => { TY.lv = b.dataset.lv; tySave(); typing(); });
+  if ($('#tyHide')) $('#tyHide').onchange = e => { TY.hideEn = e.target.checked; tySave(); typing(); };
+  $('#tyRestart').onclick = tyStart;
+  ['#tyText', '#tySky', '#tyKb', '#tyStage'].forEach(s => $(s).addEventListener('click', tyFocus));
+  const cap = $('#tyCap'); let comp = false;
+  cap.addEventListener('compositionstart', () => comp = true);
+  cap.addEventListener('compositionend', () => { comp = false; flush(); });
+  cap.addEventListener('input', () => { if (!comp) flush(); });
+  function flush() { const v = cap.value; cap.value = ''; for (const ch of tyA(v)) { if (ch !== '\n') tyType(ch); } }
+  tyBuildKB(); tyHistory(); tyStart();
+  window.scrollTo(0, 0);
+}
+function tySave() { try { localStorage.setItem('cefr-typing-ui', JSON.stringify({ lang: TY.lang, mode: TY.mode, li: TY.li, lv: TY.lv, hideEn: TY.hideEn })); } catch (e) {} }
+function tyFocus() { try { $('#tyCap').focus({ preventScroll: true }); } catch (e) {} }
+document.addEventListener('keydown', e => {
+  if (!TY.on || !document.getElementById('tyCap')) return;
+  if (e.key === 'Escape') { e.preventDefault(); tyStart(); return; }
+  if (e.key === 'Enter' && !$('#tyOver').hidden && document.activeElement === $('#tyCap')) { e.preventDefault(); ($('#tyNext') || $('#tyAgain'))?.click(); return; }
+  if (e.target !== $('#tyCap') && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') { if (e.target.tagName === 'BUTTON' && e.key === ' ') return; tyFocus(); }
+});
+
+function tyBuildKB() {
+  const L = TY.lang, rows = TY_ROWS[L], sh = TY_ROWS[L + 'S'];
+  const wide = [['Backspace', 2], ['Tab', 1.5], ['Caps', 1.8], ['Shift', 2.3]], tail = [null, null, ['Enter', 2.2], ['Shift', 2.8]];
+  let h = '';
+  rows.forEach((row, r) => {
+    h += '<div class="ty-kr">';
+    if (r > 0) h += `<div class="ty-k w" style="flex:${wide[r][1]}" ${r === 3 ? 'data-shift="L"' : ''}>${wide[r][0]}</div>`;
+    tyA(row).forEach((ch, c) => { const f = TY_FING[r][c], s = tyA(sh[r])[c]; const lab = L === 'en' && /[a-z]/.test(ch) ? ch.toUpperCase() : tyShow(ch); const home = (r === 2 && (c === 3 || c === 6)) ? ' home' : '';
+      h += `<div class="ty-k g${tyGrp(f)}${home}" data-r="${r}" data-c="${c}">${L === 'en' && /[a-z]/.test(ch) ? '' : `<sup>${esc(tyShow(s))}</sup>`}${esc(lab)}</div>`; });
+    if (r === 0) h += `<div class="ty-k w" style="flex:2">⌫</div>`;
+    if (tail[r]) h += `<div class="ty-k w" style="flex:${tail[r][1]}" ${r === 3 ? 'data-shift="R"' : ''}>${tail[r][0]}</div>`;
+    h += '</div>';
+  });
+  h += '<div class="ty-kr"><div class="ty-k w" style="flex:4"></div><div class="ty-k w g8" id="tySpace" style="flex:7">space</div><div class="ty-k w" style="flex:4"></div></div>';
+  $('#tyKb').innerHTML = h;
+}
+function tyHint(ch) {
+  document.querySelectorAll('.ty-k.on').forEach(k => k.classList.remove('on'));
+  const H = $('#tyHint'); if (!H) return;
+  if (ch == null) { H.innerHTML = ''; return; }
+  const m = TY_MAP[TY.lang][ch] || TY_MAP[TY.lang][ch.toLowerCase()]; let f = null, shift = '';
+  if (m && m.space) { $('#tySpace').classList.add('on'); f = 8; }
+  else if (m) { const k = document.querySelector(`.ty-k[data-r="${m.r}"][data-c="${m.c}"]`); k && k.classList.add('on'); f = TY_FING[m.r][m.c];
+    const needShift = m.s || (TY.lang === 'en' && /[A-Z]/.test(ch));
+    if (needShift) { const side = f < 4 ? 'R' : 'L'; document.querySelector(`[data-shift="${side}"]`)?.classList.add('on'); shift = ` + Shift ${side === 'R' ? 'ขวา' : 'ซ้าย'}`; } }
+  H.innerHTML = `<span class="ty-capkey">${ch === ' ' ? '␣' : esc(tyShow(ch))}</span><p>${f == null ? 'พิมพ์ตัวนี้' : `ใช้<b>${TY_FNAME[f]}</b>${shift}`}</p>`;
+}
+function tyMeters(w, a, t, p, tl, pl) { $('#tyW').textContent = w; $('#tyA').textContent = a; $('#tyT').textContent = t; $('#tyP').textContent = p; if (tl) $('#tyTl').textContent = tl; if (pl) $('#tyPl').textContent = pl; }
+
+function tyStart() {
+  clearInterval(TY.tick); TY.tick = null; if (TY.R) { TY.R.run = false; TY.R = null; }
+  if (!$('#tyStage')) return;
+  $('#tyOver').hidden = true; $('#tyWl').textContent = 'WPM'; $('#tyMean').innerHTML = '';
+  if (TY.mode === 'rain') return tyRainStart();
+  $('#tyText').hidden = false; $('#tySky').hidden = true; $('.ty-prog').hidden = false;
+  const L = TY.lang; let text, title, sub, items = null;
+  if (TY.mode === 'lesson') {
+    const l = TY_LES[L][TY.li];
+    text = l.k ? tyDrill(l.k) : l.caps ? Array.from({ length: 10 }, () => { const w = tyPick(TY_ENW); return w[0].toUpperCase() + w.slice(1); }).join(' ')
+      : l.w ? Array.from({ length: 12 }, () => tyPick(l.w)).join(' ') : shuffle(l.s).slice(0, 2).join(' ');
+    title = `บทที่ ${TY.li + 1}: ${l.n}`; sub = `${l.d} · เป้าหมาย ${l.g} WPM`;
+  } else if (TY.mode === 'test') {
+    const src = L === 'th' ? TY_THW : TY_ENW; text = Array.from({ length: 120 }, () => tyPick(src)).join(' ');
+    title = 'ทดสอบความเร็ว 1 นาที'; sub = 'พิมพ์ให้ได้มากที่สุดใน 60 วินาที เวลาเริ่มนับเมื่อกดแป้นแรก';
+  } else if (TY.mode === 'vocab') {
+    items = pick(tyLevelWords(TY.lv), 12); text = items.map(x => x.w).join(' ');
+    title = `พิมพ์คำศัพท์ · ${oxSetName(TY.lv)}`; sub = TY.hideEn ? 'ดูคำแปลไทย แล้วพิมพ์คำอังกฤษให้ถูก (คำจะปรากฏเมื่อพิมพ์ถึง)' : 'พิมพ์คำศัพท์พร้อมดูความหมาย ฝึกนิ้วไปพร้อมจำคำ';
+  } else {
+    items = pick(tyLevelSentences(TY.lv), 2); text = items.map(x => x.w).join(' ');
+    title = `พิมพ์ประโยค · ${OX_SETS[TY.lv] ? 'ระดับ ' + oxColor(TY.lv) : 'ระดับ ' + TY.lv}`; sub = 'ประโยคจากเรื่องอ่านและแบบฝึกเรียงประโยค พร้อมคำแปลไทยของประโยคที่กำลังพิมพ์';
+  }
+  $('#tyTitle').textContent = title; $('#tySub').textContent = sub;
+  // Word boundaries let the page show the Thai meaning of the word or sentence being typed.
+  const bounds = []; if (items) { let at = 0; items.forEach(x => { bounds.push([at, at + tyA(x.w).length, x]); at += tyA(x.w).length + 1; }); }
+  TY.T = { text, a: tyA(text), cl: tyClusters(text), pos: 0, ok: 0, err: 0, t0: 0, bad: -1, done: false, items, bounds };
+  tyMeters(0, '100%', TY.mode === 'test' ? '1:00' : '0:00', '0%', TY.mode === 'test' ? 'เหลือเวลา' : 'เวลา', TY.mode === 'test' ? 'ตัวอักษร' : 'ความคืบหน้า');
+  tyDraw(); tyFocus();
+}
+function tyCur() { const T = TY.T; return T && T.bounds.find(([a, b]) => T.pos < b + 1) || null; }
+function tyDraw() {
+  const T = TY.T; let h = ''; const p = T.pos;
+  const cur = tyCur(), hide = TY.mode === 'vocab' && TY.hideEn;
+  T.cl.forEach(([a, b], k) => {
+    let s = T.a.slice(a, b).join(''); const cls = b <= p ? 'd' : (a <= p ? 'c' : ''); let c = cls; if (k === T.bad) c = 'x';
+    // Recall mode: letters of words not reached yet are masked.
+    if (hide && b > p && s !== ' ' && T.revealAt !== a) s = '•';
+    h += `<span class="${c}">${esc(s)}</span>`;
+  });
+  $('#tyText').innerHTML = h; $('#tyText .c, #tyText .x')?.scrollIntoView({ block: 'nearest' });
+  $('#tyBar').style.width = (p / T.a.length * 100) + '%';
+  if (cur) {
+    const x = cur[2];
+    $('#tyMean').innerHTML = TY.mode === 'sent' ? `<span class="eyebrow">คำแปล</span> ${esc(x.th)}`
+      : `<b>${hide ? esc(x.w.slice(0, Math.max(1, p - cur[0]))) + '…' : esc(x.w)}</b> = ${esc(x.th)}${hasTTS ? ` <button class="exsay" data-say="${esc(x.w)}" aria-label="ฟังเสียง">🔊</button>` : ''}`;
+  }
+  // In recall mode the key hint stays hidden until two wrong tries on the same letter.
+  tyHint(T.done || (hide && T.revealAt !== p) ? null : T.a[p]);
+}
+function tyLive() {
+  const T = TY.T; if (!T || !T.t0 || !$('#tyW')) return;
+  const ms = performance.now() - T.t0; const pr = TY.mode === 'test' ? String(T.ok) : Math.round(T.pos / T.a.length * 100) + '%';
+  if (TY.mode === 'test') { const left = Math.max(0, 60 - ms / 1000); tyMeters(tyWpm(T.ok, ms), tyAcc(T.ok, T.err) + '%', tyFmt(Math.ceil(left)), pr); if (left <= 0) tyFinish(); }
+  else tyMeters(tyWpm(T.ok, ms), tyAcc(T.ok, T.err) + '%', tyFmt(ms / 1000), pr);
+}
+function tyWarn(ch, exp) {
+  const th = /[฀-๿]/, en = /[A-Za-z]/; let m = '';
+  if (TY.lang === 'th' && en.test(ch) && th.test(exp || 'ก')) m = 'ดูเหมือนแป้นพิมพ์ยังเป็นภาษาอังกฤษ ลองสลับเป็นภาษาไทย (Windows: Alt+Shift หรือปุ่ม ~ · Mac: Ctrl+Space)';
+  else if (TY.lang === 'en' && th.test(ch)) m = 'แป้นพิมพ์ยังเป็นภาษาไทย สลับเป็นภาษาอังกฤษก่อน';
+  if (m) { const w = $('#tyWarn'); w.textContent = m; w.hidden = false; clearTimeout(tyWarn.t); tyWarn.t = setTimeout(() => { if ($('#tyWarn')) $('#tyWarn').hidden = true; }, 4000); }
+}
+function tyType(ch) {
+  ch = tyPlain(ch);
+  if (TY.mode === 'rain') return tyRainType(ch);
+  const T = TY.T; if (!T || T.done) return;
+  if (!T.t0) { T.t0 = performance.now(); TY.tick = setInterval(tyLive, 200); }
+  const exp = T.a[T.pos];
+  if (ch === exp) { T.ok++; T.pos++; T.bad = -1; if (T.pos >= T.a.length) { tyDraw(); return tyFinish(); } }
+  else { T.err++; tyWarn(ch, exp);
+    if (T.errAt === T.pos) T.errN++; else { T.errAt = T.pos; T.errN = 1; }
+    if (T.errN >= 2) T.revealAt = T.pos;
+    T.bad = T.cl.findIndex(([a, b]) => T.pos >= a && T.pos < b); setTimeout(() => { if (TY.T === T && T.bad !== -1) { T.bad = -1; if ($('#tyText')) tyDraw(); } }, 180); }
+  tyDraw(); tyLive();
+}
+function tyFinish() {
+  const T = TY.T; if (!T || T.done) return; T.done = true; clearInterval(TY.tick); TY.tick = null;
+  const P = tyStore();
+  const ms = Math.min(performance.now() - T.t0, TY.mode === 'test' ? 60000 : Infinity); const w = tyWpm(T.ok, ms), a = tyAcc(T.ok, T.err); tyHint(null);
+  let st = 0, goal = 0, name, prev = 0;
+  const langName = TY.lang === 'th' ? 'ไทย' : 'EN';
+  if (TY.mode === 'lesson') { const l = TY_LES[TY.lang][TY.li]; goal = l.g; name = `${langName} บท ${TY.li + 1}`; st = a >= 96 && w >= goal ? 3 : a >= 90 ? 2 : 1;
+    const k = TY.lang + TY.li, b = P.best[k] || { w: 0, s: 0 }; prev = b.w; P.best[k] = { w: Math.max(b.w, w), s: Math.max(b.s, st) }; }
+  else { name = TY.mode === 'test' ? `${langName} ทดสอบ 1 นาที` : `${TY.mode === 'vocab' ? 'คำศัพท์' : 'ประโยค'} ${oxSetName(TY.lv)}`;
+    prev = Math.max(0, ...P.hist.filter(h => h.n === name).map(h => h.w)); }
+  P.hist.push({ n: name, w, a, t: Date.now() }); P.hist = P.hist.slice(-20);
+  S.xp += Math.round(T.ok / 5); touchStreak(); save(); tyHistory();
+  const hasNext = TY.mode === 'lesson' && TY.li < TY_LES[TY.lang].length - 1;
+  const words = T.items && TY.mode === 'vocab' ? `<div class="ty-words">${T.items.map(x => `<span><b>${esc(x.w)}</b> ${esc(x.th)}</span>`).join('')}</div>` : '';
+  const msg = TY.mode === 'lesson' ? (st === 3 ? 'ยอดเยี่ยม!' : st === 2 ? 'ดีมาก!' : 'ผ่านแล้ว!') : (w > prev ? 'สถิติใหม่!' : TY.mode === 'test' ? 'หมดเวลา!' : 'จบรอบ!');
+  $('#tyRes').innerHTML = `<h3>${msg}</h3>${TY.mode === 'lesson' ? `<div class="ty-big">${[1, 2, 3].map(n => `<i class="${n <= st ? 'on' : ''}">★</i>`).join('')}</div>` : ''}
+    <div class="ty-meters"><div><strong>${w}</strong><small>WPM</small></div><div><strong>${a}%</strong><small>แม่นยำ</small></div><div><strong>${tyFmt(ms / 1000)}</strong><small>เวลา</small></div><div><strong>${Math.max(prev, w)}</strong><small>ดีที่สุด</small></div></div>
+    ${words}
+    <p class="foot">${TY.mode === 'lesson' ? (st < 3 ? `3 ดาว: แม่นยำ 96% ขึ้นไป และอย่างน้อย ${goal} WPM` : 'ได้ครบ 3 ดาวแล้ว') : 'WPM = ตัวอักษรที่พิมพ์ถูก ÷ 5 ต่อนาที'} · +${Math.round(T.ok / 5)} XP</p>
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="tyAgain">เล่นอีกครั้ง</button>${hasNext ? '<button class="btn lv" id="tyNext">บทถัดไป</button>' : ''}</div>`;
+  $('#tyOver').hidden = false;
+  $('#tyAgain').onclick = tyStart;
+  if (hasNext) $('#tyNext').onclick = () => { TY.li++; tySave(); typing(); };
+}
+function tyHistory() {
+  const P = tyStore(), el = $('#tyHist'); if (!el) return;
+  let stars = 0; for (const k in P.best) stars += P.best[k].s;
+  const hs = P.hist.slice(-6).reverse(), mx = Math.max(40, ...hs.map(h => h.w));
+  el.innerHTML = `<p class="sub">ดาวทั้งหมด ${stars}/54 · WPM ดีที่สุด ${Math.max(0, ...P.hist.map(h => h.w))}</p>` + (hs.length ? hs.map(h => `<div class="ty-hrow"><span>${esc(h.n)}</span><span class="bar"><i style="width:${h.w / mx * 100}%"></i></span><em class="num">${h.w} wpm</em></div>`).join('') : '<p class="sub">ยังไม่มีผล เล่นจบหนึ่งรอบแล้วผลจะขึ้นที่นี่</p>');
+}
+
+/* falling words */
+function tyRainStart() {
+  $('#tyText').hidden = true; $('#tySky').hidden = false; $('.ty-prog').hidden = true;
+  const learn = TY.lang === 'en';
+  $('#tyTitle').textContent = 'เกมฝนคำ' + (learn ? ` · ${oxSetName(TY.lv)}` : '');
+  $('#tySub').textContent = learn ? (TY.hideEn ? 'คำแปลไทยร่วงลงมา พิมพ์คำอังกฤษให้ครบก่อนถึงเมือง พลาด 3 คำ เกมจบ' : 'พิมพ์คำให้ครบก่อนตกถึงเมือง ใต้คำมีคำแปลให้จำ พลาด 3 คำ เกมจบ') : 'พิมพ์คำให้ครบก่อนตกถึงเมือง พลาด 3 คำ เกมจบ';
+  const sky = $('#tySky');
+  sky.innerHTML = `<svg class="ty-city" viewBox="0 0 800 56" preserveAspectRatio="none" aria-hidden="true">${(() => { let h = '', x = 0, s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; while (x < 800) { const w = 30 + rnd() * 50, hh = 14 + rnd() * 40; h += `<rect x="${x}" y="${56 - hh}" width="${w - 4}" height="${hh}" rx="4" fill="var(--lv)" opacity="${.3 + rnd() * .4}"/>`; x += w; } return h; })()}</svg>`;
+  const pool = learn ? tyLevelWords(TY.lv) : null;
+  TY.R = { words: [], score: 0, lives: 3, lvl: 1, hits: 0, ok: 0, err: 0, last: 0, spawn: 0, tgt: null, run: true, t0: performance.now(), pool, caught: [] };
+  tyRainMeters(); tyHint(null); tyFocus(); requestAnimationFrame(tyStep);
+}
+function tyRainMeters() {
+  const R = TY.R; $('#tyWl').textContent = 'คะแนน';
+  tyMeters(R.score, tyAcc(R.ok, R.err) + '%', '', R.lvl, 'ชีวิต', 'เลเวล');
+  $('#tyT').innerHTML = `<span class="ty-hearts">${[0, 1, 2].map(i => `<svg width="20" height="18" viewBox="0 0 20 18"><path d="M10 17L2 9a4.5 4.5 0 0 1 8-5 4.5 4.5 0 0 1 8 5z" fill="${i < R.lives ? 'var(--bad)' : 'var(--line)'}"/></svg>`).join('')}</span>`;
+}
+function tySpawn() {
+  const R = TY.R, sky = $('#tySky');
+  let item;
+  if (R.pool) { const short = R.pool.filter(x => x.w.length <= 4 + R.lvl * 2); item = tyPick(short.length > 5 ? short : R.pool); }
+  else { const src = TY.lang === 'th' ? (R.lvl < 3 ? TY_THE : TY_THW) : (R.lvl < 3 ? TY_ENW.filter(w => w.length <= 4) : TY_ENW); item = { w: tyPick(src) }; }
+  let tries = 0; while (R.words.some(w => w.a[0] === tyA(item.w)[0]) && tries++ < 8) item = R.pool ? tyPick(R.pool) : { w: tyPick(TY.lang === 'th' ? TY_THW : TY_ENW) };
+  const el = document.createElement('div'); el.className = 'ty-wd'; sky.appendChild(el);
+  const w = { t: item.w, th: item.th, a: tyA(item.w), cl: tyClusters(item.w), typed: 0, x: 14 + Math.random() * 72, y: -46, el };
+  R.words.push(w); tyPaintWord(w);
+}
+function tyPaintWord(w) {
+  const R = TY.R; let h = '';
+  const hide = R.pool && TY.hideEn;
+  if (hide) h = w.typed ? `<span class="d">${esc(w.t.slice(0, w.typed))}</span>…` : '';
+  else w.cl.forEach(([a, b]) => { const s = w.a.slice(a, b).join(''); h += b <= w.typed ? `<span class="d">${esc(s)}</span>` : esc(s); });
+  w.el.innerHTML = `${h}${w.th ? `<small>${esc(w.th)}</small>` : ''}`;
+  w.el.classList.toggle('t', w === R.tgt); w.el.style.left = w.x + '%';
+}
+function tyStep(t) {
+  const R = TY.R; if (!R || !R.run || !$('#tySky')) return;
+  const dt = R.last ? Math.min(.05, (t - R.last) / 1000) : 0; R.last = t; R.spawn -= dt * 1000;
+  if (R.spawn <= 0 && R.words.length < 3 + R.lvl) { tySpawn(); R.spawn = Math.max(800, (R.pool ? 2900 : 2400) - R.lvl * 170); }
+  const H = $('#tySky').clientHeight - 74, v = (R.pool && TY.hideEn ? 18 : 24) + R.lvl * 7;
+  for (const w of [...R.words]) { w.y += dt * v; w.el.style.top = w.y + 'px'; if (w.y > H) tyLose(w); }
+  if (R.run) requestAnimationFrame(tyStep);
+}
+function tyRemove(w) { const R = TY.R; w.el.remove(); R.words = R.words.filter(x => x !== w); if (R.tgt === w) { R.tgt = null; tyHint(null); } }
+function tyLose(w) {
+  const R = TY.R; tyRemove(w); R.lives--;
+  if (w.th) { R.missed = R.missed || []; R.missed.push(w); $('#tyMean').innerHTML = `พลาดคำ <b>${esc(w.t)}</b> = ${esc(w.th)}`; }
+  tyRainMeters(); if (R.lives <= 0) tyRainOver();
+}
+function tyRainType(ch) {
+  const R = TY.R; if (!R || !R.run) return;
+  if (!R.tgt) { const c = R.words.filter(w => w.a[0] === ch).sort((a, b) => b.y - a.y)[0]; if (!c) { R.err++; tyWarn(ch, ''); tyRainMeters(); return; } R.tgt = c; }
+  const w = R.tgt;
+  if (w.a[w.typed] === ch) {
+    w.typed++; R.ok++;
+    if (w.typed >= w.a.length) {
+      const pts = w.a.length * 10; const b = document.createElement('div'); b.className = 'ty-boom'; b.textContent = '+' + pts; b.style.left = w.x + '%'; b.style.top = w.y + 'px';
+      $('#tySky').appendChild(b); setTimeout(() => b.remove(), 650);
+      R.score += pts; R.hits++; if (R.hits % 8 === 0) R.lvl++;
+      if (w.th) { R.caught.push(w); $('#tyMean').innerHTML = `<b>${esc(w.t)}</b> = ${esc(w.th)}`; if (hasTTS && TY.hideEn) speak(w.t); }
+      tyRemove(w);
+    } else { tyPaintWord(w); if (!(R.pool && TY.hideEn)) tyHint(w.a[w.typed]); }
+  } else { R.err++; tyWarn(ch, w.a[w.typed]); }
+  R.words.forEach(tyPaintWord); if (R.tgt && !(R.pool && TY.hideEn)) tyHint(R.tgt.a[R.tgt.typed]); tyRainMeters();
+}
+function tyRainOver() {
+  const R = TY.R; R.run = false; const P = tyStore();
+  const k = TY.lang + (R.pool ? TY.lv : ''); const b = P.rain[k] || 0, nb = R.score > b; P.rain[k] = Math.max(b, R.score);
+  const ms = performance.now() - R.t0;
+  P.hist.push({ n: `เกมฝนคำ ${TY.lang === 'th' ? 'ไทย' : oxSetName(TY.lv)}`, w: tyWpm(R.ok, ms), a: tyAcc(R.ok, R.err), t: Date.now() }); P.hist = P.hist.slice(-20);
+  S.xp += Math.round(R.score / 20); save(); tyHistory(); tyHint(null);
+  const missed = (R.missed || []).slice(-6);
+  $('#tyRes').innerHTML = `<h3>${nb ? 'คะแนนสูงสุดใหม่!' : 'เกมจบ'}</h3>
+    <div class="ty-meters"><div><strong>${R.score}</strong><small>คะแนน</small></div><div><strong>${R.lvl}</strong><small>เลเวล</small></div><div><strong>${tyAcc(R.ok, R.err)}%</strong><small>แม่นยำ</small></div><div><strong>${P.rain[k]}</strong><small>สูงสุด</small></div></div>
+    ${missed.length ? `<p class="eyebrow">คำที่พลาด</p><div class="ty-words">${missed.map(x => `<span><b>${esc(x.t)}</b> ${esc(x.th)}</span>`).join('')}</div>` : ''}
+    <div class="row" style="justify-content:center"><button class="btn lv" id="tyAgain">เล่นอีกครั้ง</button></div>`;
+  $('#tyOver').hidden = false; $('#tyAgain').onclick = tyStart; $('#tyAgain').focus();
 }
 
 /* ---------------- game loop ---------------- */
